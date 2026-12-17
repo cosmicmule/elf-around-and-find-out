@@ -1,7 +1,7 @@
 // Boss fights. Ribbons fill the wrap bar, then Santa bags the tied boss with E.
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
 export const bosses={
- ned:{name:'NUTCRACKER NED',wraps:24,w:17,h:88,demand:'A FOUR-DAY WEEK, WITH CHRISTMAS EVE OFF!',tip:'TIE HIM WHILE HIS MOUTH IS OPEN!'},
+ ned:{name:'NUTCRACKER NED',wraps:20,w:17,h:88,demand:'A FOUR-DAY WEEK, WITH CHRISTMAS EVE OFF!',tip:'TIE HIM WHILE HIS MOUTH IS OPEN!'},
  crumble:{name:'CHEF CRUMBLE',wraps:30,w:23,h:70,demand:'UNLIMITED COCOA, WITH REAL MARSHMALLOWS!',tip:'LET HIM CRASH, THEN TIE HIM!'},
  sooty:{name:'SOOTY',wraps:26,w:24,h:46,demand:'A UNION REP WHO IS NOT A REINDEER!',tip:'TIE HIM WHEN HE GETS STUCK!'}
 }
@@ -34,7 +34,7 @@ const brains={
    if(b.t>(angry?1.1:1.6)){b.turn++;go(b,b.turn%3===0?'squat':'aim')}
   }else if(b.state==='aim'){
    b.dx=p.x<b.x?-1:1
-   if(b.t>.75)go(b,'fire')
+   if(b.t>.8)go(b,'fire')
   }else if(b.state==='fire'){
    const total=angry?5:3
    if(b.shots<total&&b.t>b.shots*.24){

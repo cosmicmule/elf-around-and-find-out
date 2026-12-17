@@ -2,8 +2,15 @@ export const floor=244
 export function surfaceBelow(level,x,y){
  let found=null
  for(const l of level.platforms)
-  if(x>=l.x-4&&x<=l.x+l.w+4&&l.y>=y-1&&(!found||l.y<found.y))found=l
+  if(!l.crumble&&x>=l.x-4&&x<=l.x+l.w+4&&l.y>=y-1&&(!found||l.y<found.y))found=l
  return found||{x:0,y:floor,w:level.width,ground:true}
+}
+// How far an elf on the floor may wander before a wall or a spill stops it.
+export function roam(level,x,reach=165){
+ const edge=level.inset||18
+ let left=Math.max(edge,x-reach),right=Math.min(level.width-edge,x+reach)
+ for(const s of level.spills||[]){if(s.x+s.w/2<x)left=Math.max(left,s.x+s.w+12);else right=Math.min(right,s.x-12)}
+ return [Math.min(left,right),Math.max(left,right)]
 }
 // Warm air blows for 2.9 seconds, then rests.
 export function blowing(d,t){return (t+d.offset)%4.4<2.9}

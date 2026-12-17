@@ -2,6 +2,9 @@ import {surfaceBelow} from './surfaces.js'
 // All distances use the same 480 x 270 world units as Runner.
 export function toys(){
  return [
+  {x:2925,kind:'blocks',height:38},
+  {x:3190,kind:'train',range:90},
+  {x:4560,kind:'train',range:80},
   {x:600,kind:'blocks',height:38},
   {x:843,kind:'train',range:79},
   {x:1460,kind:'blocks',height:38},
@@ -52,7 +55,7 @@ export function hazards(g,dt){
   if(!shot&&!touch)continue
   d.broken=s.cycle;g.pops.push({x:d.x,y:s.y-9,tint:1,start:g.time})
   if(shot)g.event('snow')
-  else hurt(g,'Snow on the noggin!')
+  else hurt(g,({book:'Heavy reading!',frame:'Art attack!',icicle:'An icicle! Ice try!',plate:'Plate on the pate!'})[d.skin]||'Snow on the noggin!')
  }
  g.throwDelay=Math.max(0,g.throwDelay-dt)
  for(const e of g.enemies){
@@ -65,7 +68,7 @@ export function hazards(g,dt){
   if(!e.wind){
    if(g.throwDelay||jobs&&!pip&&e.lob||distance<75||e.y<p.y-78||e.y>p.y+78)continue
    e.wind=.72;e.dx=p.x<e.x?-1:1;e.aim=p.x;e.tint=g.tosses++%4
-   g.throwDelay=jobs?g.level.tall?2.9:1.9:p.x<960?3.3:2.35
+   g.throwDelay=jobs?g.level.tall?2.3:1.6:p.x<960?2.9:1.8
   }
   e.wind-=dt
   if(e.wind>0)continue

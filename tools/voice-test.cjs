@@ -10,7 +10,7 @@ const {chromium}=require('playwright')
  const {Mixer}=await import('./src/audio.js')
  const m=new Mixer({music:0,voices:1,effects:0})
  m.externalVoices=true;m.init()
- const a=new Captures(m);a.load()
+ const a=new Captures(m);a.chatty=true;a.load()
  const speak=a.santa.bind(a);a.santa=()=>{}
  while(a.remaining)await new Promise(r=>setTimeout(r,20))
  const total=a.buffers.flat().filter(Boolean).length
@@ -75,6 +75,14 @@ const {chromium}=require('playwright')
  let ended=false
  if(!a.cave(3,()=>ended=true)||a.active.buffer!==a.caveBuffers[3])throw Error('cave')
  a.active.stop();await new Promise(r=>setTimeout(r,120));if(!ended)throw Error('cave end')
+ a.reset()
+ // In play nobody talks over Kevin, and one elf line buys a long silence.
+ a.chatty=false;a.rested={};let chanting=true;a.hush=()=>chanting
+ a.kevin(0,{voice:0});const kevin=a.active;a.scoop({voice:1});a.say('taunt',{voice:1});a.santa=speak;a.santa('hurt');a.santa('bag',true)
+ if(a.active!==kevin||a.waiting.length||a.pending)throw Error('talked over Kevin')
+ a.reset();chanting=false;a.santa=()=>{};a.nextWord=-1;let said=0
+ for(let i=0;i<50;i++){a.say('taunt',{voice:1});if(a.active)said++;a.stop()}
+ if(said!==1)throw Error('too chatty '+said)
  a.reset()
  return 'Santa, Kevin and the caving-in lines passed. Seven voices, mixed queue and missing clips passed. All 142 clips decoded, triggered and matched their subtitle IDs'
  }))

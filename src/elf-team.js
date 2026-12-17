@@ -1,11 +1,12 @@
 import {command} from './jobs.js'
+import {roam} from './surfaces.js'
 // A short warning precedes each charge. Helpers can drop from shelves but
 // cannot reach a higher shelf unless they are already standing on it.
 function available(e){return !e.stun&&!e.carrying&&!e.help&&!e.slip&&!e.hopx}
-function ground(e){
+function ground(g,e){
  if(e.home===244)return
  e.home=244;e.vy=0
- e.left=Math.max(18,e.x-165);e.right=Math.min(2382,e.x+165)
+ ;[e.left,e.right]=roam(g.level,e.x)
 }
 function reachable(e,target){
  return e.home===target.home && (e.home===244||target.x>=e.left-9&&target.x<=e.right+9)
@@ -19,7 +20,7 @@ export function tactics(g,dt){
   }
   if(e.help&&g.level.jobs){
    if(!reachable(e,e.help)){e.help=null;e.progress=0}
-   else if(e.help.home===244)ground(e)
+   else if(e.help.home===244)ground(g,e)
   }
   if(e.stun||e.carrying||e.help||t>=g.endRush)e.flank=0
  }
@@ -31,7 +32,7 @@ export function tactics(g,dt){
   const h=g.enemies.filter(e=>available(e)&&(!jobs||cry||e.voice===4)&&reachable(e,target)&&dist(e)<(cry?Math.min(340,(target.stun-.9)*170):jobs?Math.min(320,(target.stun-.8)*150):Math.min(210,(target.stun-.95)*103))).sort((a,b)=>dist(a)-dist(b))[0]
   if(!h)continue
   h.help=target;h.progress=0;h.flank=0;h.wind=0
-  if(target.home===244)ground(h)
+  if(target.home===244)ground(g,h)
   if(dist(p)<250)g.event('rescue',h)
  }
  if(!g.taunted&&t>.18){
@@ -47,7 +48,7 @@ export function tactics(g,dt){
  const team=[...new Set([first,opposite,...close].filter(Boolean))].slice(0,p.x<600?2:3)
  g.endRush=t+3.8;g.nextRush=t+6.8
  team.forEach((e,i)=>{
-  ground(e)
+  ground(g,e)
   e.flank=i===2?2:e.x<p.x?-1:1
   e.go=t+.65+.16*i
  })
@@ -76,6 +77,7 @@ export function cooperate(g,e,dt){
  const spacing=g.hit?38:11
  const offset=(Math.abs(e.flank)===2?spacing+32:spacing)*Math.sign(e.flank)
  const step=p.x+offset-e.x
- e.x=Math.max(16,Math.min(g.level.width-16,e.x+Math.sign(step)*Math.min(Math.abs(step),dt*(g.hit?64:104))))
+ const [left,right]=roam(g.level,e.x,999)
+ e.x=Math.max(left,Math.min(right,e.x+Math.sign(step)*Math.min(Math.abs(step),dt*(g.hit?64:112))))
  return true
 }

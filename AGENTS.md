@@ -1,6 +1,6 @@
 # Season’s Beatings — agent guide
 
-Read [CLAUDE.md](CLAUDE.md) first. It is the single handoff for every agent (Claude and Codex): what the game is, creative decisions, code map, checks and next steps. Keep project facts there, not here.
+Read [CLAUDE.md](CLAUDE.md) first. It is the single handoff for every agent (Claude and Codex): what the game is, creative decisions, code map, checks and next steps. Keep project facts there, not here. Then read [ROADMAP.md](ROADMAP.md) for the build order, Manny’s decisions and what is waiting for approval.
 
 ## Sharing the folder
 
@@ -16,4 +16,13 @@ Read [CLAUDE.md](CLAUDE.md) first. It is the single handoff for every agent (Cla
 
 | Agent | Task | Files |
 | --- | --- | --- |
-| Claude (branch claude/boss-levels) | Zoomed-out view, house map, cookie lives and bosses | src/ except main.js, game.js, title.js, room.js and parlor.js, scroll.html, tools/ |
+| none | | |
+
+## Handover, 2026-12-17
+
+Claude committed everything and has no work in progress, so every file is free. Manny may have Codex carry on until Claude is available again.
+
+- Start a branch from `claude/boss-levels`, such as `codex/weapons`. Main is several milestones behind.
+- Next up: the buyable weapons, then the cellar. Ask Manny how the longer levels feel before changing the difficulty.
+- Not approved: any new recording, merging into main, or publishing the game online.
+- When you stop, remove your row above, update ROADMAP.md, and tell Manny what is and is not committed.

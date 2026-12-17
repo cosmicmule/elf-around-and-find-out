@@ -1,5 +1,7 @@
 # Season’s Beatings
 
+> The active game is the side-scroller at /scroll.html. See [ROADMAP.md](ROADMAP.md) for where it is going and [CLAUDE.md](CLAUDE.md) for how it works. Most of this page describes the first top-down prototype.
+
 Working title for a browser roguelike. Santa delivers presents to family homes while cheeky elves try to steal them.
 
 ![Approved pixel art direction](art/reference/living-room.png)
@@ -42,4 +44,4 @@ With Playwright and its Chromium installed, run `node tools/browser-check.cjs` a
 
 ## Ribbon Run
 
-Open http://127.0.0.1:47251/scroll.html with the same local server for the side-scrolling prototype. The original remains at /. Move with A/D, jump twice with Space or W, drop through ledges with S, dash with Shift, aim ribbons with arrows and use E to bag elves and deliver. Follow the Gift indicator to reclaim stolen gifts. Deliver all nine to the three trees.
+Open http://127.0.0.1:47251/scroll.html with the same local server for the side-scrolling prototype. The original remains at /. Move with A/D, jump twice with Space or W, drop through ledges with S, dash with Shift, aim ribbons with arrows and use E to bag elves. Reclaim stolen gifts and fight through to the boss at the end of each level.

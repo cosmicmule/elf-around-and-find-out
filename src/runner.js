@@ -1,8 +1,11 @@
 import {tactics,cooperate} from './elf-team.js'
 import {blockMovement,hazards,hurt} from './hazards.js'
-import {parlor,floor,icy,blowing} from './levels.js'
+import {parlor,floor,icy,blowing,roam} from './levels.js'
 import {rallies} from './kevin.js'
 import {boss,startBoss} from './boss.js'
+import {checkpoints} from './checks.js'
+import {ambushes,bounds,callOff} from './ambush.js'
+import {obstacles,setUp,gone,spillAt} from './obstacles.js'
 import {work,fakes,slide,settle,interrupt} from './jobs.js'
 
 // Voice doubles as the outfit. Alternate so every room mixes the cast.
@@ -13,52 +16,64 @@ const near=(a,b,w,h)=>Math.abs(a.x-b.x)<=w&&Math.abs(a.y-b.y)<=h
 
 export class Runner{
   constructor(event=()=>{},level=parlor,gear={candy:0,perks:new Set()}){
-    this.gear=gear;this.max=gear.perks.has('heart')?6:5;this.bolts=[];this.check={x:62,y:floor}
-    this.panics=.4;this.nextPanic=0
+    this.gear=gear;this.max=gear.perks.has('heart')?5:4;this.bolts=[];this.check={x:62,y:floor}
+    this.panics=.22;this.nextPanic=0
+    this.sprung=new Set();this.ambush=null;this.gang=0
     this.rallied=new Set();this.rally=null
     this.cookie=level.cookie&&{...level.cookie}
     this.event=event;this.level=level
-    const {platforms,trees}=level
+    const {platforms}=level
     this.time=this.hit=this.dash=this.rush=this.cool=this.serial=0
-    this.bagged=this.delivered=0
-    this.trees=trees.map(t=>({...t,count:0}))
-    this.carried=this.trees.length*3
+    this.bagged=this.lost=this.dry=0
+    // The same sack goes through the whole house. Whatever is left goes under the tree.
+    this.gifts=this.carried=gear.gifts??9
+    this.checks=(level.checks||[]).map(k=>({...k}))
     this.status='play'
     this.hp=this.max;this.nextRush=2.9;this.endRush=0
     this.fakes=[];this.caught=new Set();this.met={};this.strikes=0
     this.toys=level.toys()
-    this.lifts=(level.lifts||[]).map(l=>({...l,y:l.low}))
+    this.lifts=(level.lifts||[]).map(l=>({...l,home:l.x,y:l.low}));setUp(this)
     for(const d of level.drops||[])delete d.broken;this.baubles=[];this.pops=[];this.throwDelay=2.5;this.tosses=0
     this.player={x:62,y:floor,dx:1,dy:0,moving:false,vx:0,sticky:0,vy:0,ground:true,jumps:2,facing:1}
     this.enemies=[]
     this.shots=[]
     this.items=[]
     this.last=new Set()
-    const add=(x,y,left,right)=>this.enemies.push({voice:cast[this.enemies.length%cast.length],x,y,dx:-1,stun:0,carrying:false,left,right,home:y,vy:0,speed:38+Math.random()*16})
+    const add=(x,y,left,right)=>this.enemies.push({voice:cast[this.enemies.length%cast.length],x,y,dx:-1,stun:0,carrying:false,left,right,home:y,vy:0,speed:44+Math.random()*18})
     if(level.spawns){
       for(const s of level.spawns){
-        const e={...s,dx:-1,stun:0,carrying:false,vy:0,speed:36+Math.random()*12}
+        const e={...s,dx:-1,stun:0,carrying:false,vy:0,speed:42+Math.random()*16}
         settle(this,e);this.enemies.push(e)
       }
       return
     }
-    for(let i=0;i<5;i++){
+    const ground=(x,l,r)=>{
+      if(spillAt(level,x))return
+      const [a,b]=roam(level,x);add(x,floor,Math.max(a,l),Math.min(b,r))
+    }
+    for(let i=0;i<level.width/480;i++){
       const x=i*480
-      add(x+249,floor,x+164,x+412)
-      if(i>0)add(x+89,floor,x+25,x+160)
-      for(const ledge of platforms.filter(l=>!l.secret&&l.x>=x&&l.x<x+480&&l.y<floor)){
+      ground(x+249,x+164,x+412)
+      if(i>0)ground(x+89,x+25,x+160)
+      for(const ledge of platforms.filter(l=>!l.secret&&!l.crumble&&l.w>60&&l.x>=x&&l.x<x+480&&l.y<floor)){
         if(ledge.y<165||ledge.x-x>300)add(ledge.x+ledge.w*.5,ledge.y,ledge.x+8,ledge.x+ledge.w-8)
       }
     }
   }
 
-  // Losing a cookie returns Santa to his last finished tree or the boss gate.
+  // Losing a cookie returns Santa to his last lit lamp post or the boss gate.
   revive(){
+    callOff(this)
     this.hp=this.max;this.status='play';this.hit=2.2;this.baubles=[]
     Object.assign(this.player,{...this.check,vx:0,vy:0,on:null,sticky:0})
     if(this.fight)startBoss(this)
   }
-  nearShop(){const s=this.level.shop;return !this.fight&&!this.cleared&&s&&near(s,this.player,20,20)}
+  // Candy canes are rare: about one elf in eight has some, and never more than ten elves in a row without.
+  pay(e){
+    if(Math.random()>.12&&++this.dry<10)return
+    this.dry=0;this.gear.candy+=3;this.event('candy',e)
+  }
+  nearShop(){const s=this.level.shop;return !this.fight&&!this.cleared&&!this.ambush&&s&&near(s,this.player,20,20)}
   nearBoss(){return this.fight?.tied&&near(this.fight,this.player,52,60)}
   nearElf(){return this.enemies.find(e=>e.stun>0&&near(e,this.player,34,30))}
   // Nearest helper of a kind Santa has not caught yet.
@@ -67,15 +82,14 @@ export class Runner{
     const far=e=>Math.abs(e.x-this.player.x)+2*Math.abs(e.y-this.player.y)
     return this.enemies.filter(e=>!this.caught.has(e.voice)).sort((a,b)=>far(a)-far(b))[0]
   }
-  nearTree(){return this.trees.find(t=>t.count<3&&near(t,this.player,39,37))}
 
   // Every route that ties an elf also returns any stolen gift to the floor.
   wrap(e,color,push=0){
     // Some elves panic when the ribbon lands. One kind of yell brings friends running.
     if(!e.stun){
       e.panic=null
-      if(this.time>this.nextPanic&&Math.random()<this.panics){
-        e.panic=yells[Math.floor(Math.random()*yells.length)];this.nextPanic=this.time+1.4
+      if(this.time>this.nextPanic&&!this.rally&&Math.random()<this.panics){
+        e.panic=yells[Math.floor(Math.random()*yells.length)];this.nextPanic=this.time+6
         this.event('panic',e)
       }
     }
@@ -122,8 +136,9 @@ export class Runner{
     const oldX=p.x,{level}=this,{platforms}=level,top=level.top||0,edge=level.inset||21
     for(const l of this.lifts){
       const y=l.low-l.range+l.range*Math.cos(this.time*l.rate+l.phase)
-      if(p.on===l&&p.ground)p.y+=y-l.y
-      l.y=y
+      const x=l.home+(l.slide||0)*Math.sin(this.time*l.rate+l.phase)
+      if(p.on===l&&p.ground){p.y+=y-l.y;p.x+=x-l.x}
+      l.y=y;l.x=x
     }
     p.sticky=Math.max(0,p.sticky-dt)
     if(p.ground)p.slick=icy(level,p.x,p.y)
@@ -134,7 +149,8 @@ export class Runner{
       const grip=dt*(p.ground?(run?270:100)*hold:360)
       p.vx+=clamp(goal-p.vx,-grip,grip)
     }else p.vx=goal
-    p.x=clamp(p.x+dt*(this.rush?450*this.direction:p.vx),(this.fight||this.cleared)&&!level.tall?level.arena.x+20:edge,(this.ready&&level.end||level.width)-edge)
+    p.x=clamp(p.x+dt*(this.rush?450*this.direction:p.vx),(this.fight||this.cleared)&&!level.tall?level.arena.x+20:edge,(level.boss&&level.end||level.width)-edge)
+    if(this.ambush){const [l,r]=bounds(this.ambush);p.x=clamp(p.x,l+20,r-20)}
     if(!this.rush)p.vy+=dt*584
     // Warm air carries a jumping Santa. Holding S lets him sink.
     if(!p.ground&&!held('KeyS')&&level.drafts?.some(d=>blowing(d,this.time)&&p.x>d.x-5&&p.x<d.x+d.w+5&&p.y>d.top&&p.y<=d.bottom+3)){
@@ -146,6 +162,7 @@ export class Runner{
     p.ground=false;p.on=null
     let surface=floor
     for(const l of platforms){
+      if(l.crumble&&gone(this,l))continue
       if(old<=l.y&&p.y>=l.y&&p.x>=l.x-4&&p.x<=l.x+l.w+4)surface=Math.min(surface,l.y)
     }
     for(const l of this.lifts){
@@ -153,6 +170,7 @@ export class Runner{
     }
     if(p.y>=surface){
       p.y=surface;p.vy=0;p.jumps=2;p.ground=true
+      for(const l of platforms)if(l.crumble&&l.y===surface&&!p.on&&p.x>=l.x-4&&p.x<=l.x+l.w+4&&!this.crumbs.has(l)){this.crumbs.set(l,this.time);this.event('paper')}
     }else{
       p.on=null
       if(p.jumps===2)p.jumps=1
@@ -184,7 +202,14 @@ export class Runner{
     })
 
     if(this.cookie&&!this.cookie.taken&&near(this.cookie,p,22,26)){this.cookie.taken=true;this.event('life')}
-    if(this.ready&&!this.fight&&!this.cleared&&(level.tall?p.y<=level.arena.y+2:p.x>level.arena.x+26)){
+    checkpoints(this);ambushes(this)
+    const there=level.tall?p.y<=level.arena.y+2:p.x>(level.boss?level.arena.x+26:level.width-40)
+    if(there&&!level.boss){this.status='won';this.event('level');return}
+    if(!this.warned&&!this.fight&&(level.tall?p.y<level.arena.y+190:p.x>level.arena.x-330)){this.warned=true;this.event('ready')}
+    if(there&&!this.fight&&!this.cleared){
+      // Gifts that elves still hold when the gate shuts are gone.
+      this.lost=this.gifts-this.carried;this.items=[]
+      this.hp=this.max
       this.check={x:level.tall?p.x:level.arena.x+40,y:level.arena.y};startBoss(this)
     }
     if(this.cleared&&Math.abs(p.x-level.exit.x)<16&&p.y>level.exit.y-30){this.status='won';return}
@@ -203,7 +228,7 @@ export class Runner{
         continue
       }
       if(e.carrying&&!e.hopx&&e.y===e.home&&e.home===floor){
-        const l=platforms.find(l=>l.y>160&&l.y<floor&&e.x>l.x+8&&e.x<l.x+l.w-8)
+        const l=platforms.find(l=>!l.crumble&&l.w>60&&l.y>160&&l.y<floor&&e.x>l.x+8&&e.x<l.x+l.w-8)
         if(l){e.home=l.y;e.vy=-288;e.left=l.x+7;e.right=l.x+l.w-7}
       }
       if(!cooperate(this,e,dt)&&!(level.jobs&&work(this,e,dt))){
@@ -219,7 +244,7 @@ export class Runner{
         if(!this.hp){this.status='lost';return}
       }
     }
-    hazards(this,dt)
+    hazards(this,dt);obstacles(this,dt,hurt)
     if(level.jobs)fakes(this,dt)
     if(this.status!=='play')return
     this.items=this.items.filter(i=>{
@@ -231,25 +256,14 @@ export class Runner{
     if(held('KeyE')){
       this.enemies=this.enemies.filter(e=>{
         if(!e.stun||!near(e,p,34,30))return true
-        this.bagged++;this.gear.candy+=3;this.caught.add(e.voice);this.event("scoop",e);this.event('paper')
-        if(this.bagged%3===0&&this.hp<this.max){this.hp++;this.event('cookie')}
+        this.bagged++;this.pay(e);this.caught.add(e.voice);this.event("scoop",e);this.event('paper')
+        if(this.bagged%8===0&&this.hp<this.max){this.hp++;this.event('cookie')}
         return false
       })
-      for(const t of this.trees){
-        if(!near(t,p,39,37)||!this.carried||t.count===3)continue
-        const n=Math.min(3-t.count,this.carried)
-        this.carried-=n;this.delivered+=n;t.count+=n;this.gear.candy+=n
-        if(t.count===3)this.check={x:t.x,y:t.y}
-        this.event('delivery')
-      }
-      // The kitchen also wants one of each helper in the sack.
-      if(this.delivered===9&&(!this.level.jobs||this.caught.size===6)){
-        if(!level.boss){this.status='won';this.event('level')}
-        else if(!this.ready){this.ready=true;this.event('ready')}
-      }
       if(this.nearBoss()){
         this.gear.candy+=10
         // In a journey the way to the next room opens. Otherwise the level ends here.
+        this.gear.gifts=this.carried
         if(this.linked&&level.exit){this.cleared=true;this.event('cleared',this.fight);this.fight=null;this.bolts=[]}
         else{this.status='won';this.event('level')}
       }

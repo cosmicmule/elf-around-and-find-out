@@ -1,11 +1,12 @@
 // The kitchen backdrop reuses the approved house concept, cropped piece by piece.
-import {net,parlor,house,ready,paint,drawTrees} from './route.js'
+import {net,parlor,house,ready,paint} from './route.js'
 import {W,CEILING} from './view.js'
 import {kitchen,floor} from './levels.js'
 import {steam,trainX} from './hazards.js'
 import {fakeGift} from './sprites.js'
+import {room,kitchenRooms} from './rooms.js'
 
-const ink='#1d1022',S=.79,TOP=89
+const ink='#1d1022',S=.79
 const cache=[]
 // Crop coordinates are measured from the kitchen's top left corner in house.png.
 function bake(i){
@@ -19,51 +20,9 @@ function bake(i){
   c.drawImage(house,148+sx,470+sy,sw,sh,x,y,sw*k,sh*k)
   c.restore()
  }
- const framed=(sx,sy,sw,sh,x,y,flip)=>{
-  const w=sw*S,h=sh*S
-  rect(x-5,y-5,w+10,h+10,ink);rect(x-4,y-4,w+8,h+8,'#6b3a25');rect(x-4,y-4,w+8,1,'#d99a55');rect(x-1,y-1,w+2,h+2,ink)
-  cut(sx,sy,sw,sh,x,y,flip)
- }
- // Cut round an object so its old background does not show.
- const outline=(points,sx,sy,sw,sh,x,y)=>{
-  c.save();c.beginPath();for(const [a,b] of points)c.lineTo(x+a*S,y+b*S)
-  c.closePath();c.clip();cut(sx,sy,sw,sh,x,y);c.restore()
- }
- const lamp=x=>{
-  rect(x+39,CEILING+6,2,46-CEILING,ink);glow(x+39,86,50,'#ffd06a44')
-  outline([[47,0],[53,0],[56,10],[63,25],[82,42],[81,48],[59,55],[41,55],[19,48],[18,42],[36,25],[44,10]],195,0,118,84,x,46)
- }
- // Green plank wall with a tiled splashback.
- rect(0,CEILING,480,270-CEILING,'#26352c')
- for(let x=0;x<480;x+=16){
-  rect(x,CEILING,1,244-CEILING,'#14201d');rect(x+1,CEILING,1,244-CEILING,'#3a4d38');rect(x+9,CEILING+(x*31)%70,1,26,'#1a282388')
-  rect(x+7,(x*53)%170,1,34,'#1a282388');rect(x+11,(x*29)%190,1,20,'#31443488')
- }
- for(let y=146;y<190;y+=9)for(let x=-((y-146)/9%2)*9;x<480;x+=18){
-  rect(x,y,18,9,'#5a3328');rect(x+1,y+1,16,7,(x*7+y*3)%5<2?'#a8653b':'#94542f');rect(x+1,y+1,16,1,'#c98550')
- }
- rect(0,143,480,3,ink);rect(0,144,480,1,'#8b5a3a')
- // Snowy windows above the counters.
- for(const x of i%2?[190]:[14,372]){
-  rect(x-3,27,96,82,ink);piece(parlor,182,0,123,101,x-1,29,92,78,i===2)
-  rect(x-6,26,102,5,ink);rect(x-5,27,100,3,'#b8793f')
-  rect(x-6,105,102,6,ink);rect(x-5,106,100,3,'#7d4a2c');rect(x-5,106,100,1,'#d99a55')
- }
- // Cupboards run along the floor. Walkable counters are repainted in front.
- for(let x=-4;x<480;x+=94)cut(4,135,120,60,x,floor-61+2,(x/94|0)%2===1)
- c.fillStyle='#120b1f70';c.fillRect(0,183,480,61)
- // Hanging cabinets, hood, shelves and lamp.
- const decor=[
-  ()=>{framed(5,4,93,95,124,62);framed(326,3,89,74,272,58)},
-  ()=>{outline([[21,0],[69,0],[69,28],[90,58],[90,70],[1,70],[1,58],[21,28]],103,0,92,72,145,86);rect(163,CEILING,38,88-CEILING,ink);rect(165,CEILING,34,88-CEILING,'#50455e');rect(168,CEILING,3,88-CEILING,'#7c6d89');for(const y of [-60,-10])rect(163,y,38,3,'#7c6d89');framed(326,3,89,74,18,58);framed(5,4,93,95,390,62)},
-  ()=>{lamp(112);lamp(330)},
-  ()=>{framed(326,3,89,74,24,58);framed(5,4,93,95,318,62,true)}
- ]
- decor[i%4]()
- // A high plate rail fills the taller wall.
- rect(0,-14,480,9,ink);rect(0,-13,480,5,'#6b3a25');rect(0,-13,480,1,'#d99a55')
- for(let n=0;n<5;n++){const x=14+n*96;if(i%4===1&&n===1||i%4===1&&n===2)continue;if((n+i)%2)cut(5,4,93,38,x,-13-30);else cut(326,3,58,74,x+12,-13-59)}
- for(let x of [0,472]){
+ // Every stretch has its own decoration in rooms.js.
+ room(kitchenRooms,i,c,{rect,glow},{net,parlor,house})
+ for(let x of i===8?[0]:i===9?[]:[0,472]){
   rect(x,CEILING,8,244-CEILING,ink);rect(x+1,CEILING,6,244-CEILING,'#6b3a25');rect(x+2,CEILING,1,244-CEILING,'#b06a3c')
   for(let y of [-40,21,135,220]){rect(x,y,8,6,ink);rect(x,y+1,8,3,'#e2a354')}
  }
@@ -89,8 +48,8 @@ function bake(i){
   c.restore()
   rect(x,l.y+8,1,49,ink);rect(x+l.w-1,l.y+8,1,49,ink)
  }
- if(i===1){cut(122,122,71,75,164,187);glow(192,222,34,'#ff9a3a66')}
- for(const l of kitchen.platforms.filter(l=>l.x<left+480&&l.x+l.w>left))ledge(rect,l,l.x-left)
+  if(i===1){cut(122,122,71,75,164,187);glow(192,222,34,'#ff9a3a66')}
+ for(const l of kitchen.platforms.filter(l=>!l.crumble&&l.x<left+480&&l.x+l.w>left))ledge(rect,l,l.x-left)
  for(const [a,b] of kitchen.ice)if(a<left+480&&b>left){puddle(rect,a-left,b-a)}
  return cv
 }
@@ -114,11 +73,11 @@ function puddle(rect,x,w){
  rect(x-5,245,w+10,7,'#b65f87');rect(x-4,244,w+8,7,'#ffd9ea');rect(x-1,244,w+2,2,'#fff')
  for(let u=6;u<w-8;u+=17){rect(x+u,250,10,3+(u%3),'#ffd9ea');rect(x+u+4,247,2,2,sweets[(u/17|0)%4])}
 }
-export function drawKitchen(c,cameraX,time,trees){
+export function drawKitchen(c,cameraX,time){
  const {rect,glow}=paint(c)
  const loaded=ready(house)&&ready(net)&&ready(parlor)
  c.save();c.imageSmoothingEnabled=true
- for(let i=Math.max(0,Math.floor(cameraX/480));i<6&&i*480<cameraX+W;i++){
+ for(let i=Math.max(0,Math.floor(cameraX/480));i<10&&i*480<cameraX+W;i++){
   c.save();c.translate(i*480,0)
   if(loaded)c.drawImage(cache[i]??=bake(i),0,CEILING,480,270-CEILING)
   else{rect(0,CEILING,480,270-CEILING,'#26352c');rect(0,244,480,26,'#cd7252')}
@@ -127,7 +86,7 @@ export function drawKitchen(c,cameraX,time,trees){
    if(Math.sin(time*3+x)>.1){rect(x,y-1,2,2,'#fff9ad');glow(x+1,y,6,'#ffc040b8')}
   }
   if(i===1)glow(192,224,26+3*Math.sin(time*9),'#ffa23e55')
-  if(i%4===2)for(const x of [152,370])glow(x,88,40+2*Math.sin(time*2),'#ffd06a30')
+  if(i===2)for(const x of [152,370])glow(x,88,40+2*Math.sin(time*2),'#ffd06a30')
   c.restore()
  }
  // Moving glints make the slippery surfaces easy to spot.
@@ -136,7 +95,6 @@ export function drawKitchen(c,cameraX,time,trees){
   const u=x+(time*34+j*70)%w
   rect(u,y,Math.min(7,x+w-u),1,'#8ff5ff');rect(u+2,y-3,1,5,'#ffffffcc')
  }
- drawTrees(c,cameraX,time,trees)
  c.restore()
 }
 export function drawProps(c,g){

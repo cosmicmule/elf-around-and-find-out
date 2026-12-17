@@ -23,7 +23,7 @@ assert.ok(g.enemies[0].x>100&&g.enemies[1].x<300)
 { // Only some tied elves panic, with all three yells, and never again while still tied.
  const g=setup(),e=g.enemies[0],heard={};let quiet=0
  for(let i=0;i<600;i++){g.time+=2;e.stun=0;g.wrap(e,0);const was=e.panic;g.wrap(e,0);assert.equal(e.panic,was);was?heard[was]=(heard[was]||0)+1:quiet++}
- assert.deepEqual(Object.keys(heard).sort(),[...yells].sort());assert.ok(quiet>250&&quiet<470)
+ assert.deepEqual(Object.keys(heard).sort(),[...yells].sort());assert.ok(quiet>410&&quiet<530)
 }
 for(const yell of yells){ // Only a cry for help brings every kind of elf running, two at a time.
  const g=new Runner(()=>{},{...kitchen,boss:null}),base=g.enemies[0];g.panics=0;g.toys=[];g.player.x=1800;g.throwDelay=99

@@ -11,10 +11,10 @@ assert.ok(e.wind>0)
 e.stun=1
 step(50)
 assert.equal(game.baubles.length,0)
-step(209)
+while(!game.baubles.length&&game.time<9)step(1)
 assert.equal(game.baubles.length,1)
 step(70)
-assert.equal(game.hp,4)
+assert.equal(game.hp,game.max-1)
 game.enemies=[]
 game.player.x=540
 step(30,'KeyD')

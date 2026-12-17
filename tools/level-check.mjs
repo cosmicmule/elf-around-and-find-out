@@ -1,0 +1,63 @@
+// A player that looks ahead walks every level from start to gate, so each obstacle is known to be beatable.
+// Usage: node tools/level-check.mjs [runs]. The second player makes a mistake in a third of its choices.
+import {Runner} from '../src/runner.js'
+import {parlor,kitchen,chimney} from '../src/levels.js'
+import assert from 'node:assert/strict'
+const flat=o=>({...o})
+// A copy that can be played forward without touching the real run.
+function fork(g){
+ const f=Object.assign(Object.create(Runner.prototype),g),map=new Map()
+ for(const k of ['enemies','items','shots','toys','baubles','pops','fakes','traps','lifts','checks','bolts'])f[k]=g[k].map(o=>{const n=flat(o);if(n.trail)n.trail=[];map.set(o,n);return n})
+ for(const e of f.enemies)if(e.help)e.help=map.get(e.help)||null
+ f.player=flat(g.player);if(f.player.on)f.player.on=map.get(f.player.on)
+ f.crumbs=new Map(g.crumbs);f.gear={...g.gear};f.met={...g.met};f.cookie=g.cookie&&flat(g.cookie)
+ for(const k of ['last','sprung','rallied','caught'])f[k]=new Set(g[k])
+ f.rally=null;f.level={...g.level,rallies:[]};f.event=()=>{}
+ return f
+}
+const moves=[[],['KeyD'],['KeyA'],['KeyD','Space'],['KeyA','Space'],['Space'],['KeyD','ShiftLeft'],['KeyS'],['KeyD','KeyS'],['KeyA','KeyS']]
+const total=g=>g.carried+g.lost+g.items.length+g.enemies.filter(e=>e.carrying).length
+function play(level,{sloppy=0,empty=false,limit=400}={}){
+ const g=new Runner(()=>{},{...level,boss:null});g.panics=.2
+ if(empty){g.enemies=[];g.level.ambushes=[]}
+ let cookies=0,hurts=0,best=-1e9,stall=0,where=[]
+ const tall=level.tall,value=(f,foe)=>{
+  const p=f.player,fight=f.ambush&&f.enemies.filter(e=>e.gang)
+  let v=tall?-p.y*1.2:p.x
+  if(tall)v-=Math.min(60,Math.abs(p.x-240)*.05)
+  if(fight?.length)v=-Math.min(...fight.map(e=>Math.abs(e.x-p.x)+Math.abs(e.y-p.y)*.6-(e.stun>0?160:0)))+f.bagged*900
+  return v+f.hp*(fight?.length?110:230)+(fight?.length?0:f.bagged*10)-(p.ground?0:12)
+ }
+ while(g.status==='play'&&g.time<limit){
+  const foe=g.enemies.filter(e=>!e.stun&&Math.abs(e.y-g.player.y)<26&&Math.abs(e.x-g.player.x)<230).sort((a,b)=>Math.abs(a.x-g.player.x)-Math.abs(b.x-g.player.x))[0]
+  const shoot=foe&&(!sloppy||Math.random()>.3)?[foe.x>g.player.x?'ArrowRight':'ArrowLeft']:[]
+  let pick=moves[1],top=-1e9
+  if(sloppy&&Math.random()<sloppy)pick=moves[Math.floor(Math.random()*7)]
+  else for(const a of moves)for(const b of [moves[0],a.includes('KeyA')?moves[2]:moves[1],moves[3],moves[4],moves[5]]){
+   const f=fork(g),ka=new Set([...a,'KeyE',...shoot]),kb=new Set([...b,'KeyE',...shoot])
+   for(let i=0;i<46&&f.status==='play';i++)f.update(1/30,i<6?i%6<4?ka:new Set([...ka].filter(k=>k!=='Space')):i<22&&i>=14?kb:new Set([...kb].filter(k=>k!=='Space')))
+   const v=(f.status==='won'?1e6:value(f))+Math.random()*(stall>20?120:3)
+   if(v>top){top=v;pick=a}
+  }
+  const prey=g.ambush&&g.enemies.filter(e=>e.gang&&e.y>60).sort((a,b)=>(b.stun>0)-(a.stun>0)||Math.abs(a.x-g.player.x)-Math.abs(b.x-g.player.x))[0]
+  if(prey&&stall%3!==2){const d=prey.x-g.player.x;pick=prey.stun||Math.abs(d)>110?[d>0?'KeyD':'KeyA']:Math.abs(d)<46?[d>0?'KeyA':'KeyD']:[];if(Math.abs(d)<14&&prey.stun)pick=[];if(prey.y<g.player.y-40&&Math.abs(d)<60)pick.push('Space');if(prey.y>g.player.y+20&&Math.abs(d)<60)pick.push('KeyS')}
+  const keys=new Set([...pick,'KeyE',...shoot]),hp=g.hp
+  for(let i=0;i<6&&g.status==='play';i++)g.update(1/30,i<4?keys:new Set([...keys].filter(k=>k!=='Space')))
+  if(g.hp<hp){hurts++;where.push(Math.round(tall?g.player.y:g.player.x))}
+  assert.ok(Number.isFinite(g.player.x+g.player.y));assert.equal(total(g),9,'gifts')
+  const far=tall?-g.player.y:g.player.x;if(far>best+4){best=far;stall=0}else stall++
+  if(g.status==='lost'){cookies++;g.revive();if(cookies>25)break}
+ }
+ if(g.status==='play')console.log('stuck at',Math.round(g.player.x),Math.round(g.player.y),g.ambush&&JSON.stringify(g.enemies.filter(e=>e.gang).map(e=>({v:e.voice,x:Math.round(e.x),y:Math.round(e.y),home:e.home,l:e.left,r:e.right,stun:e.stun,c:e.carrying,s:e.speed}))),JSON.stringify(g.items))
+ return {done:g.status==='won',time:Math.round(g.time),hurts,cookies,bagged:g.bagged,best:Math.round(best),candy:g.gear.candy,where}
+}
+const N=+process.argv[2]||3
+for(const level of [parlor,kitchen,chimney].filter(l=>!process.argv[3]||l.id===process.argv[3])){
+ // Each 240-wide stretch must be crossed unhurt in at least one of several tries.
+ const tries=Array.from({length:5},()=>play(level,{empty:true})),spots=tries.map(r=>new Set(r.where.map(x=>Math.round(x/240))))
+ console.log(level.id,'obstacles only, hits per try',tries.map(r=>r.hurts).join(' '),'seconds',tries.map(r=>r.time).join(' '))
+ assert.ok(tries.every(r=>r.done)&&![...spots[0]].some(x=>spots.every(q=>q.has(x))),'every obstacle can be passed unhurt')
+ for(const sloppy of [0,.35])for(let i=0;i<N;i++){
+  const r=play(level,{sloppy});console.log(level.id,sloppy?'sloppy':'careful',JSON.stringify(r));assert.ok(r.done||sloppy,'careful player finishes')
+ }
+}

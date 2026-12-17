@@ -5,12 +5,12 @@ import {W,H} from './view.js'
 let house=null
 if(typeof Image!=='undefined'){house=new Image();house.src='./art/concepts/house.png'}
 export const goods={
- spool:{name:'QUICK SPOOL',text:'Fire ribbons faster',price:14},
- needle:{name:'LONG RIBBON',text:'Ribbons pass through one elf',price:18},
- boots:{name:'JINGLE BOOTS',text:'Run faster',price:12},
- grip:{name:'GRIPPY SOLES',text:'Slide less on ice and icing',price:8},
- heart:{name:'WARM SCARF',text:'One more heart',price:16},
- cookie:{name:'FRESH COOKIE',text:'One more life',price:20}
+ spool:{name:'QUICK SPOOL',text:'Fire ribbons faster',price:45},
+ needle:{name:'LONG RIBBON',text:'Ribbons pass through one elf',price:55},
+ boots:{name:'JINGLE BOOTS',text:'Run faster',price:40},
+ grip:{name:'GRIPPY SOLES',text:'Slide less on ice and icing',price:30},
+ heart:{name:'WARM SCARF',text:'One more heart',price:60},
+ cookie:{name:'FRESH COOKIE',text:'One more life',price:75}
 }
 export function stock(gear,cookies){
  const left=['spool','needle','boots','grip','heart'].filter(id=>!gear.perks.has(id))

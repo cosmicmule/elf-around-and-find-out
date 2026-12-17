@@ -536,7 +536,7 @@ const wardrobe=[
  {shoe:noelBoot,shirt:noelDress,girl:noelFace,hair:noelHair,hairAt:[-17,-26],cap:noelBow,top:-36,sleeve:'Y',shine:'A',skin:'DE'},
  {shoe:elfBoot,shirt:barryShirt,cap:barryCap,top:-39,sleeve:'B',shine:'C'}
 ]
-export function elf(c,x,y,dx,moving,t,carrying,variant=0,mouth=0){
+export function elf(c,x,y,dx,moving,t,carrying,variant=0,mouth=0,{drop=0,bare=false}={}){
  anchor(c,x,y,dx<0,12)
  const style=wardrobe[variant]||wardrobe[0]
  const step=moving?[0,1,0,-1][Math.floor(t*14)%4]:0
@@ -548,10 +548,11 @@ export function elf(c,x,y,dx,moving,t,carrying,variant=0,mouth=0){
  style.hair?.(c,...style.hairAt)
  if(style.cap){
   ;(style.girl||face)(c,-13,-24)
-  style.cap(c,-12,style.top)
+  if(!bare)style.cap(c,-12,style.top)
+  else if(!style.girl){c.fillStyle=colors.x;c.fillRect(-8,-30,15,9);c.fillStyle=colors.u;c.fillRect(-7,-29,13,8);c.fillStyle=colors.D;c.fillRect(-5,-28,7,2)}
  }else{
   hat(c,-13,-31)
-  shades(c,-4,-23)
+  shades(c,-4,-23+drop)
  }
  if(mouth)style.girl?gape(c,0,-17,5,mouth):gape(c,0,-17,7,mouth)
  if(carrying)present(c,5,-16)
@@ -574,6 +575,9 @@ export function flail(c,x,y,dx,t,variant=0){
  }
  c.restore()
 }
+// Loose pieces for the story scenes.
+export const cap=(c,variant,x,y)=>wardrobe[variant].cap(c,Math.round(x)-10,Math.round(y)-8)
+export const sack=(c,x,y)=>bag(c,Math.round(x)-12,Math.round(y)-19)
 export function gift(c,x,y){present(c,Math.round(x)-8,Math.round(y)-14)}
 export function fakeGift(c,x,y){decoy(c,Math.round(x)-8,Math.round(y)-14)}
 export function cookie(c,x,y){biscuit(c,Math.round(x)-6,Math.round(y)-12)}

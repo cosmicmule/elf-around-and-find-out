@@ -8,11 +8,11 @@ const {chromium}=require('playwright')
  p.on('pageerror',e=>{bad++;console.log('ERROR',e.message)});p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,160))})
  await p.goto('http://127.0.0.1:47251/scroll.html')
  await p.evaluate(async()=>{const {Runner}=await import('./src/runner.js'),u=Runner.prototype.update
-  Runner.prototype.update=function(d,k){window.run=this;if(window.safe){this.hp=5}u.call(this,d,k)}})
+  Runner.prototype.update=function(d,k){window.run=this;for(const a of this.level.ambushes||[])this.sprung.add(a);if(window.safe){this.hp=5}u.call(this,d,k)}})
  const shot=n=>p.screenshot({path:dir+'/j-'+n+'.png'}),wait=n=>p.waitForTimeout(n),go=id=>p.click('[data-go='+id+']')
- await wait(500);await shot('title');await go('story');await wait(500);await shot('map')
+ await wait(500);await shot('title');await go('story');await wait(500);await shot('intro')
  for(const [n,level] of ['ned','crumble','sooty'].entries()){
-  if(!n){await go('enter');await p.evaluate(()=>{window.safe=true;run=null})}
+  if(!n){await p.keyboard.press('Enter');await p.evaluate(()=>{window.safe=true;run=null})}
   await wait(900);await shot(level+'-start')
   for(const i of [0,1]){
    await p.evaluate(i=>{const r=run.level.rallies[i];Object.assign(run.player,{x:Math.max(45,Math.min(run.level.width-45,r.x+(run.level.tall?0:40))),y:run.level.tall?r.y+34:244,vy:0})},i)
@@ -21,7 +21,7 @@ const {chromium}=require('playwright')
   }
   await p.evaluate(()=>Object.assign(run.player,{...run.level.shop,vy:0}));await wait(400);await shot(level+'-door')
   if(!n){await p.evaluate(()=>{run.gear.candy=60});await p.keyboard.press('KeyE',{delay:120});await wait(400);await p.keyboard.down('KeyD');await wait(1300);await p.keyboard.up('KeyD');await shot('shop');await p.keyboard.press('Escape');await wait(200)}
-  await p.evaluate(()=>{run.delivered=9;run.carried=0;run.items=[];run.enemies=[];for(const t of run.trees)t.count=3;run.ready=true;Object.assign(run.player,run.level.tall?{x:150,y:run.level.arena.y,vy:0}:{x:run.level.arena.x-60,y:244,vy:0})})
+  await p.evaluate(()=>{run.items=[];run.enemies=[];Object.assign(run.player,run.level.tall?{x:150,y:run.level.arena.y,vy:0}:{x:run.level.arena.x-60,y:244,vy:0})})
   await wait(900);await shot(level+'-gate')
   if(!await p.evaluate(()=>run.level.tall)){await p.keyboard.down('KeyD');await wait(1200);await p.keyboard.up('KeyD')}
   await wait(1800);await shot(level+'-enter')
@@ -40,13 +40,13 @@ const {chromium}=require('playwright')
    console.log('moved from',from,'to',await p.evaluate(()=>run.level.id+' with '+run.gear.candy+' candy'),'and menus shown:',await p.evaluate(()=>document.querySelectorAll('.panel').length))
   }
  }
- await go('menu');await go('story');await go('enter');await wait(400)
+ await wait(1200);await shot('bagged');await p.keyboard.press('Enter');await wait(500);await go('story');await wait(400)
  await p.evaluate(()=>{window.safe=false})
- for(let i=0;i<3;i++){await p.evaluate(()=>{run.hp=0;run.status='lost'});await p.waitForTimeout(100)
+ for(let i=0;i<3;i++){
   // The loop only reports a loss from a live step, so touch an elf.
-  await p.evaluate(()=>{run.status='play';run.hp=1;run.hit=0;run.rush=0;const e=run.enemies[0];e.stun=0;e.x=run.player.x;e.y=e.home=run.player.y})
-  await wait(400);await shot('lost'+i);if(i<2)await go('retry')}
- await go('demands');await wait(200);for(let i=0;i<3;i++)await go('cave');await shot('caves')
+  await p.evaluate(()=>{run.hp=1;run.hit=0;run.rush=0;const e=run.enemies[0];e.stun=0;e.x=run.player.x;e.y=e.home=run.player.y})
+  await wait(900);await shot('lost'+i)}
+ await wait(14000);await shot('caves');await wait(9000);await shot('caved');await p.keyboard.press('Enter');await wait(400);await shot('title2')
  console.log(bad?'FAILED':'Journey screens finished with no page errors')
  }finally{await b.close()}
 })()

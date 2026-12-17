@@ -11,7 +11,7 @@ function scene(x,...cast){
  g.panics=0;g.toys=[];g.player.x=x;g.taunted=true;g.throwDelay=0;g.log=log
  return g
 }
-const total=g=>g.carried+g.delivered+g.items.length+g.enemies.filter(e=>e.carrying).length
+const total=g=>g.carried+g.lost+g.items.length+g.enemies.filter(e=>e.carrying).length
 { // Icing keeps Santa moving, plain tiles do not.
  const ice=scene(330),dry=scene(170)
  for(const g of [ice,dry])step(g,12,'KeyD')
@@ -55,7 +55,7 @@ const total=g=>g.carried+g.delivered+g.items.length+g.enemies.filter(e=>e.carryi
 { // Noel's fake costs one gift, which stays recoverable. A ribbon defuses it.
  const g=scene(100,[5,220]);step(g,2);assert.equal(g.fakes.length,1)
  g.enemies=[];g.fakes[0].age=1;g.player.x=220;step(g,1)
- assert.equal(g.carried,8);assert.equal(total(g),9);assert.equal(g.hp,5)
+ assert.equal(g.carried,8);assert.equal(total(g),9);assert.equal(g.hp,g.max)
  const h=scene(100,[5,220]);step(h,2);h.enemies=[];step(h,60,'ArrowRight')
  assert.equal(h.fakes.length,0);assert.equal(h.carried,9)
 }
@@ -80,10 +80,10 @@ for(const casual of [false,true]){
 const result={}
 let hp=0,time=0,bag=0,strikes=0
 for(let round=0;round<N;round++){
- const g=new Runner(()=>{},{...kitchen,boss:null});let stuck=0,lastX=0
- for(let i=0;i<10800&&g.status==='play';i++){
+ const g=new Runner(()=>{},{...kitchen,boss:null,traps:[],spills:[],drops:[]});let stuck=0,lastX=0,cookies=3
+ for(let i=0;i<21600&&g.status==='play';i++){
   const k=new Set(['KeyE']),p=g.player
-  const t=g.items[0]||g.enemies.find(e=>e.carrying)||g.trees.find(t=>t.count<3)||g.wanted()
+  const t=g.items[0]||g.enemies.find(e=>e.carrying)||(g.ambush&&g.enemies.filter(e=>e.gang&&e.y>-20).sort((a,b)=>(b.stun>0)-(a.stun>0)||Math.abs(a.x-g.player.x)-Math.abs(b.x-g.player.x))[0])||{x:kitchen.width-20,y:244}
   const dx=t.x-p.x,dir=dx>=0?1:-1
   const foe=g.enemies.filter(e=>!e.stun&&Math.abs(e.y-p.y)<24&&Math.abs(e.x-p.x)<150).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0]
   if(!casual||foe&&i%75<22)k.add((foe?foe.x>p.x:dir===1)?'ArrowRight':'ArrowLeft')
@@ -93,7 +93,7 @@ for(let round=0;round<N;round++){
   if(Math.abs(dx)<70&&p.y>t.y+30&&(p.ground||p.vy>0&&p.jumps))k.add('Space')
   stuck=Math.abs(p.x-lastX)<.1?stuck+1:0;lastX=p.x
   if(stuck>50&&i%9===0)k.add('Space')
-  g.update(1/60,k)
+  g.update(1/60,k);if(g.status==='lost'&&--cookies>0)g.revive()
   assert.equal(total(g),9)
   for(const x of [...g.items,...g.enemies])assert.ok(Number.isFinite(x.x+x.y))
   for(const it of g.items)assert.equal(surfaceBelow(kitchen,it.x,it.base).y,it.base,'floating gift')

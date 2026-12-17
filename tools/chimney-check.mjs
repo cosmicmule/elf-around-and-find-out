@@ -2,8 +2,8 @@ import {Runner} from '../src/runner.js'
 import {chimney,blowing,surfaceBelow,floor} from '../src/levels.js'
 import {dropAt} from '../src/hazards.js'
 import assert from 'node:assert/strict'
-const total=g=>g.carried+g.delivered+g.items.length+g.enemies.filter(e=>e.carrying).length
-const quiet=(x,y)=>{const g=new Runner(()=>{},{...chimney,boss:null});g.sample={...g.enemies[0]};g.enemies=[];g.panics=0;Object.assign(g.player,{x,y});return g}
+const total=g=>g.carried+g.lost+g.items.length+g.enemies.filter(e=>e.carrying).length
+const quiet=(x,y)=>{const g=new Runner(()=>{},{...chimney,boss:null,traps:[]});g.sample={...g.enemies[0]};g.enemies=[];g.panics=0;Object.assign(g.player,{x,y});return g}
 const step=(g,n,...k)=>{const keys=new Set(k);while(n--)g.update(1/60,keys)}
 { // A basket carries Santa up and down without dropping him.
  for(let i=0;i<chimney.lifts.length;i++){
@@ -23,7 +23,7 @@ const step=(g,n,...k)=>{const keys=new Set(k);while(n--)g.update(1/60,keys)}
 }
 { // Snow warns, hurts once, and a ribbon breaks it.
  const d=chimney.drops[0],end=surfaceBelow(chimney,d.x,d.y+1).y
- const g=quiet(d.x,end);step(g,200);assert.equal(g.hp,4)
+ const g=quiet(d.x,end);step(g,200);assert.equal(g.hp,g.max-1)
  assert.ok([...Array(40)].some((_,i)=>dropAt(chimney,d,i/10).warn))
 }
 { // Holly's crew leaps to Santa's ledge and Ivy climbs to a tied friend.
@@ -56,10 +56,10 @@ const N=+process.argv[2]||40
 for(const casual of [false,true]){
  const result={};let hp=0,time=0,high=0
  for(let round=0;round<N;round++){
-  const g=new Runner(()=>{},{...chimney,boss:null})
+  const g=new Runner(()=>{},{...chimney,boss:null,traps:[]});let cookies=3
   for(let i=0;i<21600&&g.status==='play';i++){
    const p=g.player,k=new Set(['KeyE'])
-   const t=g.items[0]||g.enemies.find(e=>e.carrying)||g.trees.find(t=>t.count<3)||g.wanted()
+   const t=g.items[0]||g.enemies.find(e=>e.carrying)||{x:p.x,y:-1192}
    const here=at(p),goal=at({x:t.x,y:t.home??t.y})||here
    if(p.ground)g.plan=here===goal?null:route(here,goal)
    const next=g.plan
@@ -71,7 +71,7 @@ for(const casual of [false,true]){
    if(next&&next.y>p.y&&p.ground&&Math.abs(aim-p.x)<8&&i%4<2)k.add('KeyS')
    if(next&&next.y>p.y&&!p.ground&&i%4<2)k.add('KeyS')
    if(i%2)k.delete('Space')
-   g.update(1/60,k);assert.equal(total(g),9);high=Math.min(high,p.y)
+   g.update(1/60,k);if(g.status==='lost'&&--cookies>0)g.revive();assert.equal(total(g),9);high=Math.min(high,p.y)
    for(const e of g.enemies)if(!e.hopx&&!e.vy&&e.y===e.home)assert.equal(surfaceBelow(chimney,e.x,e.y).y,e.y,'floating elf '+JSON.stringify({...e,help:!!e.help}))
    for(const it of g.items)assert.equal(surfaceBelow(chimney,it.x,it.base).y,it.base,'floating gift')
   }

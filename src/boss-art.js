@@ -97,16 +97,16 @@ export function drawBoss(c,g){
  if(b.tied){c.save();c.translate(b.x,b.y-b.h*.1);c.scale(2,2);drawWrap(c,0,0,b.color??0,t);c.restore()}
  if(b.state==='dizzy'||b.tied)for(let i=0;i<5;i++){const a=t*5+i*1.26;rect(b.x+Math.cos(a)*25,b.y-b.h-13+Math.sin(a)*5,4,4,'#ffe374')}
 }
-// A candy-cane gate guards the boss until every gift is delivered.
+// The candy-cane gate at the end of a level leads to the boss.
 export function drawGate(c,g){
  const a=g.level.arena
  if(!a||g.level.tall)return
- const {rect}=paint(c),shut=!g.ready||g.fight
- const lift=shut?0:84,x=a.x-7
+ const {rect}=paint(c),x=a.x-7
+ // The candy-cane gate rises as Santa comes near and slams shut behind him.
+ const lift=g.fight?0:Math.round(88*Math.max(0,Math.min(1,(260-a.x+g.player.x)/120)))
  rect(x-9,118,32,10,ink);rect(x-8,119,30,7,'#b8793f');rect(x-8,119,30,2,'#ffe08a')
  c.save();c.beginPath();c.rect(x-4,127,22,118);c.clip()
  rect(x-2,127-lift,18,118,ink)
  for(let y=127-lift;y<245-lift;y+=12){rect(x-1,y,7,6,'#e8324a');rect(x-1,y+6,7,6,'#fff6ec');rect(x+8,y+6,7,6,'#e8324a');rect(x+8,y,7,6,'#fff6ec')}
  c.restore()
- if(!g.ready){rect(x-1,178,16,15,ink);rect(x,179,14,13,'#ffce66');rect(x+5,183,4,6,ink);rect(x+3,172,8,7,ink);rect(x+5,174,4,5,'#34283d')}
 }

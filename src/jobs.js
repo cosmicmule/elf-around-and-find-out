@@ -1,5 +1,5 @@
 // Each kitchen elf has one readable trick, and every trick has a counter.
-import {surfaceBelow,icy,floor} from './levels.js'
+import {surfaceBelow,icy,floor,roam} from './levels.js'
 export const crew=[
  {name:'KEVIN',job:'RINGLEADER'},{name:'PIP',job:'THROWER'},{name:'SQUEAKS',job:'BOUNCER'},
  {name:'HOLLY',job:'CAPTAIN'},{name:'IVY',job:'UNTIER'},{name:'NOEL',job:'FAKER'},{name:'BARRY',job:'SPRINTER'}
@@ -12,9 +12,7 @@ const free=e=>!e.stun&&!e.carrying&&!e.help&&!e.slip&&!e.hopx
 export function settle(g,e){
  const s=surfaceBelow(g.level,e.x,e.y)
  e.home=s.y
- const edge=g.level.inset||18
- e.left=s.ground?Math.max(edge,e.x-165):s.x+8
- e.right=s.ground?Math.min(g.level.width-edge,e.x+165):s.x+s.w-8
+ ;[e.left,e.right]=s.ground?roam(g.level,e.x):[s.x+8,s.x+s.w-8]
 }
 function walk(g,e,dt,speed){
  e.x+=e.dx*dt*speed
@@ -80,7 +78,7 @@ function rally(g,captain){
    leap(g,e,{x:clamp(p.x+(i%2?1:-1)*(24+i*12),s.x+10,s.x+s.w-10),y:s.y})
    return
   }
-  if(e.home!==floor){e.home=floor;e.vy=0;e.left=Math.max(18,e.x-165);e.right=Math.min(g.level.width-18,e.x+165)}
+  if(e.home!==floor){e.home=floor;e.vy=0;[e.left,e.right]=roam(g.level,e.x)}
   e.flank=i===2?2:e.x<p.x?-1:1
   e.go=g.time+.25+.16*i
  })
@@ -88,11 +86,12 @@ function rally(g,captain){
 function hop(g,e){
  const spots=[]
  for(const l of g.level.platforms){
+  if(l.crumble)continue
   const x=clamp(e.x+e.dx*70,l.x+12,l.x+l.w-12)
   if(Math.abs(x-e.x)<170&&Math.abs(l.y-e.home)<75&&Math.abs(x-e.x)>25)spots.push({x,y:l.y})
  }
  const x=clamp(e.x+e.dx*80,24,g.level.width-24)
- if(floor-e.home<75&&Math.abs(x-e.x)>25)spots.push({x,y:floor})
+ if(floor-e.home<75&&Math.abs(x-e.x)>25&&!g.level.spills?.some(s=>x>s.x-12&&x<s.x+s.w+12))spots.push({x,y:floor})
  const to=spots[Math.floor(Math.random()*spots.length)]
  if(!to){e.dx*=-1;return}
  leap(g,e,to)
@@ -134,7 +133,7 @@ export function work(g,e,dt){
    return true
   }
   if(!e.cool&&!g.hit&&Math.abs(p.y-e.y)<14&&away>45&&away<165){
-   if(e.home===floor){e.left=Math.max(18,e.x-190);e.right=Math.min(g.level.width-18,e.x+190)}
+   if(e.home===floor){[e.left,e.right]=roam(g.level,e.x,190)}
    e.dx=Math.sign(gap);e.rev=.55
    return true
   }
@@ -155,7 +154,7 @@ export function work(g,e,dt){
  }
  if(e.voice===5&&!e.carrying&&!e.cool&&away>50&&away<250&&g.fakes.length<3){
   e.cool=5
-  if(!g.fakes.some(f=>Math.abs(f.x-e.x)<45&&f.y===e.y)&&!g.trees.some(t=>Math.abs(t.x-e.x)<45&&t.y===e.y)){
+  if(!g.fakes.some(f=>Math.abs(f.x-e.x)<45&&f.y===e.y)&&!g.checks.some(t=>Math.abs(t.x-e.x)<45&&t.y===e.y)){
    g.fakes.push({x:e.x,y:e.y,age:0});g.event('paper')
   }
  }

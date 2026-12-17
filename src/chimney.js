@@ -1,11 +1,11 @@
 // Chimney Climb scenery. One tall painting runs from the hearth to the rooftop.
-import {net,house,ready,paint,drawTrees} from './route.js'
+import {net,house,ready,paint} from './route.js'
 import {W,H} from './view.js'
 import {chimney,floor,blowing} from './levels.js'
 import {dropAt} from './hazards.js'
 
 const SIDE=(W-480)/2
-const ink='#1d1022',top=chimney.top,ATTIC=-296,ROOF=-628
+const ink='#1d1022',top=chimney.top,ATTIC=-776,ROOF=-1108
 const sweets=['#ff4f7b','#51d6c0','#ffd35b','#c27bff']
 let cache=null
 const mix=(a,b,k)=>'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*k)).join(',')+')'
@@ -41,17 +41,17 @@ function bake(){
   for(let x=(y*7%90+90)%90;x<480;x+=90){rect(x,y,1,15,'#24111c');rect(x+4,y+6,18,1,'#33192488')}
  }
  for(const x of [112,352]){rect(x,ROOF,16,ATTIC-ROOF,ink);rect(x+1,ROOF,14,ATTIC-ROOF,'#7a4427');rect(x+2,ROOF,2,ATTIC-ROOF,'#b8713f')}
- for(const y of [-560,-430]){rect(0,y,480,11,ink);rect(0,y+1,480,9,'#7a4427');rect(0,y+1,480,2,'#b8713f')}
- for(const [x,y] of [[240,-502],[240,-370]]){
+ for(const y of [-1040,-910]){rect(0,y,480,11,ink);rect(0,y+1,480,9,'#7a4427');rect(0,y+1,480,2,'#b8713f')}
+ for(const [x,y] of [[240,-982],[240,-850]]){
   glow(x,y,62,'#86b8ff30')
   cut(782,118,104,104,x-44,y-44,.85,c=>c.arc(x,y,43,0,7))
  }
  cut(596,210,94,39,34,ATTIC-34,.85);cut(612,180,66,30,44,ATTIC-59,.85);cut(697,209,108,40,370,ATTIC-34,.85)
  const bear=(x,y)=>cut(885,167,60,63,x,y,.85,c=>{c.ellipse(x+27,y+17,19,18,0,0,7);c.closePath();c.ellipse(x+25,y+38,25,16,0,0,7)})
- bear(396,ATTIC-87);cut(596,210,94,39,20,-594,.85);cut(697,209,108,40,366,-594,.85)
+ bear(396,ATTIC-87);cut(596,210,94,39,20,-1074,.85);cut(697,209,108,40,366,-1074,.85)
  // Chimney bricks get sootier on the way up.
  for(let y=ATTIC;y<270;y+=12){
-  const k=Math.min(1,Math.max(0,(244-y)/540)),row=Math.round((y-ATTIC)/12)
+  const k=Math.min(1,Math.max(0,(244-y)/1020)),row=Math.round((y-ATTIC)/12)
   rect(0,y,480,12,mix([44,17,27],[17,12,24],k))
   for(let x=-(row%2)*14;x<480;x+=28){
    const n=((x*13+row*31)%7+7)%7/7
@@ -64,6 +64,24 @@ function bake(){
  rect(0,ATTIC,480,270-ATTIC,shade)
  rect(0,ATTIC,480,12,ink);rect(0,ATTIC+1,480,9,'#7a4427');rect(0,ATTIC+1,480,2,'#d99a55')
  glow(240,220,190,'#ff7a2a3c')
+ // Halfway up: years of things that never made it down.
+ const sock=(x,y,k)=>{rect(x-1,y-1,12,24,ink);rect(x-1,y+14,22,11,ink);rect(x,y,10,23,k);rect(x,y+15,20,9,k);rect(x,y,10,5,'#fff4e6');rect(x+15,y+15,5,9,'#fff4e6')}
+ rect(60,-12,360,2,'#1a1030');for(let x=66;x<420;x+=17){const d=6+6*Math.sin(x*.05);rect(x,-11,1,d,'#1a1030');rect(x-1,-11+d,4,5,['#ff4a56','#4ee06f','#57c8ff','#ffd24a'][x%4]);glow(x+1,-8+d,9,'#ffcf5a44')}
+ sock(92,-8,'#e8324a');sock(300,-6,'#2f9a6a');sock(372,-4,'#57a0c8')
+ for(const [x,y] of [[70,104],[402,-18]]){for(let i=0;i<16;i++){const q=i%8*5;rect(x-20+q,y-4+(i/8|0)*4+Math.abs(q-18)*-.2,9,3,i%3?'#8d5130':'#c98343')}for(const d of [-8,0,8]){rect(x+d-4,y-12,8,9,ink);rect(x+d-3,y-11,6,8,'#bfe0ff')}}
+ rect(205,-96,70,52,ink);rect(207,-94,66,48,'#f7ebc8');rect(207,-94,66,3,'#fff');for(const [i,q] of ['SANTA','GOT STUCK','HERE, 1987'].entries()){c.font='bold 8px monospace';c.textAlign='center';c.fillStyle='#7a2532';c.fillText(q,240,-79+i*12)}
+ // The picket camp: tents on the ledges, bunting across the flue and demands on every wall.
+ const write=(q,x,y,k='#7a2532',s=8)=>{c.font='bold '+s+'px monospace';c.textAlign='center';c.fillStyle=k;c.fillText(q,x,y)}
+ for(const [y,seed] of [[-222,0],[-432,2],[-566,1]]){rect(26,y,428,2,ink);for(let x=32,i=seed;x<446;x+=20,i++){const d=Math.round(10*Math.sin((x-26)/428*Math.PI));c.fillStyle=ink;c.beginPath();c.moveTo(x-1,y+d);c.lineTo(x+16,y+d);c.lineTo(x+7,y+d+18);c.fill();c.fillStyle=['#e8324a','#ffd24a','#2f9a6a','#57a0c8'][i%4];c.beginPath();c.moveTo(x+1,y+d);c.lineTo(x+14,y+d);c.lineTo(x+7,y+d+15);c.fill()}}
+ const tent=(x,y,k,d)=>{glow(x,y-16,46,'#ffb84855');c.fillStyle=ink;c.beginPath();c.moveTo(x-37,y);c.lineTo(x,y-50);c.lineTo(x+37,y);c.fill();c.fillStyle=k;c.beginPath();c.moveTo(x-33,y-1);c.lineTo(x,y-46);c.lineTo(x+33,y-1);c.fill();for(let i=-2;i<3;i++){c.fillStyle=d;c.beginPath();c.moveTo(x,y-46);c.lineTo(x+i*13-3,y-1);c.lineTo(x+i*13+3,y-1);c.fill()}c.fillStyle='#ffd978';c.beginPath();c.moveTo(x-10,y-1);c.lineTo(x,y-28);c.lineTo(x+10,y-1);c.fill();rect(x-1,y-58,2,10,'#8d5130');rect(x+1,y-58,11,6,'#fff6ec')}
+ tent(415,-260,'#2f7a6a','#1f5a50');tent(78,-392,'#b5273c','#861a30');tent(130,-524,'#4a5fa8','#34457f')
+ const picket=(x,y,w,...say)=>{const h=say.length*11+8;rect(x-3,y,7,38,ink);rect(x-2,y,5,38,'#a8642f');rect(x-w/2-2,y-h-2,w+4,h+4,ink);rect(x-w/2,y-h,w,h,'#f7ebc8');rect(x-w/2,y-h,w,2,'#fff');say.forEach((q,i)=>write(q,x,y-h+12+i*11))}
+ picket(130,-298,70,'TALLER','STOOLS!');picket(330,-306,78,'COCOA IS','A RIGHT');picket(420,-430,62,'NO MORE','JINGLES');picket(240,-492,86,'WE KNEAD','A BREAK');picket(350,-562,76,'ELF CARE','NOW!');picket(150,-640,70,'HO HO NO!')
+ for(const [x,y] of [[255,-194],[70,-524]]){rect(x-9,y-5,18,5,ink);for(let i=0;i<4;i++)rect(x-8+i*4,y-4,4,3,'#8d5130');c.fillStyle='#ff7a24';c.beginPath();c.moveTo(x-7,y-4);c.lineTo(x,y-20);c.lineTo(x+7,y-4);c.fill();c.fillStyle='#ffd25a';c.beginPath();c.moveTo(x-3,y-4);c.lineTo(x,y-13);c.lineTo(x+3,y-4);c.fill();glow(x,y-9,54,'#ff9a3a77')}
+ // Near the top the bricks freeze over.
+ const frost=c.createLinearGradient(0,-610,0,-680);frost.addColorStop(0,'#8fc8ff00');frost.addColorStop(1,'#8fc8ff5c');c.fillStyle=frost;c.fillRect(0,ATTIC+12,480,-610-ATTIC-12)
+ for(let x=26;x<456;x+=9){const h=14+x*7%34;rect(x,ATTIC+12,7,h*.5,'#dff0ff');rect(x+1,ATTIC+12,5,h*.8,'#bfe0ff');rect(x+2,ATTIC+12,2,h,'#fff')}
+ for(let i=0;i<34;i++){const x=30+i*71%420,y=-760+i*43%130;rect(x-3,y,7,1,'#e6f5ff');rect(x,y-3,1,7,'#e6f5ff');rect(x-2,y-2,1,1,'#fff');rect(x+2,y+2,1,1,'#fff')}
  piece(net,174,261,367,139,159,149,162,95)
  // Beyond the shaft the house is cut away to thick walls.
  for(const x of [-SIDE,480]){
@@ -84,11 +102,11 @@ function bake(){
  for(let j=0;j<3;j++)for(let x=-j%2*20;x<480;x+=40){rect(x,247+j*8,39,7,'#7a4a4a');rect(x,247+j*8,39,1,'#c08468')}
  rect(0,244,480,3,'#ecab50');rect(0,244,480,1,'#ffe598')
  // Santa's sleigh waits on the roof.
- const roofY=-712,k=.62,sx=74,sy=roofY-66
+ const roofY=-1192,k=.62,sx=74,sy=roofY-66
  cut(1067,8,172,107,sx,sy,k,c=>{
   for(const [a,b] of [[0,37],[15,30],[17,14],[23,0],[54,0],[60,18],[66,11],[94,11],[103,27],[128,33],[128,59],[135,61],[160,55],[167,65],[160,77],[170,87],[167,104],[153,107],[7,107],[0,94],[17,88],[17,55],[0,45]])c.lineTo(sx+a*k,sy+b*k)
  })
- for(const l of chimney.platforms)ledge(rect,l)
+ for(const l of chimney.platforms)if(!l.crumble)ledge(rect,l)
  return cv
 }
 function ledge(rect,l){
@@ -107,7 +125,7 @@ function ledge(rect,l){
  rect(x,y,w,6,'#bfe9ff');rect(x,y,w,2,'#fff')
  for(let u=4;u<w-5;u+=12){rect(x+u,y+5,4,4+u%6,'#bfe9ff');rect(x+u,y+5,1,4+u%6,'#fff')}
 }
-export function drawChimney(c,camY,time,trees){
+export function drawChimney(c,camY,time){
  const {rect,glow}=paint(c)
  c.save();c.imageSmoothingEnabled=true
  if(ready(house)&&ready(net)){
@@ -121,8 +139,8 @@ export function drawChimney(c,camY,time,trees){
  }
  // Embers drift up the chimney. Snow falls outside.
  for(let i=0;i<26;i++){
-  const y=244-((time*(16+i%5*5)+i*83)%540),x=40+i*67%400+Math.sin(time+i)*9
-  if(seen(y,0)){c.globalAlpha=Math.max(0,(y-ATTIC)/540);rect(x,y,i%3?1:2,i%3?1:2,i%2?'#ffb13d':'#ff6a35')}
+  const y=244-((time*(16+i%5*5)+i*83)%1020),x=40+i*67%400+Math.sin(time+i)*9
+  if(seen(y,0)){c.globalAlpha=Math.max(0,(y-ATTIC)/1020);rect(x,y,i%3?1:2,i%3?1:2,i%2?'#ffb13d':'#ff6a35')}
  }
  c.globalAlpha=1
  for(let i=0;i<60;i++){
@@ -133,7 +151,6 @@ export function drawChimney(c,camY,time,trees){
  for(const l of chimney.platforms)if(l.ice&&seen(l.y)){
   const u=l.x+(time*34)%(l.w-7);rect(u,l.y,7,1,'#8ff5ff');rect(u+2,l.y-3,1,5,'#ffffffcc')
  }
- drawTrees(c,-SIDE,time,trees.filter(t=>seen(t.y,130)))
  c.restore()
 }
 export function drawClimb(c,g){

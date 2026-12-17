@@ -60,10 +60,11 @@ export const kevinTimes=[1.11,1.04,2.31,2.93,2.09,2.38,1.67,0.97,2.31,2.73,1.74,
 export const kevinLine=text=>kevinLines.findIndex(l=>l.toUpperCase()===text)
 // Chance to speak, then the quiet time in seconds before the same kind repeats.
 const santaCues={
- bag:{ids:[0,1,2,3],chance:.6,rest:5},theft:{ids:[4],chance:.8,rest:14},hurt:{ids:[5],chance:.7,rest:14},
- swarm:{ids:[6],chance:.7,rest:22},delivery:{ids:[7],chance:1,rest:8},
+ bag:{ids:[0,1,2,3],chance:.6,rest:16},theft:{ids:[4],chance:.6,rest:28},hurt:{ids:[5],chance:.5,rest:28},
+ swarm:{ids:[6],chance:.5,rest:45},delivery:{ids:[7],chance:1,rest:8},
  start:{ids:[8],chance:1,rest:0},win:{ids:[9],chance:1,rest:0}
 }
+const passing=cue=>santaCues[cue].rest>0
 const every=lines.map((_,i)=>i)
 // The first three actors recorded every line. The girls each have their own six.
 export const voices=[
@@ -79,6 +80,14 @@ export class Captures{
  constructor(mixer){
   this.mixer=mixer;this.buffers=voices.map(()=>[]);this.santaBuffers=[];this.kevinBuffers=[];this.caveBuffers=[];this.rested={};this.pools={};this.previous={}
   this.reset()
+ }
+ // Kevin has the floor while he chants. Between chants the elves speak rarely.
+ quiet(){return !this.chatty&&!!this.hush?.()}
+ free(kind,gap){
+  if(this.chatty)return true
+  const now=this.mixer.ctx?.currentTime??0
+  if(this.quiet()||this.active||this.waiting.length||now<(this.nextWord??-1))return false
+  this.nextWord=now+gap;return true
  }
  reset(){
   this.waiting=[];this.pending=null;this.stop()
@@ -131,12 +140,15 @@ export class Captures{
   return true
  }
  scoop(elf){
+  if(this.quiet())return
   if(this.speaker)this.stop()
   this.santa('bag',true)
+  if(!this.free('capture',9))return
   this.waiting.push({kind:'capture',e:null,voice:elf?.voice??0});this.next()
  }
  // Santa talks between the elves. Only bagging, swarms and level cues may queue.
  santa(cue,queue=false){
+  if(passing(cue)&&this.quiet())return
   const {ids,chance,rest}=santaCues[cue],now=this.mixer.ctx?.currentTime??0
   if(now<(this.rested[cue]??-1)||Math.random()>=chance)return
   if(!queue&&(this.active||this.waiting.length))return
@@ -147,6 +159,7 @@ export class Captures{
   this.waiting.push({santa:i});this.next()
  }
  say(kind,e){
+  if(!this.free(kind,15))return
   if(kind==='taunt'&&(this.active||this.waiting.length)){this.waiting.push({kind,e});return}
   if(this.active||this.waiting.length)return
   this.pending={kind,e};this.next()

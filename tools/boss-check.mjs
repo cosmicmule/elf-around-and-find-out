@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 const step=(g,n,...k)=>{while(n--)g.update(1/60,new Set(k))}
 function arena(level,log=[],gear){
  const g=new Runner((id,e)=>log.push([id,e]),level,gear)
- g.enemies=[];g.toys=[];g.carried=0;g.delivered=9;g.ready=true
+ g.enemies=[];g.toys=[];
  Object.assign(g.player,level.tall?{x:150,y:level.arena.y}:{x:level.arena.x+40,y:244})
  step(g,2);assert.ok(g.fight,'fight starts');return g
 }
@@ -43,9 +43,9 @@ for(const level of [parlor,kitchen,chimney]){
   const g=arena(level);const b=g.fight
   g.shots.push({x:b.x,y:b.y-20,vx:0,vy:0,color:0,trail:[],age:0});step(g,1);assert.equal(b.wrapped,0)
  }
- { // Losing restarts the fight at the gate with every delivery kept.
+ { // Losing restarts the fight at the gate with every gift kept.
   const g=arena(level);g.fight.wrapped=5;g.hp=0;g.status='lost';g.revive()
-  assert.equal(g.status,'play');assert.equal(g.hp,5);assert.equal(g.fight.wrapped,0);assert.equal(g.delivered,9)
+  assert.equal(g.status,'play');assert.equal(g.hp,g.max);assert.equal(g.fight.wrapped,0);assert.equal(g.carried,9)
   assert.ok(g.player.x>=level.arena.x-5&&g.player.y===level.arena.y)
  }
  { // E near the tied boss wins and pays out.
@@ -63,18 +63,20 @@ for(const level of [parlor,kitchen]){ // In a journey the next room opens and th
  step(g,30,'KeyA');assert.ok(g.player.x>=level.arena.x+20&&!g.fight,'boss stays gone')
  step(g,600,'KeyD');assert.equal(g.status,'won');assert.equal(log.filter(([id])=>id==='cleared').length,1)
 }
-{ // The gate stays shut until the level is finished.
- const g=new Runner(()=>{},parlor);g.enemies=[];g.toys=[];g.player.x=2370;step(g,60,'KeyD')
- assert.ok(g.player.x<2400&&!g.fight);g.ready=true;step(g,60,'KeyD');assert.ok(g.fight)
+{ // Walking through the gate starts the boss. Gifts still held by elves are lost, and the rest travel on.
+ const g=new Runner(()=>{},parlor);g.toys=[];g.enemies=[g.enemies[0]];Object.assign(g.enemies[0],{carrying:true,x:100,stun:3});g.carried=8;g.player.x=4770;step(g,60,'KeyD')
+ assert.ok(g.fight);assert.equal(g.lost,1);g.linked=true;g.fight.tied=true;g.fight.x=g.player.x;g.fight.y=244;step(g,2,'KeyE')
+ assert.equal(g.gear.gifts,8);assert.equal(new Runner(()=>{},kitchen,g.gear).carried,8)
 }
-{ // A finished tree becomes the place Santa returns to.
- const g=new Runner(()=>{},parlor);g.enemies=[];g.toys=[];const t=g.trees[0]
- Object.assign(g.player,{x:t.x,y:t.y});step(g,3,'KeyE');g.player.x=1500;g.status='lost';g.revive();assert.equal(g.player.x,t.x)
+{ // A lit lamp post becomes the place Santa returns to.
+ const g=new Runner(()=>{},parlor);g.enemies=[];g.toys=[];const t=g.checks[0]
+ Object.assign(g.player,{x:t.x,y:t.y});step(g,3);assert.ok(t.lit);g.player.x=1500;g.status='lost';g.revive();assert.equal(g.player.x,t.x)
 }
 for(const level of [parlor,kitchen,chimney]){ // Shop doors and secret cookies are reachable places.
- const log=[],g=new Runner(id=>log.push(id),level);g.enemies=[];g.toys=[]
+ const log=[],g=new Runner(id=>log.push(id),level);g.enemies=[];g.toys=[];for(const a of level.ambushes||[])g.sprung.add(a)
  Object.assign(g.player,level.shop);step(g,2);assert.ok(g.player.ground,'shop on a floor '+level.id);step(g,2,'KeyE');assert.ok(log.includes('shop'))
- Object.assign(g.player,level.cookie,{vy:0});step(g,2);assert.ok(log.includes('life'));step(g,30);assert.equal(log.filter(x=>x==='life').length,1)
+ if(level.cookie)Object.assign(g.player,level.cookie,{vy:0});else continue
+ step(g,2);assert.ok(log.includes('life'));step(g,30);assert.equal(log.filter(x=>x==='life').length,1)
 }
 { // Candy is spent once for each upgrade.
  const gear={candy:100,perks:new Set()},shop=new Shop(gear,stock(gear,3));let got=null
@@ -89,3 +91,17 @@ for(const level of [parlor,kitchen,chimney]){ // Kevin leads every chant but is 
  assert.ok(log.filter(x=>x==='megaphone').length>=2,level.id);assert.ok(log.filter(x=>x==='chant').length>=4)
 }
 console.log('Gate, revive, checkpoint, shop, cookie and Kevin checks passed')
+for(const level of [parlor,kitchen,chimney]){ // Lamp posts stand on real ledges.
+ for(const k of level.checks){const g=new Runner(()=>{},level);g.enemies=[];g.toys=[];g.lifts=[];Object.assign(g.player,{x:k.x,y:k.y-1,vy:0});step(g,20);assert.equal(g.player.y,k.y,level.id+' lamp '+k.x)}
+}
+{ // Candy stays rare.
+ const g=new Runner(()=>{},parlor);for(let i=0;i<600;i++)g.pay({});console.log('candy from 600 elves',g.gear.candy);assert.ok(g.gear.candy>200&&g.gear.candy<420)
+}
+for(const level of [parlor,kitchen])for(const a of level.ambushes){ // Gates hold Santa until the gang is bagged, and losing a cookie resets them.
+ const log=[],g=new Runner(id=>log.push(id),level);g.enemies=[];g.toys=[];g.player.x=a.x+2;step(g,2);assert.equal(g.ambush,a)
+ const safe=n=>{while(n--){g.hp=5;g.hit=1;g.update(1/60,new Set(['KeyD','ShiftRight']))}};safe(400);assert.ok(g.player.x<=a.x+290)
+ g.enemies[0].carrying=true;g.carried--;g.status='lost';g.revive();assert.equal(g.carried,9);assert.ok(!g.ambush&&!g.enemies.length)
+ g.player.x=a.x+2;step(g,2);for(const w of a.waves){assert.equal(g.enemies.length,w.length);g.enemies=[];step(g,1)}
+ step(g,1);assert.ok(!g.ambush);assert.ok(log.includes('clear'));g.hp=5;g.hit=9;for(let i=0;i<300;i++){g.hp=5;g.hit=1;step(g,1,'KeyD')}assert.ok(g.player.x>a.x+300)
+}
+console.log('Ambush checks passed')

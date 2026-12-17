@@ -1,21 +1,43 @@
 # Season’s Beatings — Claude handoff
 
-Updated 2026-12-17. Read the latest request and inspect the local working tree before editing.
+Updated 2026-12-17. Read the latest request and inspect the local working tree before editing. [ROADMAP.md](ROADMAP.md) holds the build order, Manny’s decisions, recordings waiting for approval and the idea list.
+
+**Which sections are current:** “Direction from Manny” and “What is built” describe the game today. The “milestone” sections are history. Where they mention tree deliveries, a locked gate, CREW letters, five hearts, menus between levels or older test scores, that has been replaced.
 
 ## Direction from Manny — ten levels in one house
 
 Manny wants ten levels, each a part of one house and each ending in a boss, in the spirit of classic arcade side-scrollers but original. A minimap shows which part Santa is in. Cookies are lives, and running out means starting over. Characters and rooms should look smaller. Rooms along the way sell upgrades. Play style should change from level to level to keep players on their toes. Bosses are tied up and bagged, never killed.
 
-**New direction from Manny, 2026-12-17 18:02 UTC. It wins over the older notes below.** Nothing in it is built yet.
+**New direction from Manny, 2026-12-17 18:02 UTC. It wins over the older notes below.** Manny said yes to the plan and to the intro story. See “What is built” under it.
 
 - Start on the bottom floor of the house and work up through it.
 - Tree deliveries inside levels may get lost on players. Instead, catching Kevin cuts to an animation of Santa delivering the presents to that house, then Santa goes on to the next house.
 - Cookie currency should drop rarely so Santa is not overpowered. He can buy different kinds of shooting weapons.
 - An intro animation sets the mood.
 - Avoid pop-up panels for the game’s interactions.
+- Do not repeat backgrounds much. Each stretch of a level, and each level, should feel fresh and unique as Santa moves through.
 - The kids’ bedroom level shows the children asleep. Claude’s idea for play, not yet approved: a quiet level where noise makes them stir, and Santa stands still until they settle.
 
-Claude’s proposal, waiting for Manny: order cellar, toy workshop, living room, kitchen, grand staircase, bathroom, kids’ bedroom, attic, chimney, rooftop with Kevin. The sack holds nine gifts per house, elves still steal them, and whatever is left goes under the tree in the ending. Reaching the gate starts the boss. Cookies stay lives, candy canes stay money, and both become rare. Kevin escapes to a harder house each time.
+The agreed plan: order cellar, toy workshop, living room, kitchen, grand staircase, bathroom, kids’ bedroom, attic, chimney, rooftop with Kevin. The sack holds nine gifts per house, elves still steal them, and whatever is left goes under the tree in the ending. Reaching the gate starts the boss. Cookies stay lives, candy canes stay money, and both become rare. Kevin escapes to a harder house each time.
+
+What is built (2026-12-17, committed on claude/boss-levels with Manny’s approval):
+
+- The intro, “The Night the Elves Walked Out”, is src/intro.js: nine scenes, about 50 seconds, any key skips. It plays on the first start of a visit and from the Story button. Santa lands in the living room until the cellar exists, then he should crash into the cellar. Manny asked for Santa to shout “Get back here, you bad elves!” as they jump down the chimney. The words and mouth are in. The recording (about 35 credits) needs Manny’s yes.
+- src/stages.js is in the new order. `clip` is the number of the recorded cave-in line, so the order can change safely. The story starts at the first stage that has a `level`.
+- No tree deliveries. Walking through the gate (or reaching the roof) starts the boss. Nine gifts travel through the house in `gear.gifts`. Gifts elves hold or that lie on the floor when the gate shuts are `lost`. The invariant is now carried + lost + dropped + held = the gifts Santa brought in.
+- Candy-cane lamp posts (src/checks.js, `checks` in the level data) are the checkpoints. Wooden `signs` teach the controls.
+- Candy: one bagged elf in eight or so gives 3, and bosses give 10. Upgrades cost 30 to 60. Bosses give no cookie. Secret cookies are in the living room and chimney. A shop cookie costs 75.
+- No pop-up panels in play. Losing a cookie slides back to the lamp with a banner. Losing the night, and winning a practice room or the last built room, are scenes in src/scenes.js. Pause and the title screen still have buttons.
+- src/rooms.js paints every 480-wide stretch differently: hall, library, fireside, music room, dining room and Ned’s parade hall, then pantry, range, breakfast corner, scullery and Crumble’s bakery. The chimney has a hearth, lost socks and nests, frozen bricks, attic and roof.
+- Ambushes (src/ambush.js, `ambushes` in the level data): gates close on both sides until the gang is bagged, then Santa gets a heart back. Four each in the living room and kitchen, none in the chimney. Losing a cookie resets an ambush and returns what the gang stole. Shops are shut during one.
+- Longer levels, from Manny's note at 18:30 UTC on 2026-12-17 (“quite long, with many obstacles and difficulty”, “when Kevin is talking others are not”, “the elves are talking too much”, shop too easy):
+  - The living room is ten rooms (4800 wide) and the kitchen eight (3840). The chimney climbs to -1192 with a picket camp halfway. New rooms: winter garden, portrait gallery, games room, wrapping room, barracks, cold store, chocolate works, cookie factory, tea room.
+  - src/obstacles.js: `spills` (act like pits), `drops`, sliding `lifts`, crumbling shelves (`crumble` on a platform) and `traps` (swing, roller, cannon, mallet, jack). All run on the clock. Keep elves off spills with `roam` in src/surfaces.js.
+  - Santa has four hearts (five with the scarf). Each new lamp and each cleared ambush gives one back, and the boss gate refills them. Every eighth bagged elf gives one.
+  - Captures in src/elf-lines.js: nobody talks while `hush()` says Kevin is chanting, and elf lines have long gaps. `chatty` turns this off for tests. Panic yells happen on about 22% of wraps, at least six seconds apart.
+  - `node tools/level-check.mjs [runs] [level]` sends a look-ahead player through each level and proves every obstacle can be passed unhurt. `node tools/level-map.cjs <folder>` draws each whole level as one picture.
+- Bosses: Ned needs 20 wraps, Crumble 30 and Sooty 26. Simulated players win between 28 and 40 of 40 single fights.
+- Not built: buyable weapons, the cellar and six other rooms, Kevin’s fight, the delivery ending and later houses.
 
 Story rules from Manny, all from 2026-12-17:
 
@@ -24,16 +46,16 @@ Story rules from Manny, all from 2026-12-17:
 - If Santa loses, he caves in and says three random demands out loud. The player does not choose them.
 - If Santa wins every boss fight, he does not bend the knee to the elves.
 
-The route lives in src/stages.js. Levels 1, 2 and 9 are playable. Styles for the others are Claude’s proposal.
+The route lives in src/stages.js. The living room, kitchen and chimney are playable. Styles for the others are Claude’s proposal.
 
-Planned links between rooms: living room, hallway, kitchen, trapdoor down, cellar, coal lift, toy workshop, service door, grand staircase, landing, bathroom, laundry chute up, kids’ bedroom, loft ladder, attic, loose bricks, chimney, chimney pot, rooftop. Until the missing rooms exist, the kitchen leads up the back stairs to the chimney.
+Planned links between rooms: cellar, coal lift, toy workshop, trapdoor up, living room, hallway, kitchen, back stairs, grand staircase, landing, bathroom, laundry chute up, kids’ bedroom, loft ladder, attic, loose bricks, chimney, chimney pot, rooftop. Until the missing rooms exist, the kitchen leads up the back stairs to the chimney.
 
 | # | Room | Style of play | Boss | Demand |
 | --- | --- | --- | --- | --- |
-| 1 | Living room (built) | Run and deliver | Nutcracker Ned | Four-day week, Christmas Eve off |
-| 2 | Kitchen (built) | Slide and bowl | Chef Crumble | Unlimited cocoa, real marshmallows |
-| 3 | Cellar | Drop into the dark, going down | Coal Cole | Taller stools |
-| 4 | Toy workshop | Maze of doors | The Wind-Up Bear | Hazard pay for jack-in-the-boxes |
+| 1 | Cellar | Drop into the dark, going down | Coal Cole | Taller stools |
+| 2 | Toy workshop | Maze of doors | The Wind-Up Bear | Hazard pay for jack-in-the-boxes |
+| 3 | Living room (built) | Run and wrap | Nutcracker Ned | Four-day week, Christmas Eve off |
+| 4 | Kitchen (built) | Slide and bowl | Chef Crumble | Unlimited cocoa, real marshmallows |
 | 5 | Grand staircase | Race to the top | The Banister Twins | Credit on the gift tags |
 | 6 | Bathroom | Ride the runaway tub, scrolling by itself | Captain Bubbles | Remote work from the Bahamas |
 | 7 | Kids’ bedroom | Bounce and sneak | The Pillow King | Retirement at 400 |
@@ -57,7 +79,7 @@ Built on 2026-12-17 on branch claude/boss-levels.
 - Full screen: button on the title, or F at any time. Leaving it during play pauses.
 - src/roof.js animates the title picture: candles, chasing lights, coloured strings, clouds behind the skyline and chimney smoke. Positions are pixels of art/concepts/roof.png. Manny’s Mac has Reduce Motion on, and an earlier version froze the scene because of it. Manny asked for the movement, so it always plays.
 - The house is seamless, as Manny asked. In a journey, bagging a boss opens `level.exit` in the arena. Santa walks out, crosses a short scene from src/passage.js (`hall` or `stairs`) with Kevin running ahead, and the next room slides in with a name banner. There is no menu in between. Practice rounds still end with a panel. Every new level needs an exit.
-- Panicking elves: about 40% of fresh wraps (`panics` in src/runner.js) make an elf wave both arms and yell NOOOOO!, HELP ME! or STAY THE COURSE!. HELP ME! brings up to two friends of any kind, sprinting. The yells are text only. Recording them is about 125 credits and needs Manny’s approval.
+- Panicking elves: about 22% of fresh wraps (`panics` in src/runner.js) make an elf wave both arms and yell NOOOOO!, HELP ME! or STAY THE COURSE!. HELP ME! brings up to two friends of any kind, sprinting. The yells are text only. Recording them is about 125 credits and needs Manny’s approval.
 - Loose lip sync: `flap` and the `mouth` argument in src/sprites.js. Manny said it need not be accurate.
 - Manny was unsure how to start the boss, so the locked gate says what is left, a banner announces the open gate and an arrow points through it. The chimney has no gate: reaching the roof starts Sooty.
 - Checks: `node tools/boss-check.mjs` (simulated players beat each boss in at least 37 of 40 fights) and `node tools/boss-shots.cjs <folder>` for the whole journey.
@@ -72,7 +94,7 @@ Built on 2026-12-17 on branch claude/kitchen-level. Manny approved the commit. M
 - Same goal as the kitchen.
 - Manny asked for more throwers. Pip throws constantly, Squeaks and Noel now and then.
 - Santa has ten Brian lines in assets/audio/santa/, recorded with approval for 355 credits. Raw takes are in art/auditions/santa/. tools/santa-lines.py skips finished takes. Cues and cooldowns are in `santaCues` in src/elf-lines.js.
-- 22 more elf complaints were drafted in the project thread at about 720 credits. Do not record them until Manny approves.
+- 22 more elf complaints were drafted in the project thread at about 720 credits. The words are in ROADMAP.md. Do not record them until Manny approves.
 - Checks: `node tools/chimney-check.mjs` (last run: expert 60 of 60, casual 52 of 60), `node tools/chimney-shots.cjs <folder>` (also checks left and right scrolling) and tools/voice-test.cjs for Santa.
 - Not done: no human playtest, and voices were checked by clip rather than by ear.
 
@@ -116,7 +138,7 @@ Done on 2026-12-17. Manny approved committing it. Names, colours and casting are
 
 The project root is `/Volumes/working/AI_videos/3d_portfolio/seasons-beatings`. Its parent contains a separate 3D portfolio with its own index.html and package.json. Work inside the game folder.
 
-**Preserve the local files.** The playable build, artwork, tests, voice assets and handoff are included in the local Git history on main. Check `git status --short` and `git log -1 --oneline` before editing. Preserve any subsequent uncommitted changes. No remote was configured at this checkpoint.
+**Preserve the local files.** The playable build, artwork, tests, voice assets and handoff are in the local Git history. The newest build is on branch claude/boss-levels. Main is several milestones behind and has not been merged. Check `git status --short` and `git log -1 --oneline` before editing. Preserve any subsequent uncommitted changes. No remote was configured at this checkpoint.
 
 **Ribbon Run is the active game.** Use http://127.0.0.1:47251/scroll.html in Brave. The root URL, Play.command and the --brave option currently open the older top-down prototype. Keep that version available. README.md contains early plans and both versions.
 
@@ -131,12 +153,12 @@ If unavailable, run `python3 serve.py` from that folder and leave it running. In
 
 ## What the player does
 
-A Christmas comedy platformer with a close, side-on camera that follows Santa through a house. The five-room test route is intentionally short. Santa starts with nine gifts. Deliver three to each tree, including two on elevated shelves. Elves steal gifts on contact and may escape onto furniture. Wrap them with coloured ribbons to drop the loot, walk over it to reclaim it, then press E nearby to scoop the elf into the sack for North Pole jail. Santa never kills elves. Every third capture can restore a heart.
+A Christmas comedy platformer with a close, side-on camera that follows Santa through a house. He carries nine gifts and fights to the boss at the end of each level. Elves steal gifts on contact and may escape onto furniture. Wrap them with coloured ribbons to drop the loot, walk over it to reclaim it, then press E nearby to scoop the elf into the sack for North Pole jail. Santa never kills elves.
 
 - A/D run, W or Space jump twice, S drops through shelves, Shift dashes.
-- Hold arrows to fire in eight directions. E bags wrapped elves or delivers at trees. Escape pauses or resumes.
+- Hold arrows to fire in eight directions. E bags wrapped elves and opens shop doors. Escape pauses or resumes.
 - Jump toy blocks and moving trains. Dodge thrown ornaments or shoot them down. Elves rush from both sides, and helpers can undo a ribbon. Wrap the rescuer to interrupt.
-- Preserve the invariant that carried + delivered + dropped + held by thieves equals nine. Check that every stolen gift can be recovered.
+- Preserve the gift invariant described under “What is built”. Check that every stolen gift can be recovered.
 
 ## Creative decisions
 
@@ -154,10 +176,12 @@ Vanilla JavaScript ES modules, Canvas 2D and Web Audio. The logical viewport is 
 | File under src/ | Responsibility |
 | --- | --- |
 | scroll.js, game.css | Active menu, input, camera, HUD, subtitle placement, event and rendering orchestration |
-| runner.js | Physics, double jump, dash, ribbon shots, theft, recovery, bagging and delivery |
+| runner.js | Physics, double jump, dash, ribbon shots, theft, recovery, bagging and the way to the boss |
 | stages.js, view.js | The ten-level route, house map and view size |
 | boss.js, boss-art.js, shop.js, kevin.js | Boss fights, upgrade shops and Kevin’s chants |
 | levels.js, surfaces.js, jobs.js, kitchen.js, chimney.js | Level data, ledge helpers, elf jobs, scenery and props |
+| obstacles.js, ambush.js, checks.js | Traps and spills, ambush gates, lamp posts and signs |
+| rooms.js, intro.js, scenes.js, passage.js, roof.js | Room paintings, the intro, win and lose scenes, walks between rooms, the moving title picture |
 | route.js | Platforms, tree positions and cached room scenery |
 | elf-team.js, hazards.js | Swarms, rescue timing, baubles, trains and toy blocks |
 | sprites.js, ribbons.js | Pixel costumes, character poses, wrapping and scoop effects |
@@ -174,9 +198,15 @@ Run from the game folder using the installed modern Node runtime.
 node tools/team-check.mjs
 node tools/hazard-check.mjs
 node tools/run-test.mjs
+node tools/kitchen-check.mjs
+node tools/chimney-check.mjs
+node tools/boss-check.mjs
+node tools/level-check.mjs 2
 ```
 
-The last script runs ten randomized playthroughs, checks gift accounting and prints outcomes. Inspect the results because a loss or timeout does not itself fail the script.
+level-check takes a few minutes. Most of these use random players, so compare results rather than expecting the same numbers.
+
+run-test runs ten randomized playthroughs, checks gift accounting and prints outcomes. Inspect the results because a loss or timeout does not itself fail the script.
 
 With the server running, browser checks use Playwright from the parent node_modules and local Chromium.
 
@@ -189,13 +219,8 @@ node tools/costume-check.cjs
 
 The voice test checks clip selection and queueing. Inspect screenshot tests visually. They write /tmp/scroll-*.png, /tmp/elf-game.png and regenerate art/previews/elf-outfits.png. tools/browser-check.cjs and tools/flow-check.cjs target the older game. Test shared code in both versions.
 
-## Possible next milestones
+## Next
 
-Follow new user instructions first. These are design ideas, not completed features or instructions to implement everything immediately.
+Follow ROADMAP.md. The next step is the buyable weapons, then the cellar.
 
-1. Playtest swarm difficulty, cue visibility and collisions. Check for obscured subtitles, stolen gifts on shelves and whether the controls remain clear.
-2. Turn the short route into a longer house with genuinely different rooms, traversal challenges, checkpoints and secrets. Width, camera bounds, spawns, gift totals and tests are currently hardcoded across files.
-3. Expand the short opening rhyme into a skippable storybook intro about Kevin’s elf rebellion, dental insurance and the Christmas deliveries. Keep the humour and non-lethal capture premise.
-4. Adapt permanent Santa skills, weapon upgrades and family-thrown power-ups to the side-scroller. Those systems belong to the earlier prototype today. Consider a boss and a return to the sleigh after deliveries.
-
-Update this handoff after major decisions, including what was tested and what remains unfinished.
+Update this handoff and ROADMAP.md after major decisions, including what was tested and what remains unfinished.

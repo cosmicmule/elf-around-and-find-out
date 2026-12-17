@@ -1,3 +1,4 @@
+import {surfaceBelow} from './surfaces.js'
 // All distances use the same 480 x 270 world units as Runner.
 export function toys(){
  return [
@@ -9,6 +10,15 @@ export function toys(){
   {x:2160,kind:'train',range:65}
  ]
 }
+// Snow shakes loose as a warning, then falls to the next ledge.
+export function dropAt(level,d,t){
+ const s=(t+d.offset)/d.period,cycle=Math.floor(s),age=(s-cycle)*d.period-.8
+ if(age<0)return {cycle,warn:age>-.75,y:null}
+ const y=d.y+210*age*age,end=surfaceBelow(level,d.x,d.y+1).y
+ return {cycle,warn:false,y:y<end?y:null}
+}
+// Below 1 the kettle is blowing. Above 2.7 its lid rattles as a warning.
+export function steam(toy,t){return (t+toy.offset)%3.4}
 export function trainX(toy,t){return toy.x+toy.range*Math.sin(1.8*t)}
 export function blockMovement(g,oldX,oldY){
  const p=g.player
@@ -30,22 +40,39 @@ function hurt(g,msg){
 export function hazards(g,dt){
  const p=g.player
  for(const toy of g.toys){
-  if(toy.kind==='train'&&Math.abs(p.x-trainX(toy,g.time))<24&&p.y>223)hurt(g,'Express delivery!')
+  if(toy.kind==='train'&&Math.abs(p.x-trainX(toy,g.time))<24&&p.y>223)hurt(g,toy.skin?'Rolled flat!':'Express delivery!')
+  if(toy.kind==='kettle'&&steam(toy,g.time)<1&&Math.abs(p.x-toy.x)<19&&p.y>toy.y-26&&p.y<=toy.y&&p.vy>-200){
+   p.vy=-372;p.ground=false;p.jumps=1;g.event('boing')
+  }
+ }
+ for(const d of g.level.drops||[]){
+  const s=dropAt(g.level,d,g.time)
+  if(s.y===null||d.broken===s.cycle)continue
+  const shot=g.shots.find(b=>Math.hypot(b.x-d.x,b.y-s.y+10)<17),touch=Math.abs(p.x-d.x)<20&&s.y>p.y-46&&s.y<p.y+16
+  if(!shot&&!touch)continue
+  d.broken=s.cycle;g.pops.push({x:d.x,y:s.y-9,tint:1,start:g.time})
+  if(shot)g.event('snow')
+  else hurt(g,'Snow on the noggin!')
  }
  g.throwDelay=Math.max(0,g.throwDelay-dt)
  for(const e of g.enemies){
   const distance=Math.abs(e.x-p.x)
+  // Pip throws constantly. Squeaks and Noel lob one now and then.
+  const jobs=g.level.jobs,pip=e.voice===1
+  if(jobs&&(![1,2,5].includes(e.voice)||e.hopx||e.squat)){e.wind=0;continue}
+  if(jobs&&!pip)e.lob=Math.max(0,(e.lob??2)-dt)
   if(e.help||e.flank||e.stun||e.carrying||distance>222){e.wind=0;continue}
   if(!e.wind){
-   if(g.throwDelay||distance<75||e.y<p.y-78||e.y>p.y+78)continue
+   if(g.throwDelay||jobs&&!pip&&e.lob||distance<75||e.y<p.y-78||e.y>p.y+78)continue
    e.wind=.72;e.dx=p.x<e.x?-1:1;e.aim=p.x;e.tint=g.tosses++%4
-   g.throwDelay=p.x<960?3.3:2.35
+   g.throwDelay=jobs?g.level.tall?2.9:1.9:p.x<960?3.3:2.35
   }
   e.wind-=dt
   if(e.wind>0)continue
   e.wind=0
   const flight=.91,x=e.x,y=e.y-48
   g.baubles.push({x,y,vx:(e.aim-x)/flight,vy:(p.y-18-y)/flight-198*flight,tint:e.tint,age:0})
+  if(jobs&&!pip)e.lob=5.5
   g.event('dash')
  }
  g.baubles=g.baubles.filter(b=>{
@@ -83,6 +110,7 @@ export function drawThrow(c,e,t){
 export function drawHazards(c,g){
  const t=g.time
  for(const toy of g.toys){
+  if(toy.skin)continue
   c.save()
   const train=toy.kind==='train'
   c.translate(Math.round(train?trainX(toy,t):toy.x),244)

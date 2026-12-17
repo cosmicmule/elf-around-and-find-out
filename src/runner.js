@@ -1,29 +1,40 @@
 import {tactics,cooperate} from './elf-team.js'
-import {toys,blockMovement,hazards} from './hazards.js'
-import {platforms,trees} from './route.js'
+import {blockMovement,hazards} from './hazards.js'
+import {parlor,floor,icy,blowing} from './levels.js'
+import {work,fakes,slide,settle,interrupt} from './jobs.js'
 
-const floor=244
 // Voice doubles as the outfit. Alternate so every room mixes the cast.
 const cast=[0,3,1,4,2,5]
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
 const near=(a,b,w,h)=>Math.abs(a.x-b.x)<=w&&Math.abs(a.y-b.y)<=h
 
 export class Runner{
-  constructor(event=()=>{}){
-    this.event=event
+  constructor(event=()=>{},level=parlor){
+    this.event=event;this.level=level
+    const {platforms,trees}=level
     this.time=this.hit=this.dash=this.rush=this.cool=this.serial=0
     this.bagged=this.delivered=0
     this.trees=trees.map(t=>({...t,count:0}))
     this.carried=this.trees.length*3
     this.status='play'
     this.hp=5;this.nextRush=2.9;this.endRush=0
-    this.toys=toys();this.baubles=[];this.pops=[];this.throwDelay=2.5;this.tosses=0
-    this.player={x:62,y:floor,dx:1,dy:0,moving:false,vy:0,ground:true,jumps:2,facing:1}
+    this.fakes=[];this.caught=new Set();this.met={};this.strikes=0
+    this.toys=level.toys()
+    this.lifts=(level.lifts||[]).map(l=>({...l,y:l.low}))
+    for(const d of level.drops||[])delete d.broken;this.baubles=[];this.pops=[];this.throwDelay=2.5;this.tosses=0
+    this.player={x:62,y:floor,dx:1,dy:0,moving:false,vx:0,sticky:0,vy:0,ground:true,jumps:2,facing:1}
     this.enemies=[]
     this.shots=[]
     this.items=[]
     this.last=new Set()
     const add=(x,y,left,right)=>this.enemies.push({voice:cast[this.enemies.length%cast.length],x,y,dx:-1,stun:0,carrying:false,left,right,home:y,vy:0,speed:38+Math.random()*16})
+    if(level.spawns){
+      for(const s of level.spawns){
+        const e={...s,dx:-1,stun:0,carrying:false,vy:0,speed:36+Math.random()*12}
+        settle(this,e);this.enemies.push(e)
+      }
+      return
+    }
     for(let i=0;i<5;i++){
       const x=i*480
       add(x+249,floor,x+164,x+412)
@@ -35,7 +46,24 @@ export class Runner{
   }
 
   nearElf(){return this.enemies.find(e=>e.stun>0&&near(e,this.player,34,30))}
+  // Nearest helper of a kind Santa has not caught yet.
+  wanted(){
+    if(!this.level.jobs)return
+    const far=e=>Math.abs(e.x-this.player.x)+2*Math.abs(e.y-this.player.y)
+    return this.enemies.filter(e=>!this.caught.has(e.voice)).sort((a,b)=>far(a)-far(b))[0]
+  }
   nearTree(){return this.trees.find(t=>t.count<3&&near(t,this.player,39,37))}
+
+  // Every route that ties an elf also returns any stolen gift to the floor.
+  wrap(e,color,push=0){
+    e.stun=4;e.color=color
+    if(this.level.jobs)interrupt(this,e,push)
+    this.event('snow')
+    if(!e.carrying)return
+    e.carrying=false
+    this.items.push({x:e.x,y:e.y,base:e.home,vy:-64})
+    this.event('paper')
+  }
 
   update(dt,keys){
     if(this.status!=='play'||dt<=0)return
@@ -68,21 +96,47 @@ export class Runner{
     if((pressed('ShiftLeft')||pressed('ShiftRight'))&&!this.dash){
       this.dash=1.15;this.rush=.145;this.direction=p.facing;p.vy=0;this.event('dash')
     }
-    const oldX=p.x
-    p.x=clamp(p.x+dt*(this.rush?450*this.direction:run*128),21,2379)
+    const oldX=p.x,{level}=this,{platforms}=level,top=level.top||0,edge=level.inset||21
+    for(const l of this.lifts){
+      const y=l.low-l.range+l.range*Math.cos(this.time*l.rate+l.phase)
+      if(p.on===l&&p.ground)p.y+=y-l.y
+      l.y=y
+    }
+    p.sticky=Math.max(0,p.sticky-dt)
+    if(p.ground)p.slick=icy(level,p.x,p.y)
+    const goal=run*(p.slick?150:128)*(p.sticky?.5:1)
+    if(this.rush)p.vx=this.direction*(p.slick?210:128)
+    else if(p.slick){
+      const grip=dt*(p.ground?run?270:100:360)
+      p.vx+=clamp(goal-p.vx,-grip,grip)
+    }else p.vx=goal
+    p.x=clamp(p.x+dt*(this.rush?450*this.direction:p.vx),edge,level.width-edge)
     if(!this.rush)p.vy+=dt*584
+    // Warm air carries a jumping Santa. Holding S lets him sink.
+    if(!p.ground&&!held('KeyS')&&level.drafts?.some(d=>blowing(d,this.time)&&p.x>d.x-5&&p.x<d.x+d.w+5&&p.y>d.top&&p.y<=d.bottom+3)){
+      if(p.vy>-185)p.vy=Math.max(-185,p.vy-dt*1500)
+      p.jumps=Math.max(1,p.jumps)
+    }
     const old=p.y
-    p.y+=dt*p.vy;if(p.y<78){p.y=78;p.vy=0}
-    p.ground=false
+    p.y+=dt*p.vy;if(p.y<top+78){p.y=top+78;p.vy=0}
+    p.ground=false;p.on=null
     let surface=floor
     for(const l of platforms){
       if(old<=l.y&&p.y>=l.y&&p.x>=l.x-4&&p.x<=l.x+l.w+4)surface=Math.min(surface,l.y)
     }
+    for(const l of this.lifts){
+      if(old<=l.y+1.2&&p.vy>=0&&p.y>=l.y&&p.x>=l.x-4&&p.x<=l.x+l.w+4&&l.y<surface){surface=l.y;p.on=l}
+    }
     if(p.y>=surface){
       p.y=surface;p.vy=0;p.jumps=2;p.ground=true
-    }else if(p.jumps===2)p.jumps=1
+    }else{
+      p.on=null
+      if(p.jumps===2)p.jumps=1
+    }
 
+    const reached=p.x
     blockMovement(this,oldX,old)
+    if(p.x!==reached)p.vx=0
     if(aim&&!this.cool){
       this.cool=.245
       const color=this.serial++%5
@@ -98,16 +152,10 @@ export class Runner{
       s.y+=dt*s.vy+curl*s.vx/266
       const e=this.enemies.find(e=>Math.abs(s.x-e.x)<16&&Math.abs(s.y-e.y+15)<19&&e.stun<3.4)
       if(e){
-        e.stun=4;e.color=s.color
-        this.event('snow')
-        if(e.carrying){
-          e.carrying=false
-          this.items.push({x:e.x,y:e.y,base:e.home,vy:-64})
-          this.event('paper')
-        }
+        this.wrap(e,s.color,s.vx*.62)
         return false
       }
-      return s.age<1.25&&s.x>0&&s.x<2400&&s.y>0&&s.y<floor+3
+      return s.age<1.25&&s.x>0&&s.x<level.width&&s.y>top&&s.y<floor+3
     })
 
     tactics(this,dt)
@@ -116,16 +164,21 @@ export class Runner{
         e.vy+=dt*530;e.y+=dt*e.vy
         if(e.y>=e.home&&e.vy>=0){e.y=e.home;e.vy=0}
       }
-      if(e.stun>0){e.stun=Math.max(0,e.stun-dt);continue}
-      if(e.carrying&&e.y===e.home&&e.home===floor){
+      if(e.stun>0){
+        if(level.jobs)slide(this,e,dt)
+        e.stun=Math.max(0,e.stun-dt)
+        if(!e.stun&&level.jobs)settle(this,e)
+        continue
+      }
+      if(e.carrying&&!e.hopx&&e.y===e.home&&e.home===floor){
         const l=platforms.find(l=>l.y>160&&l.y<floor&&e.x>l.x+8&&e.x<l.x+l.w-8)
         if(l){e.home=l.y;e.vy=-288;e.left=l.x+7;e.right=l.x+l.w-7}
       }
-      if(!cooperate(this,e,dt)){
+      if(!cooperate(this,e,dt)&&!(level.jobs&&work(this,e,dt))){
       if(!e.wind)e.x+=e.dx*dt*(e.carrying?85:e.speed)
-      if(e.x<e.left||e.x>e.right){e.dx=e.x<e.left?1:-1;e.x=clamp(e.x,16,2384)}
+      if(e.x<e.left||e.x>e.right){e.dx=e.x<e.left?1:-1;e.x=clamp(e.x,16,level.width-16)}
       }
-      if(!e.help&&!this.rush&&!this.hit&&near(p,e,19,25)){
+      if(!e.help&&!e.slip&&!this.rush&&!this.hit&&near(p,e,19,25)){
         this.hit=1.85;this.hp--
         if(this.carried&&!e.carrying){
           this.carried--;e.carrying=true;e.dx=p.x<=e.x?1:-1
@@ -135,6 +188,7 @@ export class Runner{
       }
     }
     hazards(this,dt)
+    if(level.jobs)fakes(this,dt)
     if(this.status!=='play')return
     this.items=this.items.filter(i=>{
       i.vy+=dt*460;i.y=Math.min(i.base,i.y+dt*i.vy)
@@ -145,7 +199,7 @@ export class Runner{
     if(held('KeyE')){
       this.enemies=this.enemies.filter(e=>{
         if(!e.stun||!near(e,p,34,30))return true
-        this.bagged++;this.event("scoop",e);this.event('paper')
+        this.bagged++;this.caught.add(e.voice);this.event("scoop",e);this.event('paper')
         if(this.bagged%3===0&&this.hp<5){this.hp++;this.event('cookie')}
         return false
       })
@@ -154,8 +208,9 @@ export class Runner{
         const n=Math.min(3-t.count,this.carried)
         this.carried-=n;this.delivered+=n;t.count+=n
         this.event('delivery')
-        if(this.delivered===9){this.status='won';this.event('level')}
       }
+      // The kitchen also wants one of each helper in the sack.
+      if(this.delivered===9&&(!this.level.jobs||this.caught.size===6)){this.status='won';this.event('level')}
     }
   }
 }

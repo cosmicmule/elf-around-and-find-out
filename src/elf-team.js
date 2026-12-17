@@ -1,6 +1,7 @@
+import {command} from './jobs.js'
 // A short warning precedes each charge. Helpers can drop from shelves but
 // cannot reach a higher shelf unless they are already standing on it.
-function available(e){return !e.stun&&!e.carrying&&!e.help}
+function available(e){return !e.stun&&!e.carrying&&!e.help&&!e.slip&&!e.hopx}
 function ground(e){
  if(e.home===244)return
  e.home=244;e.vy=0
@@ -11,17 +12,21 @@ function reachable(e,target){
   ||target.home===244&&e.home<244
 }
 export function tactics(g,dt){
- const p=g.player,t=g.time
+ const p=g.player,t=g.time,{jobs}=g.level
  for(const e of g.enemies){
   if(e.help&&(e.stun||e.carrying||!e.help.stun||!g.enemies.includes(e.help))){
    e.help=null;e.progress=0
+  }
+  if(e.help&&g.level.jobs){
+   if(!reachable(e,e.help)){e.help=null;e.progress=0}
+   else if(e.help.home===244)ground(e)
   }
   if(e.stun||e.carrying||e.help||t>=g.endRush)e.flank=0
  }
  for(const target of g.enemies){
   if(target.stun<1.1||target.stun>3.8||target.vy||g.enemies.some(h=>h.help===target))continue
   const dist=e=>Math.abs(e.x-target.x)
-  const h=g.enemies.filter(e=>available(e)&&reachable(e,target)&&dist(e)<Math.min(210,(target.stun-.95)*103)).sort((a,b)=>dist(a)-dist(b))[0]
+  const h=g.enemies.filter(e=>available(e)&&(!jobs||e.voice===4)&&reachable(e,target)&&dist(e)<(jobs?Math.min(320,(target.stun-.8)*150):Math.min(210,(target.stun-.95)*103))).sort((a,b)=>dist(a)-dist(b))[0]
   if(!h)continue
   h.help=target;h.progress=0;h.flank=0;h.wind=0
   if(target.home===244)ground(h)
@@ -31,6 +36,7 @@ export function tactics(g,dt){
   const speaker=g.enemies.find(e=>available(e)&&Math.abs(e.x-p.x)<220)
   if(speaker){g.taunted=true;g.event('taunt',speaker)}
  }
+ if(jobs){command(g,dt);return}
  if(t<g.nextRush)return
  const close=g.enemies.filter(e=>available(e)&&!e.wind&&Math.abs(e.x-p.x)<265)
  if(close.length<2){g.nextRush=t+.4;return}
@@ -50,9 +56,9 @@ export function cooperate(g,e,dt){
   const target=e.help,d=target.x-e.x
   if(!target.stun){e.help=null;return false}
   e.dx=Math.sign(d)||1
-  if(Math.abs(d)>26)e.x+=e.dx*dt*110
+  if(Math.abs(d)>26)e.x+=e.dx*dt*(g.level.jobs?150:110)
   else if(Math.abs(e.y-target.y)<10){
-   e.progress+=dt
+   e.progress+=dt*(g.level.jobs?1.25:1)
    if(e.progress>=.88){
     target.stun=0;e.help=null;e.progress=0
     g.event('freed',target)
@@ -68,6 +74,6 @@ export function cooperate(g,e,dt){
  const spacing=g.hit?38:11
  const offset=(Math.abs(e.flank)===2?spacing+32:spacing)*Math.sign(e.flank)
  const step=p.x+offset-e.x
- e.x=Math.max(16,Math.min(2384,e.x+Math.sign(step)*Math.min(Math.abs(step),dt*(g.hit?64:104))))
+ e.x=Math.max(16,Math.min(g.level.width-16,e.x+Math.sign(step)*Math.min(Math.abs(step),dt*(g.hit?64:104))))
  return true
 }

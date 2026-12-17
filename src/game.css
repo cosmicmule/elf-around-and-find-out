@@ -50,3 +50,5 @@ progress::-webkit-progress-value{background:#5ae0ec}
 .story{position:absolute;bottom:3%;background:#160f28f5;border:.22cqw solid #ffcf61;box-shadow:0 0 0 .35cqw #160f28;padding:1.5cqw 4cqw;line-height:1.4}
 .story h1{margin-bottom:.65cqw}
 .story .row{margin-top:1.2cqw}
+.crew i{display:inline-block;font-style:normal;width:1.5em;margin-left:.2em;color:#8b7f9c;background:#0f0b1c}
+.crew .got{color:#1d1022;background:#ffce66;text-shadow:none}

@@ -133,7 +133,7 @@ xGGgkkkxYxYxx
 xLLGGggxyYYxx
  xGGGGGGgggx
   xxxxxxxxx`)
-const present=tile(`    xxx   xxx
+const presentRows=`    xxx   xxx
    xYYyx xyYYx
    xyxYyxyYxyx
     xyyYYYyyx
@@ -146,7 +146,9 @@ const present=tile(`    xxx   xxx
   xCCCBYYyCCBBx
   xCCBBYYyBBBBx
   xBBBBYYyBBBBx
-  xxxxxxxxxxxxx`)
+  xxxxxxxxxxxxx`
+const present=tile(presentRows)
+const decoy=tile(presentRows,{C:'M',B:'m',c:'W',Y:'L',y:'G'})
 const biscuit=tile(`    xxxx
   xxYAAyxx
  xYAAuAYYyx
@@ -511,4 +513,5 @@ export function elf(c,x,y,dx,moving,t,carrying,variant=0){
  c.restore()
 }
 export function gift(c,x,y){present(c,Math.round(x)-8,Math.round(y)-14)}
+export function fakeGift(c,x,y){decoy(c,Math.round(x)-8,Math.round(y)-14)}
 export function cookie(c,x,y){biscuit(c,Math.round(x)-6,Math.round(y)-12)}

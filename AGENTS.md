@@ -16,4 +16,4 @@ Read [CLAUDE.md](CLAUDE.md) first. It is the single handoff for every agent (Cla
 
 | Agent | Task | Files |
 | --- | --- | --- |
-| None | | |
+| Claude (branch claude/kitchen-level) | Kitchen, Chimney Climb, Santa and elf voices | src/ except main.js, game.js, title.js, room.js and parlor.js, tools/, assets/audio/ |

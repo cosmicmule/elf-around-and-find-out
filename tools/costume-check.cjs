@@ -21,7 +21,7 @@ const {chromium}=require('playwright')
   return canvas.toDataURL()
  })
  require('fs').writeFileSync('art/previews/elf-outfits.png',Buffer.from(url.split(',')[1],'base64'))
- await p.click('[data-go=start]',{timeout:3000})
+ await p.click('[data-go=parlor]',{timeout:3000})
  await p.waitForTimeout(600)
  await p.screenshot({path:'/tmp/elf-game.png'})
  }finally{await browser.close()}

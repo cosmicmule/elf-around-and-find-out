@@ -17,7 +17,8 @@ const palettes=[
  ['#602024','#793434','#3f1726','#ffad4d']
 ]
 const cache=[]
-function paint(c){
+export {net,parlor,ready}
+export function paint(c){
  const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)}
  const glow=(x,y,r,k)=>{
    const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,k);g.addColorStop(1,'#ff9f2000');rect(x-r,y-r,r*2,r*2,g)
@@ -153,6 +154,12 @@ export function drawRoute(c,cameraX,time,treesState=trees){
    }
    c.restore()
  }
+ drawTrees(c,cameraX,time,treesState)
+ c.restore()
+}
+export function drawTrees(c,cameraX,time,treesState){
+ const {glow,piece}=paint(c),rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)}
+ c.save();c.imageSmoothingEnabled=true
  for(const tree of treesState){
    const {x,y,count}=tree
    if(x<cameraX-55||x>cameraX+535)continue

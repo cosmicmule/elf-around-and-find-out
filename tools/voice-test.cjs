@@ -4,13 +4,14 @@ const {chromium}=require('playwright')
  try{
  const p=await b.newPage()
  await p.goto('http://127.0.0.1:47251/scroll.html')
- await p.click('[data-go=start]',{timeout:3000})
+ await p.click('[data-go=parlor]',{timeout:3000})
  console.log(await p.evaluate(async()=>{
- const {Captures,lines,voices}=await import('./src/elf-lines.js')
+ const {Captures,lines,voices,santaLines}=await import('./src/elf-lines.js')
  const {Mixer}=await import('./src/audio.js')
  const m=new Mixer({music:0,voices:1,effects:0})
  m.externalVoices=true;m.init()
  const a=new Captures(m);a.load()
+ const speak=a.santa.bind(a);a.santa=()=>{}
  while(a.remaining)await new Promise(r=>setTimeout(r,20))
  const total=a.buffers.flat().filter(Boolean).length
  if(total!==111)throw Error('clips '+total)
@@ -46,8 +47,23 @@ const {chromium}=require('playwright')
  if(a.active)throw Error('fallback voice')
  a.scoop({voice:3});a.scoop({voice:4})
  if(!a.buffers[4].includes(a.active?.buffer))throw Error('blocked queue')
- a.stop()
- return 'Six voices, mixed queue and missing clips passed. All 111 clips decoded, triggered and matched their subtitle IDs'
+ a.reset()
+ // Santa's ten lines, and his bagging line played before the elf's complaint.
+ if(a.santaBuffers.filter(Boolean).length!==10)throw Error('santa clips')
+ const random=Math.random;Math.random=()=>.1
+ const heard=new Set()
+ for(const cue of ['bag','bag','bag','bag','bag','bag','theft','hurt','swarm','delivery','start','win']){
+  a.rested={};a.reset();Math.random=cue==='bag'?()=>random()*.59:()=>.1;speak(cue)
+  const id=santaLines.indexOf(a.subtitle)
+  if(id<0||a.active.buffer!==a.santaBuffers[id])throw Error('santa '+cue)
+  heard.add(id)
+ }
+ a.reset();a.rested={};Math.random=()=>.1;a.santa=speak;a.scoop({voice:5})
+ if(!a.santaBuffers.includes(a.active.buffer))throw Error('santa first')
+ a.active.stop();await new Promise(r=>setTimeout(r,120))
+ if(!a.buffers[5].includes(a.active?.buffer))throw Error('then the elf')
+ Math.random=random;a.reset()
+ return 'Santa passed. Six voices, mixed queue and missing clips passed. All 111 clips decoded, triggered and matched their subtitle IDs'
  }))
  }finally{await b.close()}
 })()

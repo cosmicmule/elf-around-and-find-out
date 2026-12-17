@@ -2,7 +2,46 @@
 
 Updated 2026-12-17. Read the latest request and inspect the local working tree before editing.
 
-## Latest milestone — girl elves in Ribbon Run
+## Direction from Manny — ten levels in one house
+
+Manny wants ten levels, each a part of one house and each ending in a boss, in the spirit of classic arcade side-scrollers but original. A minimap shows which part Santa is in. Cookies are lives, and running out means starting over. Bosses are tied up and bagged, never killed.
+
+Proposed route, not yet approved for building: 1 living room (Nutcracker Ned), 2 kitchen (Chef Crumble), 3 cellar going down (Coal Cole), 4 toy workshop (the Wind-Up Bear), 5 grand staircase going up (the Banister Twins), 6 bathroom (Captain Bubbles), 7 kids’ bedroom (the Pillow King), 8 attic (Granny Cobweb), 9 chimney going up (Sooty), 10 rooftop (Barry, then a sleigh escape). Proposed first step: minimap, three cookies with checkpoints, and bosses for the three levels that exist.
+
+## Latest milestone — Chimney Climb and Santa’s voice
+
+Built on 2026-12-17 on branch claude/kitchen-level. Manny approved the commit. Manny wants horizontal levels to scroll both ways and some levels to go up and down.
+
+- Chimney Climb is the first vertical level. Data is in src/levels.js (`tall`, `top`, `inset`), scenery and props in src/chimney.js, shared surface helpers in src/surfaces.js. Heights run from 244 at the hearth to -712 on the roof, and the camera follows Santa both ways.
+- Climbing parts: baskets on ropes (`lifts`), pulsing warm air that floats a jumping Santa (`drafts`, hold S to sink) and falling snow with a warning (`drops`, ribbons break it). Holly’s crew leaps to Santa’s ledge and Ivy climbs to tied friends.
+- Same goal as the kitchen. Titles chain Ribbon Run, kitchen, chimney.
+- Manny asked for more throwers. Pip throws constantly, Squeaks and Noel now and then.
+- Santa has ten Brian lines in assets/audio/santa/, recorded with approval for 355 credits. Raw takes are in art/auditions/santa/. tools/santa-lines.py skips finished takes. Cues and cooldowns are in `santaCues` in src/elf-lines.js.
+- 22 more elf complaints were drafted in the project thread at about 720 credits. Do not record them until Manny approves.
+- Checks: `node tools/chimney-check.mjs` (last run: expert 60 of 60, casual 52 of 60), `node tools/chimney-shots.cjs <folder>` (also checks left and right scrolling) and tools/voice-test.cjs for Santa.
+- Not done: no human playtest, and voices were checked by clip rather than by ear.
+
+## Earlier milestone — Kitchen Caper
+
+Built on 2026-12-17 on branch claude/kitchen-level, awaiting Manny’s playtest. It is a second level, chosen from the title screen or after winning Ribbon Run. The original route is unchanged in play.
+
+Goal: deliver nine gifts to three trees and bag one of each elf (CREW letters in the HUD). Level data is in src/levels.js, elf jobs in src/jobs.js, scenery and props in src/kitchen.js. Jobs only run when `level.jobs` is set.
+
+| Elf | Job | Counter |
+| --- | --- | --- |
+| Kevin | Winds up, sprints at Santa, escapes fast with loot | Slips over after sprinting onto icing |
+| Pip | Throws most often, usually from shelves | Shoot the ornament or tie him |
+| Squeaks | Bounces between shelves and the floor, sometimes throws | Squats before each jump |
+| Holly | Calls a swarm after a 1.15 second warning | Tie her to cancel it |
+| Ivy | The only rescuer, fast and from far away | Tie her first |
+| Noel | Sometimes throws. Leaves pink fake gifts that cost one dropped gift and slow Santa, not a heart | Shoot them |
+
+- Icing is slippery for Santa and tied elves. A tied elf pushed along it bowls over others (STRIKE!).
+- Steaming pots launch Santa. Rolling pins hurt. Cookie tins are solid.
+- `node tools/kitchen-check.mjs` tests every job and runs simulated expert and casual players. In the last run the expert won 80 of 80 and the casual player 75 of 80. `node tools/kitchen-shots.cjs <folder>` takes screenshots.
+- Not done: no human has playtested the difficulty yet, there are no job-specific voice lines, and the music is shared with Ribbon Run.
+
+## Earlier milestone — girl elves in Ribbon Run
 
 Done on 2026-12-17. Manny approved committing it. Names, colours and casting are still provisional. Claude and Codex share this project, so read AGENTS.md for who is working on what.
 
@@ -61,6 +100,7 @@ Vanilla JavaScript ES modules, Canvas 2D and Web Audio. The logical viewport is 
 | --- | --- |
 | scroll.js, game.css | Active menu, input, camera, HUD, subtitle placement, event and rendering orchestration |
 | runner.js | Physics, double jump, dash, ribbon shots, theft, recovery, bagging and delivery |
+| levels.js, surfaces.js, jobs.js, kitchen.js, chimney.js | Level data, ledge helpers, elf jobs, scenery and props |
 | route.js | Platforms, tree positions and cached room scenery |
 | elf-team.js, hazards.js | Swarms, rescue timing, baubles, trains and toy blocks |
 | sprites.js, ribbons.js | Pixel costumes, character poses, wrapping and scoop effects |

@@ -204,7 +204,15 @@ function anchor(c,x,y,left,width){
  c.fillRect(-width, -2,width*2,3)
  c.fillRect(3-width,1,width*2-6,1)
 }
-export function santa(c,x,y,dx,dy,moving,t,weapon){
+// Loose lip sync. Zero means the mouth rests in its painted pose.
+export const flap=on=>on?[1,3,2,0,3,1,2][Math.floor(performance.now()/85)%7]:0
+function gape(c,x,y,w,open){
+ c.fillStyle=colors.x;c.fillRect(x-1,y-1,w+2,open+4)
+ c.fillStyle=colors.r;c.fillRect(x,y,w,open+2)
+ c.fillStyle=colors.F;c.fillRect(x,y,w,1)
+ if(open>1){c.fillStyle=colors.h;c.fillRect(x+1,y+open+1,w-2,1)}
+}
+export function santa(c,x,y,dx,dy,moving,t,weapon,mouth=0){
  anchor(c,x,y,dx<0,18)
  const phase=Math.floor(t*12)%4,step=moving?[0,1,0,-1][phase]:0
  const bob=moving?-Math.abs(step)*2:Math.round(Math.sin(t*3))
@@ -231,6 +239,7 @@ export function santa(c,x,y,dx,dy,moving,t,weapon){
  arm(c,-15,-22)
  hand(c,-11,-23)
  head(c,-14,-45)
+ if(mouth)gape(c,0,-25,6,mouth)
  if(dy>=0)gun()
  c.restore()
 }
@@ -251,7 +260,7 @@ const stripedCap=tile(`        xxxx
  xYYYYYYYYYYYYYYYYYYyx
  xyyYYYYYYYYYYYYYYyyyx
   xxxxxxxxxxxxxxxxxxx`)
-const beanie=tile(`          xxx
+const beanieRows=`          xxx
         xxYYYxx
        xYFFYYYyx
        xYFYYYyyx
@@ -265,7 +274,9 @@ const beanie=tile(`          xxx
  xxxxxxxxxxxxxxxxxxxxxx
 xVvvVvvVvvVvvVvvVvvVvzx
 xvvzvvzvvzvvzvvzvvzvvzx
- xxxxxxxxxxxxxxxxxxxxx`)
+ xxxxxxxxxxxxxxxxxxxxx`
+const beanie=tile(beanieRows)
+const barryCap=tile(beanieRows,{V:'O',v:'o',z:'i',Y:'C',y:'B'})
 const shades=tile(`  xxxxxxxxxxxxxxxxx
 xxxBccxxxxxxBccxxx
   xxCxxxxx xxCxxxx
@@ -317,7 +328,7 @@ const peppermint=tile(`  xxxxxxxxx
 xHHHRRRRyyyx
 xWWWWWWWWwwx
  xxxxxxxxxx`)
-const plum=tile(`  xxxxxxxxx
+const plumRows=`  xxxxxxxxx
  xVVvvvvvvvx
  xvvvYvvYvvx
  xvvYvYYvYvx
@@ -326,7 +337,9 @@ const plum=tile(`  xxxxxxxxx
  xkkkkkkYxyx
 xVvvvvvvyyyx
 xvvvvvvvvzzx
- xxxxxxxxxx`)
+ xxxxxxxxxx`
+const plum=tile(plumRows)
+const barryShirt=tile(plumRows,{V:'C',v:'B',z:'t',Y:'O',y:'o'})
 // In girlFace, 1 to 3 are the hair colour from light to dark.
 const girlFace=`    x1222222222PPAAPPx
     x32222xnpPPPPPAPPPx
@@ -479,15 +492,51 @@ xMMFMMmxx
 xMMMFMmmx
 xyyyyyyyx
  xxxxxxx`)
+// Mrs. Claus, behind the shop counter.
+const matronArt=tile(`         xxxxx
+        xFWWwwx
+        xWWwwsx
+      xxxxxxxxxx
+    xxFFWWWWWWwwxx
+   xFFWWWWWWWWWwwwx
+  xFWWWxxxxxxxWWwwsx
+  xFWxxPPPPPPPxxWwsx
+  xWxPPAAPPPPPPPxWsx
+  xWxPyyyyPyyyyPxwsx
+  xwxyFxCyyFxCyyxwsx
+  xsxPyyyyPyyyyPxssx
+   xxhhPPnnPPhhPxxx
+    xPhPRRRRPPhPx
+     xPPPhhPPPPx
+     xxxPPPPxxx
+    xFWxxxxxxFWx
+   xRRxFWWWWwxRRx
+  xRHRxWWWWWwxRRrx
+  xRHRxWWRRWwxRRrx
+  xRRxWWRRRRWwxRrx
+  xPPxWWWRRWWwxPPx
+  xxxxWWWWWWWwxxxx
+  xHRxWWWWWWWwxRrx
+ xHRRxWWWWWWWwxRRrx
+ xHRRxwwwwwwwwxRRrx
+ xFWWWWWWWWWWWWWWwx
+  xxxxxxxxxxxxxxxxx
+    xkkkx  xkkkx
+    xxxxx  xxxxx`)
+export function matron(c,t){
+ c.fillStyle='rgba(36,12,39,.33)';c.fillRect(-11,-2,22,3)
+ matronArt(c,-9,-30+Math.round(Math.sin(t*2)*.6))
+}
 const wardrobe=[
  {shoe:sandal,shirt:tunic,sleeve:'G',shine:'L'},
  {shoe:curl,shirt:peppermint,cap:stripedCap,top:-41,sleeve:'R',shine:'W'},
  {shoe:elfBoot,shirt:plum,cap:beanie,top:-39,sleeve:'v',shine:'V'},
  {shoe:hollyBoot,shirt:hollyDress,girl:hollyFace,hair:hollyHair,hairAt:[-13,-24],cap:hollyHat,top:-34,sleeve:'R',shine:'H'},
  {shoe:ivyBoot,shirt:ivyDress,girl:ivyFace,hair:ivyHair,hairAt:[-12,-23],cap:ivyHat,top:-36,sleeve:'T',shine:'q'},
- {shoe:noelBoot,shirt:noelDress,girl:noelFace,hair:noelHair,hairAt:[-17,-26],cap:noelBow,top:-36,sleeve:'Y',shine:'A',skin:'DE'}
+ {shoe:noelBoot,shirt:noelDress,girl:noelFace,hair:noelHair,hairAt:[-17,-26],cap:noelBow,top:-36,sleeve:'Y',shine:'A',skin:'DE'},
+ {shoe:elfBoot,shirt:barryShirt,cap:barryCap,top:-39,sleeve:'B',shine:'C'}
 ]
-export function elf(c,x,y,dx,moving,t,carrying,variant=0){
+export function elf(c,x,y,dx,moving,t,carrying,variant=0,mouth=0){
  anchor(c,x,y,dx<0,12)
  const style=wardrobe[variant]||wardrobe[0]
  const step=moving?[0,1,0,-1][Math.floor(t*14)%4]:0
@@ -504,12 +553,25 @@ export function elf(c,x,y,dx,moving,t,carrying,variant=0){
   hat(c,-13,-31)
   shades(c,-4,-23)
  }
+ if(mouth)style.girl?gape(c,0,-17,5,mouth):gape(c,0,-17,7,mouth)
  if(carrying)present(c,5,-16)
  c.fillStyle=colors.x;c.fillRect(-4,-13,12,5)
  c.fillStyle=colors[style.sleeve];c.fillRect(-3,-12,8,3)
  c.fillStyle=colors[style.shine];c.fillRect(-3,-12,variant===1?3:5,variant===1?3:1)
  const [skin,glow]=style.skin||'PA'
  c.fillStyle=colors[skin];c.fillRect(4,-12,4,3);c.fillStyle=colors[glow];c.fillRect(5,-12,2,1)
+ c.restore()
+}
+// Two arms thrash above a tied elf who is panicking.
+export function flail(c,x,y,dx,t,variant=0){
+ anchor(c,x,y,dx<0,12)
+ const style=wardrobe[variant]||wardrobe[0],[skin]=style.skin||'PA'
+ for(const [sx,side] of [[-5,-1],[7,1]]){
+  const a=-Math.PI/2+side*(.55+.6*Math.sin(t*23+side)),dots=[]
+  for(let i=0;i<6;i++)dots.push([Math.round(sx+Math.cos(a+Math.sin(t*31+i)*.12)*i*2.6),Math.round(-13+Math.sin(a)*i*2.6)])
+  c.fillStyle=colors.x;for(const [u,v] of dots)c.fillRect(u-2,v-2,5,5)
+  dots.forEach(([u,v],i)=>{c.fillStyle=colors[i>3?skin:style.sleeve];c.fillRect(u-1,v-1,3,3)})
+ }
  c.restore()
 }
 export function gift(c,x,y){present(c,Math.round(x)-8,Math.round(y)-14)}

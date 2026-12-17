@@ -11,7 +11,7 @@ export class Mixer{
  this[group]=c.createGain();this[group].connect(c.destination)
  }
  this.apply()
- for(let id of ['title','game','voice','delivery','blaster','snow','dash','cookie','level','theft','paper','boing']){
+ for(let id of ['title','game','voice','delivery','blaster','snow','dash','cookie','level','theft','paper','boing','clank','thud','coin']){
  if(id==='voice'&&this.externalVoices)continue
  let file=id==='voice'?(this.voiceFile||'deep-brian.mp3'):'holiday/'+(names[id]||id+'.wav')
  fetch(base+file).then(r=>r.arrayBuffer()).then(b=>c.decodeAudioData(b)).then(b=>{
@@ -42,7 +42,7 @@ export class Mixer{
  s.buffer=this.buffers[id]
  s.connect(g)
  g.connect(id==='voice'?this.voices:this.effects)
- g.gain.value=({blaster:.48,snow:.75,level:.7,dash:.5,boing:.4})[id]||1
+ g.gain.value=({blaster:.48,snow:.75,level:.7,dash:.5,boing:.4,clank:.35,thud:.8,coin:.6})[id]||1
  if(id==='voice'){
  if(!this.options.voices)return
  this.talking=true;this.apply();this.speech=s

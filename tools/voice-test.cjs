@@ -14,9 +14,9 @@ const {chromium}=require('playwright')
  const speak=a.santa.bind(a);a.santa=()=>{}
  while(a.remaining)await new Promise(r=>setTimeout(r,20))
  const total=a.buffers.flat().filter(Boolean).length
- if(total!==111)throw Error('clips '+total)
- for(let voice=0;voice<6;voice++){
- const girl=voice>2
+ if(total!==142)throw Error('clips '+total)
+ for(let voice=0;voice<7;voice++){
+ const girl=voice>2&&voice<6
  const seen=new Set()
  for(const [kind,count] of girl?[['capture',3],['taunt',1],['rescue',1],['swarm',1]]:[['capture',17],['taunt',6],['rescue',4],['swarm',4]]){
   for(let i=0;i<count;i++){
@@ -63,7 +63,20 @@ const {chromium}=require('playwright')
  a.active.stop();await new Promise(r=>setTimeout(r,120))
  if(!a.buffers[5].includes(a.active?.buffer))throw Error('then the elf')
  Math.random=random;a.reset()
- return 'Santa passed. Six voices, mixed queue and missing clips passed. All 111 clips decoded, triggered and matched their subtitle IDs'
+ // Kevin's chants and Santa's promises: every clip plays as itself, Kevin waits his turn, and a promise reports its end.
+ const {kevinTimes,kevinLine}=await import('./src/elf-lines.js'),{parlor,kitchen,chimney}=await import('./src/levels.js')
+ for(const level of [parlor,kitchen,chimney])for(const r of level.rallies)for(const say of r.say)if(say[0]!=='+'){
+  const i=kevinLine(say);a.kevin(i,{voice:0})
+  if(i<0||!a.active||a.active.buffer!==a.kevinBuffers[i]||Math.abs(a.active.buffer.duration-kevinTimes[i])>.1)throw Error('kevin '+say)
+  a.kevin(0,{voice:0});if(a.active.buffer!==a.kevinBuffers[i])throw Error('kevin interrupted himself')
+  a.reset()
+ }
+ if(a.kevinBuffers.filter(Boolean).length!==23||a.caveBuffers.filter(Boolean).length!==11)throw Error('story clips')
+ let ended=false
+ if(!a.cave(3,()=>ended=true)||a.active.buffer!==a.caveBuffers[3])throw Error('cave')
+ a.active.stop();await new Promise(r=>setTimeout(r,120));if(!ended)throw Error('cave end')
+ a.reset()
+ return 'Santa, Kevin and the caving-in lines passed. Seven voices, mixed queue and missing clips passed. All 142 clips decoded, triggered and matched their subtitle IDs'
  }))
  }finally{await b.close()}
 })()

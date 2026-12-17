@@ -1,7 +1,8 @@
 import {Runner} from '../src/runner.js'
+import {parlor} from "../src/levels.js"
 import assert from 'node:assert/strict'
 for(let round=0;round<10;round++){
- const game=new Runner()
+ const game=new Runner(()=>{},{...parlor,boss:null})
  for(let i=0;i<3600&&game.status==='play';i++){
   const k=new Set(['KeyE'])
   const p=game.player,t=game.items[0]||game.enemies.find(e=>e.carrying)||game.trees.find(t=>t.count<3)

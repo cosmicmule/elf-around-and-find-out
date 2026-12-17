@@ -3,7 +3,7 @@ import {chimney,blowing,surfaceBelow,floor} from '../src/levels.js'
 import {dropAt} from '../src/hazards.js'
 import assert from 'node:assert/strict'
 const total=g=>g.carried+g.delivered+g.items.length+g.enemies.filter(e=>e.carrying).length
-const quiet=(x,y)=>{const g=new Runner(()=>{},chimney);g.sample={...g.enemies[0]};g.enemies=[];Object.assign(g.player,{x,y});return g}
+const quiet=(x,y)=>{const g=new Runner(()=>{},{...chimney,boss:null});g.sample={...g.enemies[0]};g.enemies=[];g.panics=0;Object.assign(g.player,{x,y});return g}
 const step=(g,n,...k)=>{const keys=new Set(k);while(n--)g.update(1/60,keys)}
 { // A basket carries Santa up and down without dropping him.
  for(let i=0;i<chimney.lifts.length;i++){
@@ -33,7 +33,7 @@ const step=(g,n,...k)=>{const keys=new Set(k);while(n--)g.update(1/60,keys)}
  for(let i=0;i<130;i++){step(g,1);if(g.enemies[1].y===-128)landed=true}
  assert.ok(landed)
  const h=quiet(420,244)
- h.enemies=[{...e,voice:0,x:80,y:-58,home:-58,left:48,right:122,speed:0},{...e,voice:4,x:100,y:-128,home:-128,left:48,right:152,cool:0,speed:0}]
+ h.enemies=[{...e,voice:6,x:80,y:-58,home:-58,left:48,right:122,speed:0},{...e,voice:4,x:100,y:-128,home:-128,left:48,right:152,cool:0,speed:0}]
  h.wrap(h.enemies[0],0);step(h,200);assert.equal(h.enemies[0].stun,0)
 }
 console.log('Baskets, warm air, snow, leaping crew and climbing rescue passed')
@@ -56,7 +56,7 @@ const N=+process.argv[2]||40
 for(const casual of [false,true]){
  const result={};let hp=0,time=0,high=0
  for(let round=0;round<N;round++){
-  const g=new Runner(()=>{},chimney)
+  const g=new Runner(()=>{},{...chimney,boss:null})
   for(let i=0;i<21600&&g.status==='play';i++){
    const p=g.player,k=new Set(['KeyE'])
    const t=g.items[0]||g.enemies.find(e=>e.carrying)||g.trees.find(t=>t.count<3)||g.wanted()

@@ -31,7 +31,7 @@ export function blockMovement(g,oldX,oldY){
   }else p.x=toy.x+(oldX<toy.x?-30:30)
  }
 }
-function hurt(g,msg){
+export function hurt(g,msg){
  if(g.hit||g.rush||g.status!=='play')return
  g.hit=1.85
  g.event('hazard',msg)
@@ -45,7 +45,7 @@ export function hazards(g,dt){
    p.vy=-372;p.ground=false;p.jumps=1;g.event('boing')
   }
  }
- for(const d of g.level.drops||[]){
+ for(const d of g.fight?[]:g.level.drops||[]){
   const s=dropAt(g.level,d,g.time)
   if(s.y===null||d.broken===s.cycle)continue
   const shot=g.shots.find(b=>Math.hypot(b.x-d.x,b.y-s.y+10)<17),touch=Math.abs(p.x-d.x)<20&&s.y>p.y-46&&s.y<p.y+16

@@ -8,7 +8,7 @@ function scene(x,...cast){
  const log=[],g=new Runner((id,e)=>log.push([id,e]),kitchen)
  const base=g.enemies[0]
  g.enemies=cast.map(([voice,x,y=244])=>({...base,voice,x,y,home:y,left:20,right:1900,speed:0,cool:0}))
- g.toys=[];g.player.x=x;g.taunted=true;g.throwDelay=0;g.log=log
+ g.panics=0;g.toys=[];g.player.x=x;g.taunted=true;g.throwDelay=0;g.log=log
  return g
 }
 const total=g=>g.carried+g.delivered+g.items.length+g.enemies.filter(e=>e.carrying).length
@@ -19,15 +19,15 @@ const total=g=>g.carried+g.delivered+g.items.length+g.enemies.filter(e=>e.carryi
  step(ice,20);step(dry,20)
  assert.ok(ice.player.x>a+3);assert.ok(dry.player.x-b<1)
 }
-{ // Kevin winds up, sprints, then slips on icing.
- const g=scene(1100,[0,1240]);g.hit=0
+{ // Barry winds up, sprints, then slips on icing.
+ const g=scene(1100,[6,1240]);g.hit=0
  step(g,5);assert.ok(g.enemies[0].rev>0)
  g.player.y=100;g.player.x=1800
  step(g,90);assert.ok(g.enemies[0].slip>0)
 }
 { // Pip throws most. Squeaks and Noel join in, and the others never do.
  const tosses=voice=>{const g=scene(100,[voice,250]);g.enemies[0].hop=99;g.enemies[0].cool=99;for(let i=0;i<900;i++){g.hp=5;g.player.x=100;g.enemies[0].x=250;step(g,1)}return g.tosses}
- const n=[0,1,2,3,4,5].map(tosses)
+ const n=[6,1,2,3,4,5].map(tosses)
  assert.deepEqual([n[0],n[3],n[4]],[0,0,0]);assert.ok(n[2]>0&&n[5]>0);assert.ok(n[1]>n[2]*2&&n[1]>n[5]*2,String(n))
 }
 { // Squeaks always lands on a real surface.
@@ -48,7 +48,7 @@ const total=g=>g.carried+g.delivered+g.items.length+g.enemies.filter(e=>e.carryi
 }
 { // Ivy unties friends. Nobody else does.
  for(const voice of [4,2]){
-  const g=scene(100,[0,700],[voice,850]);g.wrap(g.enemies[0],0);step(g,150)
+  const g=scene(100,[6,700],[voice,850]);g.wrap(g.enemies[0],0);step(g,150)
   assert.equal(g.enemies[0].stun===0,voice===4)
  }
 }
@@ -80,7 +80,7 @@ for(const casual of [false,true]){
 const result={}
 let hp=0,time=0,bag=0,strikes=0
 for(let round=0;round<N;round++){
- const g=new Runner(()=>{},kitchen);let stuck=0,lastX=0
+ const g=new Runner(()=>{},{...kitchen,boss:null});let stuck=0,lastX=0
  for(let i=0;i<10800&&g.status==='play';i++){
   const k=new Set(['KeyE']),p=g.player
   const t=g.items[0]||g.enemies.find(e=>e.carrying)||g.trees.find(t=>t.count<3)||g.wanted()

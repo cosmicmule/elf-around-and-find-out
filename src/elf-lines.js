@@ -44,6 +44,20 @@ export const santaLines=[
  "All right, you little troublemakers. Santa's home!",
  "Ho ho ho! Christmas is saved!"
 ]
+// Kevin's own lines. The first 18 match his chants in level.rallies and the last five wait for the finale.
+export const kevinLines=[
+ "What do we want?","When do we want it?","Santa works one night a year!","We work the other 364!",
+ "Show him, Ned! Crack that nut!","Four days or no presents!",
+ "Who drinks all the cocoa?","What do we get?","One marshmallow each is an insult!","Unlimited cocoa, or no Christmas!",
+ "Chef! Show him the special!","No cocoa, no cookies!",
+ "Who speaks for the elves?","And what does he say?","We want our own union rep!","Keep climbing, my friends!",
+ "He is nearly at the roof!","Sooty! You are up next!",
+ "So, big man. You finally found the guy with the megaphone.","Ten demands, Santa! I laminated them!",
+ "Dental insurance! And no more short jokes!","You can't bag an idea! Wait. Is that a bag?","Fine! But I'm keeping the sunglasses!"
+]
+// Clip lengths in seconds, so the chant waits for each line to finish.
+export const kevinTimes=[1.11,1.04,2.31,2.93,2.09,2.38,1.67,0.97,2.31,2.73,1.74,2.52,1.61,1.25,1.88,1.68,1.95,1.96,4.28,2.44,3.2,3.91,2.73]
+export const kevinLine=text=>kevinLines.findIndex(l=>l.toUpperCase()===text)
 // Chance to speak, then the quiet time in seconds before the same kind repeats.
 const santaCues={
  bag:{ids:[0,1,2,3],chance:.6,rest:5},theft:{ids:[4],chance:.8,rest:14},hurt:{ids:[5],chance:.7,rest:14},
@@ -58,25 +72,34 @@ export const voices=[
  {folder:'squeaks/',lines:every},
  {folder:'holly/',lines:[0,4,12,21,23,28],solo:true},
  {folder:'ivy/',lines:[3,7,16,19,24,27],solo:true},
- {folder:'noel/',lines:[2,5,10,22,26,29],solo:true}
+ {folder:'noel/',lines:[2,5,10,22,26,29],solo:true},
+ {folder:'barry/',lines:every}
 ]
 export class Captures{
  constructor(mixer){
-  this.mixer=mixer;this.buffers=voices.map(()=>[]);this.santaBuffers=[];this.rested={};this.pools={};this.previous={}
+  this.mixer=mixer;this.buffers=voices.map(()=>[]);this.santaBuffers=[];this.kevinBuffers=[];this.caveBuffers=[];this.rested={};this.pools={};this.previous={}
   this.reset()
  }
  reset(){
   this.waiting=[];this.pending=null;this.stop()
  }
  stop(){
-  this.active=null;this.subtitle='';this.speaker=null
+  this.active=null;this.subtitle='';this.speaker=null;this.santaTalks=false
   this.mixer.speech?.stop()
  }
  load(){
   const c=this.mixer.ctx
   if(!c||this.loading)return
   this.loading=true
-  this.remaining=voices.reduce((n,v)=>n+v.lines.length,santaLines.length)
+  this.remaining=voices.reduce((n,v)=>n+v.lines.length,santaLines.length+kevinLines.length+11)
+  const extra=(name,list,count)=>{for(let i=0;i<count;i++)(async()=>{
+   try{
+    const res=await fetch('./assets/audio/'+name+i+'.mp3')
+    list[i]=await c.decodeAudioData(await res.arrayBuffer())
+   }catch(err){console.warn('Could not load',name+i,err)}
+   this.remaining--;this.next()
+  })()}
+  extra('kevin/',this.kevinBuffers,kevinLines.length);extra('santa/cave-',this.caveBuffers,11)
   santaLines.forEach(async(_,i)=>{
    try{
     const res=await fetch('./assets/audio/santa/'+i+'.mp3')
@@ -92,6 +115,20 @@ export class Captures{
    }catch(err){console.warn('Could not load elf line',i,err)}
    this.remaining--;this.next()
   }))
+ }
+ // Kevin's chant draws its own caption. It never talks over a bagging or Santa.
+ kevin(i,who){
+  if(this.remaining||this.active||this.waiting.length||!this.kevinBuffers[i])return
+  this.play(this.kevinBuffers[i],'',who)
+ }
+ // Santa gives in, one promise at a time. Returns false when the clip is missing.
+ cave(i,done){
+  this.reset()
+  if(this.remaining||!this.caveBuffers[i])return false
+  this.play(this.caveBuffers[i],'',null,true)
+  const clip=this.active
+  clip.addEventListener('ended',()=>done())
+  return true
  }
  scoop(elf){
   if(this.speaker)this.stop()
@@ -119,7 +156,7 @@ export class Captures{
   const {santa,kind,e=null,voice=e?.voice??0}=this.waiting.length?this.waiting.shift():this.pending
   this.pending=null
   if(santa!==undefined){
-   if(this.santaBuffers[santa])this.play(this.santaBuffers[santa],santaLines[santa],null)
+   if(this.santaBuffers[santa])this.play(this.santaBuffers[santa],santaLines[santa],null,true)
    else this.next()
    return
   }
@@ -139,14 +176,15 @@ export class Captures{
   const i=this.previous[key]=pool.pop()
   this.play(this.buffers[voice][i]??source[i],lines[i],e)
  }
- play(buffer,text,e){
+ play(buffer,text,e,santa=false){
+  this.santaTalks=santa
   this.subtitle=text;this.speaker=e
   const m=this.mixer
   m.buffers.voice=buffer;m.play('voice')
   const clip=this.active=m.speech
   clip.addEventListener('ended',()=>{
    if(this.active!==clip)return
-   this.active=null;this.subtitle='';this.speaker=null;this.next()
+   this.active=null;this.subtitle='';this.speaker=null;this.santaTalks=false;this.next()
   })
  }
 }

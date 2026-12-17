@@ -1,6 +1,7 @@
 import {Runner} from '../src/runner.js'
+import {parlor} from "../src/levels.js"
 import assert from 'node:assert/strict'
-const game=new Runner()
+const game=new Runner(()=>{},{...parlor,boss:null})
 game.enemies=[game.enemies[0]]
 const e=game.enemies[0]
 e.speed=0

@@ -1,5 +1,8 @@
+import {W,CEILING} from './view.js'
 const floors = [[50,187,100],[190,137,100],[320,187,92]]
-export const platforms=Array.from({length:5},(_,i)=>floors.map(([x,y,w])=>({x:x+i*480,y,w}))).flat()
+export const platforms=Array.from({length:7},(_,i)=>floors.slice(0,i===6?1:3).map(([x,y,w])=>({x:x+i*480,y,w}))).flat()
+// A hidden ledge high above the second tree.
+platforms.push({x:1170,y:70,w:60,secret:true})
 export const trees=[426,1200,2280].map((x,i)=>({x,y:[244,137,187][i],count:0}))
 function load(url){
  if(typeof Image==='undefined')return null
@@ -7,7 +10,7 @@ function load(url){
  im.src='./art/'+url+'.png'
  return im
 }
-const net=load('concepts/net'),parlor=load('parlor')
+const net=load('concepts/net'),parlor=load('parlor'),house=load('concepts/house')
 const ready=im=>im?.complete&&im.naturalWidth
 const palettes=[
  ['#5b2631','#793635','#3f1a28','#ec8040'],
@@ -17,7 +20,7 @@ const palettes=[
  ['#602024','#793434','#3f1726','#ffad4d']
 ]
 const cache=[]
-export {net,parlor,ready}
+export {net,parlor,house,ready}
 export function paint(c){
  const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)}
  const glow=(x,y,r,k)=>{
@@ -36,15 +39,15 @@ export function paint(c){
 }
 function bake(i){
  const cv=document.createElement('canvas')
- cv.width=960;cv.height=540
- const c=cv.getContext('2d');c.scale(2,2)
+ cv.width=960;cv.height=(270-CEILING)*2
+ const c=cv.getContext('2d');c.scale(2,2);c.translate(0,-CEILING)
  const {rect,glow,piece}=paint(c)
- const [wall,rim,deep,bright]=palettes[i],ink='#261027',wood='#753125'
- rect(0,0,480,270,wall)
+ const [wall,rim,deep,bright]=palettes[i%5],ink='#261027',wood='#753125'
+ rect(0,CEILING,480,270-CEILING,wall)
  for(let x=0;x<480;x+=10){
-   rect(x,0,1,244,deep);rect(x+1,0,1,244,rim)
+   rect(x,CEILING,1,244-CEILING,deep);rect(x+1,CEILING,1,244-CEILING,rim)
    rect(x+4,x*37%150,1,47,'#1a042317')
-   if(i%2)for(let j=12;j<215;j+=28){
+   if(i%2)for(let j=CEILING+18;j<215;j+=28){
      let y=j+x%20*.8
      rect(x+5,y,1,6,rim);rect(x+4,y+2,3,2,rim)
    }
@@ -77,15 +80,22 @@ function bake(i){
  // Garland, lamps and wreath, excluding the interface on the reference.
  piece(net,293,0,161,87,187,22,106,58)
  for(const x of [200,283])glow(x,45,24,'#ffac353b')
+ // The upper wall has a picture rail, framed portraits and a crown moulding.
+ rect(0,-10,480,7,ink);rect(0,-9,480,4,wood);rect(0,-9,480,1,bright)
+ for(const [sx,sy,sw,sh,x,y,w,h] of [[624,487,33,47,40,-74,35,50],[665,471,34,42,398,-70,40,49],[478,294,66,66,205,-76,62,58]]){
+   glow(x+w/2,y+h/2,48,'#ffb14d24');rect(x-2,y-2,w+4,h+4,ink);c.drawImage(house,sx,sy,sw,sh,x,y,w,h)
+ }
+ for(const x of [132,328]){piece(net,293,0,38,60,x,-66,26,42);glow(x+13,-42,30,'#ffac3548')}
+ rect(0,CEILING,480,9,ink);rect(0,CEILING,480,7,wood);rect(0,CEILING+6,480,1,bright)
  for(let x=0;x<480;x+=7){
-   let y=5+11*Math.sin((x%120)/120*Math.PI)
+   let y=CEILING+12+11*Math.sin((x%120)/120*Math.PI)
    rect(x,y,8,4,'#122833');rect(x+1,y-1,6,4,'#265439');rect(x+2,y,2,1,'#90ab40')
    rect(x+3,y+3,2,2,'#f99729')
  }
  // Dark pilasters separate connected rooms.
  for(let x of [0,472]){
-   rect(x,0,8,244,ink);rect(x+1,0,6,244,wood);rect(x+2,0,1,244,'#aa5738')
-   for(let y of [21,135,220]){rect(x,y,8,6,ink);rect(x,y+1,8,3,bright)}
+   rect(x,CEILING,8,244-CEILING,ink);rect(x+1,CEILING,6,244-CEILING,wood);rect(x+2,CEILING,1,244-CEILING,'#aa5738')
+   for(let y of [-40,21,135,220]){rect(x,y,8,6,ink);rect(x,y+1,8,3,bright)}
  }
  piece(net,174,261,367,139,159,149,162,95)
  if(i%2===0){
@@ -113,9 +123,10 @@ function bake(i){
  rect(70,248,340,1,'#ecab50')
  for(let j=0;j<2;j++)for(let x=0;x<5;x++)rect(64+j*346,249+x*5,6,2,'#e39449')
  // Soft shadows keep action sprites brighter than the backdrop.
- rect(0,0,480,244,'#1509242e')
+ rect(0,CEILING,480,244-CEILING,'#1509242e')
  for(const x of [0,480])glow(x,230,92,'#2b10294a')
- for(const [x,y,w] of floors){
+ const ledges=platforms.filter(l=>l.x>=i*480&&l.x<i*480+480).map(l=>[l.x-i*480,l.y,l.w])
+ for(const [x,y,w] of ledges){
    rect(x+3,y+4,w-6,10,ink)
    rect(x+5,y+6,w-10,6,wood)
    for(const u of [x+6,x+w-18])piece(net,282,98,17,17,u,y+7,12,12)
@@ -127,14 +138,14 @@ function bake(i){
 }
 export function drawRoute(c,cameraX,time,treesState=trees){
  const {rect,glow,piece}=paint(c)
- const loaded=ready(net)&&ready(parlor)
+ const loaded=ready(net)&&ready(parlor)&&ready(house)
  c.save()
  c.imageSmoothingEnabled=true
- for(let i=Math.max(0,Math.floor(cameraX/480));i<5&&i*480<cameraX+480;i++){
+ for(let i=Math.max(0,Math.floor(cameraX/480));i<7&&i*480<cameraX+W;i++){
    c.save();c.translate(i*480,0)
-   if(loaded&&typeof document!=='undefined')c.drawImage(cache[i]??=bake(i),0,0,480,270)
+   if(loaded&&typeof document!=='undefined')c.drawImage(cache[i]??=bake(i),0,CEILING,480,270-CEILING)
    else{
-     rect(0,0,480,270,palettes[i][0]);rect(0,244,480,26,'#cd7252')
+     rect(0,CEILING,480,270-CEILING,palettes[i%5][0]);rect(0,244,480,26,'#cd7252')
      for(const [x,y,w] of floors)rect(x,y,w,8,'#fbb94e')
    }
    for(let x of [137,343])for(let j=0;j<23;j++){
@@ -142,7 +153,7 @@ export function drawRoute(c,cameraX,time,treesState=trees){
      if(Math.abs(dx)>2)rect(x+dx,15+dy,1,1,'#fffaffbb')
    }
    for(let x=3;x<480;x+=14){
-     const y=9+11*Math.sin(((x-3)%120)/120*Math.PI)
+     const y=CEILING+16+11*Math.sin(((x-3)%120)/120*Math.PI)
      if(Math.sin(time*3+x)>.1){rect(x,y-1,2,2,'#fff9ad');glow(x+1,y,6,'#ffc040b8')}
    }
    glow(240,223,46+Math.round(3*Math.sin(time*10)),'#ff922c60')
@@ -162,7 +173,7 @@ export function drawTrees(c,cameraX,time,treesState){
  c.save();c.imageSmoothingEnabled=true
  for(const tree of treesState){
    const {x,y,count}=tree
-   if(x<cameraX-55||x>cameraX+535)continue
+   if(x<cameraX-55||x>cameraX+W+55)continue
    c.save();c.translate(x,y)
    glow(0,-42,65,'#ffcf483b')
    if(ready(parlor)){

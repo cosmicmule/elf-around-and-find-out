@@ -1,18 +1,17 @@
 // The kitchen backdrop reuses the approved house concept, cropped piece by piece.
-import {net,parlor,ready,paint,drawTrees} from './route.js'
+import {net,parlor,house,ready,paint,drawTrees} from './route.js'
+import {W,CEILING} from './view.js'
 import {kitchen,floor} from './levels.js'
 import {steam,trainX} from './hazards.js'
 import {fakeGift} from './sprites.js'
 
-let house=null
-if(typeof Image!=='undefined'){house=new Image();house.src='./art/concepts/house.png'}
 const ink='#1d1022',S=.79,TOP=89
 const cache=[]
 // Crop coordinates are measured from the kitchen's top left corner in house.png.
 function bake(i){
  const cv=document.createElement('canvas')
- cv.width=960;cv.height=540
- const c=cv.getContext('2d');c.scale(2,2)
+ cv.width=960;cv.height=(270-CEILING)*2
+ const c=cv.getContext('2d');c.scale(2,2);c.translate(0,-CEILING)
  const {rect,glow,piece}=paint(c),left=i*480
  const cut=(sx,sy,sw,sh,x,y,flip=false,k=S)=>{
   c.save()
@@ -31,13 +30,13 @@ function bake(i){
   c.closePath();c.clip();cut(sx,sy,sw,sh,x,y);c.restore()
  }
  const lamp=x=>{
-  rect(x+39,6,2,46,ink);glow(x+39,86,50,'#ffd06a44')
+  rect(x+39,CEILING+6,2,46-CEILING,ink);glow(x+39,86,50,'#ffd06a44')
   outline([[47,0],[53,0],[56,10],[63,25],[82,42],[81,48],[59,55],[41,55],[19,48],[18,42],[36,25],[44,10]],195,0,118,84,x,46)
  }
  // Green plank wall with a tiled splashback.
- rect(0,0,480,270,'#26352c')
+ rect(0,CEILING,480,270-CEILING,'#26352c')
  for(let x=0;x<480;x+=16){
-  rect(x,0,1,244,'#14201d');rect(x+1,0,1,244,'#3a4d38')
+  rect(x,CEILING,1,244-CEILING,'#14201d');rect(x+1,CEILING,1,244-CEILING,'#3a4d38');rect(x+9,CEILING+(x*31)%70,1,26,'#1a282388')
   rect(x+7,(x*53)%170,1,34,'#1a282388');rect(x+11,(x*29)%190,1,20,'#31443488')
  }
  for(let y=146;y<190;y+=9)for(let x=-((y-146)/9%2)*9;x<480;x+=18){
@@ -56,19 +55,22 @@ function bake(i){
  // Hanging cabinets, hood, shelves and lamp.
  const decor=[
   ()=>{framed(5,4,93,95,124,62);framed(326,3,89,74,272,58)},
-  ()=>{outline([[21,0],[69,0],[69,28],[90,58],[90,70],[1,70],[1,58],[21,28]],103,0,92,72,145,86);rect(163,0,38,88,ink);rect(165,0,34,88,'#50455e');rect(168,0,3,88,'#7c6d89');framed(326,3,89,74,18,58);framed(5,4,93,95,390,62)},
+  ()=>{outline([[21,0],[69,0],[69,28],[90,58],[90,70],[1,70],[1,58],[21,28]],103,0,92,72,145,86);rect(163,CEILING,38,88-CEILING,ink);rect(165,CEILING,34,88-CEILING,'#50455e');rect(168,CEILING,3,88-CEILING,'#7c6d89');for(const y of [-60,-10])rect(163,y,38,3,'#7c6d89');framed(326,3,89,74,18,58);framed(5,4,93,95,390,62)},
   ()=>{lamp(112);lamp(330)},
   ()=>{framed(326,3,89,74,24,58);framed(5,4,93,95,318,62,true)}
  ]
- decor[i]()
+ decor[i%4]()
+ // A high plate rail fills the taller wall.
+ rect(0,-14,480,9,ink);rect(0,-13,480,5,'#6b3a25');rect(0,-13,480,1,'#d99a55')
+ for(let n=0;n<5;n++){const x=14+n*96;if(i%4===1&&n===1||i%4===1&&n===2)continue;if((n+i)%2)cut(5,4,93,38,x,-13-30);else cut(326,3,58,74,x+12,-13-59)}
  for(let x of [0,472]){
-  rect(x,0,8,244,ink);rect(x+1,0,6,244,'#6b3a25');rect(x+2,0,1,244,'#b06a3c')
-  for(let y of [21,135,220]){rect(x,y,8,6,ink);rect(x,y+1,8,3,'#e2a354')}
+  rect(x,CEILING,8,244-CEILING,ink);rect(x+1,CEILING,6,244-CEILING,'#6b3a25');rect(x+2,CEILING,1,244-CEILING,'#b06a3c')
+  for(let y of [-40,21,135,220]){rect(x,y,8,6,ink);rect(x,y+1,8,3,'#e2a354')}
  }
  // Ceiling beam and garland.
- rect(0,0,480,8,ink);rect(0,0,480,6,'#6b3a25');rect(0,5,480,1,'#b06a3c')
+ rect(0,CEILING,480,8,ink);rect(0,CEILING,480,6,'#6b3a25');rect(0,CEILING+5,480,1,'#b06a3c')
  for(let x=0;x<480;x+=7){
-  const y=9+10*Math.sin((x%120)/120*Math.PI)
+  const y=CEILING+9+10*Math.sin((x%120)/120*Math.PI)
   rect(x,y,8,4,'#122833');rect(x+1,y-1,6,4,'#2d6341');rect(x+2,y,2,1,'#9ebe48')
  }
  // Checkerboard tiles.
@@ -78,7 +80,7 @@ function bake(i){
   rect(x,247+j*8,19,7,light?'#d9b48a':'#8c3434');rect(x,247+j*8,19,1,light?'#f6dcae':'#b54a42')
  }
  rect(0,244,480,3,'#ecab50');rect(0,244,480,1,'#ffe598')
- rect(0,0,480,186,'#0f081d40')
+ rect(0,CEILING,480,186-CEILING,'#0f081d40')
  for(const l of kitchen.platforms.filter(l=>l.counter&&l.x<left+480&&l.x+l.w>left)){
   const x=l.x-left
   c.save();c.beginPath();c.rect(x,l.y,l.w,57);c.clip()
@@ -116,16 +118,16 @@ export function drawKitchen(c,cameraX,time,trees){
  const {rect,glow}=paint(c)
  const loaded=ready(house)&&ready(net)&&ready(parlor)
  c.save();c.imageSmoothingEnabled=true
- for(let i=Math.max(0,Math.floor(cameraX/480));i<4&&i*480<cameraX+480;i++){
+ for(let i=Math.max(0,Math.floor(cameraX/480));i<6&&i*480<cameraX+W;i++){
   c.save();c.translate(i*480,0)
-  if(loaded)c.drawImage(cache[i]??=bake(i),0,0,480,270)
-  else{rect(0,0,480,270,'#26352c');rect(0,244,480,26,'#cd7252')}
+  if(loaded)c.drawImage(cache[i]??=bake(i),0,CEILING,480,270-CEILING)
+  else{rect(0,CEILING,480,270-CEILING,'#26352c');rect(0,244,480,26,'#cd7252')}
   for(let x=3;x<480;x+=14){
-   const y=13+10*Math.sin(((x-3)%120)/120*Math.PI)
+   const y=CEILING+13+10*Math.sin(((x-3)%120)/120*Math.PI)
    if(Math.sin(time*3+x)>.1){rect(x,y-1,2,2,'#fff9ad');glow(x+1,y,6,'#ffc040b8')}
   }
   if(i===1)glow(192,224,26+3*Math.sin(time*9),'#ffa23e55')
-  if(i===2)for(const x of [152,370])glow(x,88,40+2*Math.sin(time*2),'#ffd06a30')
+  if(i%4===2)for(const x of [152,370])glow(x,88,40+2*Math.sin(time*2),'#ffd06a30')
   c.restore()
  }
  // Moving glints make the slippery surfaces easy to spot.
@@ -179,7 +181,7 @@ export function drawProps(c,g){
 // Signals above and around elves that are about to use their job.
 export function drawTell(c,e,t){
  const {rect}=paint(c),x=Math.round(e.x),y=Math.round(e.y)
- if(e.rev>0||e.charge>0||e.voice===0&&e.carrying)for(let i=0;i<4;i++){
+ if(e.rev>0||e.charge>0||e.voice===6&&e.carrying)for(let i=0;i<4;i++){
   const f=(i/4+t*3)%1
   c.globalAlpha=1-f;rect(x-e.dx*(10+f*20),y-4-f*7-i%2*2,4+f*4,3+f*3,'#fff1dc');c.globalAlpha=1
  }

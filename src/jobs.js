@@ -1,9 +1,11 @@
 // Each kitchen elf has one readable trick, and every trick has a counter.
 import {surfaceBelow,icy,floor} from './levels.js'
 export const crew=[
- {name:'KEVIN',job:'SPRINTER'},{name:'PIP',job:'THROWER'},{name:'SQUEAKS',job:'BOUNCER'},
- {name:'HOLLY',job:'CAPTAIN'},{name:'IVY',job:'UNTIER'},{name:'NOEL',job:'FAKER'}
+ {name:'KEVIN',job:'RINGLEADER'},{name:'PIP',job:'THROWER'},{name:'SQUEAKS',job:'BOUNCER'},
+ {name:'HOLLY',job:'CAPTAIN'},{name:'IVY',job:'UNTIER'},{name:'NOEL',job:'FAKER'},{name:'BARRY',job:'SPRINTER'}
 ]
+// Kevin only leads the chants, so the sack never holds him before the finale.
+export const catchable=[6,1,2,3,4,5]
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
 const free=e=>!e.stun&&!e.carrying&&!e.help&&!e.slip&&!e.hopx
 
@@ -64,7 +66,7 @@ function climbToFriend(g,e){
 }
 function recruits(g,captain){
  const p=g.player,{tall}=g.level
- return g.enemies.filter(e=>(!tall||Math.abs(e.home-p.y)<150)&&[0,2,5].includes(e.voice)&&free(e)&&Math.abs(e.x-captain.x)<330)
+ return g.enemies.filter(e=>(!tall||Math.abs(e.home-p.y)<150)&&[6,2,5].includes(e.voice)&&free(e)&&Math.abs(e.x-captain.x)<330)
   .sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x)).slice(0,3)
 }
 function rally(g,captain){
@@ -114,7 +116,7 @@ export function work(g,e,dt){
   return true
  }
  const gap=p.x-e.x,away=Math.abs(gap)
- if(e.voice===0){
+ if(e.voice===6){
   if(e.carrying){walk(g,e,dt,120);return true}
   if(e.rev>0){
    e.rev-=dt

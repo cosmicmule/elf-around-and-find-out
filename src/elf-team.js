@@ -24,9 +24,11 @@ export function tactics(g,dt){
   if(e.stun||e.carrying||e.help||t>=g.endRush)e.flank=0
  }
  for(const target of g.enemies){
-  if(target.stun<1.1||target.stun>3.8||target.vy||g.enemies.some(h=>h.help===target))continue
+  // A cry for help brings up to two friends of any kind, and they sprint.
+  const cry=target.panic==='HELP ME!'
+  if(target.stun<1.1||target.stun>3.8||target.vy||g.enemies.filter(h=>h.help===target).length>=(cry?2:1))continue
   const dist=e=>Math.abs(e.x-target.x)
-  const h=g.enemies.filter(e=>available(e)&&(!jobs||e.voice===4)&&reachable(e,target)&&dist(e)<(jobs?Math.min(320,(target.stun-.8)*150):Math.min(210,(target.stun-.95)*103))).sort((a,b)=>dist(a)-dist(b))[0]
+  const h=g.enemies.filter(e=>available(e)&&(!jobs||cry||e.voice===4)&&reachable(e,target)&&dist(e)<(cry?Math.min(340,(target.stun-.9)*170):jobs?Math.min(320,(target.stun-.8)*150):Math.min(210,(target.stun-.95)*103))).sort((a,b)=>dist(a)-dist(b))[0]
   if(!h)continue
   h.help=target;h.progress=0;h.flank=0;h.wind=0
   if(target.home===244)ground(h)
@@ -56,7 +58,7 @@ export function cooperate(g,e,dt){
   const target=e.help,d=target.x-e.x
   if(!target.stun){e.help=null;return false}
   e.dx=Math.sign(d)||1
-  if(Math.abs(d)>26)e.x+=e.dx*dt*(g.level.jobs?150:110)
+  if(Math.abs(d)>26)e.x+=e.dx*dt*(target.panic==='HELP ME!'?175:g.level.jobs?150:110)
   else if(Math.abs(e.y-target.y)<10){
    e.progress+=dt*(g.level.jobs?1.25:1)
    if(e.progress>=.88){

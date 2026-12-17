@@ -1,15 +1,22 @@
 import {tactics,cooperate} from './elf-team.js'
-import {blockMovement,hazards} from './hazards.js'
+import {blockMovement,hazards,hurt} from './hazards.js'
 import {parlor,floor,icy,blowing} from './levels.js'
+import {rallies} from './kevin.js'
+import {boss,startBoss} from './boss.js'
 import {work,fakes,slide,settle,interrupt} from './jobs.js'
 
 // Voice doubles as the outfit. Alternate so every room mixes the cast.
-const cast=[0,3,1,4,2,5]
+const cast=[6,3,1,4,2,5]
+export const yells=['NOOOOO!','HELP ME!','STAY THE COURSE!']
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
 const near=(a,b,w,h)=>Math.abs(a.x-b.x)<=w&&Math.abs(a.y-b.y)<=h
 
 export class Runner{
-  constructor(event=()=>{},level=parlor){
+  constructor(event=()=>{},level=parlor,gear={candy:0,perks:new Set()}){
+    this.gear=gear;this.max=gear.perks.has('heart')?6:5;this.bolts=[];this.check={x:62,y:floor}
+    this.panics=.4;this.nextPanic=0
+    this.rallied=new Set();this.rally=null
+    this.cookie=level.cookie&&{...level.cookie}
     this.event=event;this.level=level
     const {platforms,trees}=level
     this.time=this.hit=this.dash=this.rush=this.cool=this.serial=0
@@ -17,7 +24,7 @@ export class Runner{
     this.trees=trees.map(t=>({...t,count:0}))
     this.carried=this.trees.length*3
     this.status='play'
-    this.hp=5;this.nextRush=2.9;this.endRush=0
+    this.hp=this.max;this.nextRush=2.9;this.endRush=0
     this.fakes=[];this.caught=new Set();this.met={};this.strikes=0
     this.toys=level.toys()
     this.lifts=(level.lifts||[]).map(l=>({...l,y:l.low}))
@@ -39,12 +46,20 @@ export class Runner{
       const x=i*480
       add(x+249,floor,x+164,x+412)
       if(i>0)add(x+89,floor,x+25,x+160)
-      for(const ledge of platforms.filter(l=>l.x>=x&&l.x<x+480&&l.y<floor)){
+      for(const ledge of platforms.filter(l=>!l.secret&&l.x>=x&&l.x<x+480&&l.y<floor)){
         if(ledge.y<165||ledge.x-x>300)add(ledge.x+ledge.w*.5,ledge.y,ledge.x+8,ledge.x+ledge.w-8)
       }
     }
   }
 
+  // Losing a cookie returns Santa to his last finished tree or the boss gate.
+  revive(){
+    this.hp=this.max;this.status='play';this.hit=2.2;this.baubles=[]
+    Object.assign(this.player,{...this.check,vx:0,vy:0,on:null,sticky:0})
+    if(this.fight)startBoss(this)
+  }
+  nearShop(){const s=this.level.shop;return !this.fight&&!this.cleared&&s&&near(s,this.player,20,20)}
+  nearBoss(){return this.fight?.tied&&near(this.fight,this.player,52,60)}
   nearElf(){return this.enemies.find(e=>e.stun>0&&near(e,this.player,34,30))}
   // Nearest helper of a kind Santa has not caught yet.
   wanted(){
@@ -56,6 +71,14 @@ export class Runner{
 
   // Every route that ties an elf also returns any stolen gift to the floor.
   wrap(e,color,push=0){
+    // Some elves panic when the ribbon lands. One kind of yell brings friends running.
+    if(!e.stun){
+      e.panic=null
+      if(this.time>this.nextPanic&&Math.random()<this.panics){
+        e.panic=yells[Math.floor(Math.random()*yells.length)];this.nextPanic=this.time+1.4
+        this.event('panic',e)
+      }
+    }
     e.stun=4;e.color=color
     if(this.level.jobs)interrupt(this,e,push)
     this.event('snow')
@@ -104,13 +127,14 @@ export class Runner{
     }
     p.sticky=Math.max(0,p.sticky-dt)
     if(p.ground)p.slick=icy(level,p.x,p.y)
-    const goal=run*(p.slick?150:128)*(p.sticky?.5:1)
+    const {perks}=this.gear,pace=perks.has('boots')?1.15:1,hold=perks.has('grip')?2.4:1
+    const goal=run*(p.slick?150:128)*(p.sticky?.5:1)*pace
     if(this.rush)p.vx=this.direction*(p.slick?210:128)
     else if(p.slick){
-      const grip=dt*(p.ground?run?270:100:360)
+      const grip=dt*(p.ground?(run?270:100)*hold:360)
       p.vx+=clamp(goal-p.vx,-grip,grip)
     }else p.vx=goal
-    p.x=clamp(p.x+dt*(this.rush?450*this.direction:p.vx),edge,level.width-edge)
+    p.x=clamp(p.x+dt*(this.rush?450*this.direction:p.vx),(this.fight||this.cleared)&&!level.tall?level.arena.x+20:edge,(this.ready&&level.end||level.width)-edge)
     if(!this.rush)p.vy+=dt*584
     // Warm air carries a jumping Santa. Holding S lets him sink.
     if(!p.ground&&!held('KeyS')&&level.drafts?.some(d=>blowing(d,this.time)&&p.x>d.x-5&&p.x<d.x+d.w+5&&p.y>d.top&&p.y<=d.bottom+3)){
@@ -138,7 +162,7 @@ export class Runner{
     blockMovement(this,oldX,old)
     if(p.x!==reached)p.vx=0
     if(aim&&!this.cool){
-      this.cool=.245
+      this.cool=perks.has('spool')?.18:.245
       const color=this.serial++%5
       this.shots.push({x:p.x+p.dx*13,y:p.y-19+p.dy*13,vx:p.dx*266,vy:p.dy*266,color,trail:[],age:0})
       this.event('blaster')
@@ -150,14 +174,22 @@ export class Runner{
       s.age+=dt
       s.x+=dt*s.vx-curl*s.vy/266
       s.y+=dt*s.vy+curl*s.vx/266
-      const e=this.enemies.find(e=>Math.abs(s.x-e.x)<16&&Math.abs(s.y-e.y+15)<19&&e.stun<3.4)
+      const e=this.enemies.find(e=>e!==s.through&&Math.abs(s.x-e.x)<16&&Math.abs(s.y-e.y+15)<19&&e.stun<3.4)
       if(e){
         this.wrap(e,s.color,s.vx*.62)
-        return false
+        if(!perks.has('needle')||s.through)return false
+        s.through=e
       }
-      return s.age<1.25&&s.x>0&&s.x<level.width&&s.y>top&&s.y<floor+3
+      return s.age<1.25&&s.x>0&&s.x<(level.end||level.width)&&s.y>top&&s.y<floor+3
     })
 
+    if(this.cookie&&!this.cookie.taken&&near(this.cookie,p,22,26)){this.cookie.taken=true;this.event('life')}
+    if(this.ready&&!this.fight&&!this.cleared&&(level.tall?p.y<=level.arena.y+2:p.x>level.arena.x+26)){
+      this.check={x:level.tall?p.x:level.arena.x+40,y:level.arena.y};startBoss(this)
+    }
+    if(this.cleared&&Math.abs(p.x-level.exit.x)<16&&p.y>level.exit.y-30){this.status='won';return}
+    if(this.fight){boss(this,dt,hurt);rallies(this,dt);if(this.status!=='play')return}
+    else rallies(this,dt)
     tactics(this,dt)
     for(const e of this.enemies){
       if(e.y!==e.home||e.vy){
@@ -199,18 +231,29 @@ export class Runner{
     if(held('KeyE')){
       this.enemies=this.enemies.filter(e=>{
         if(!e.stun||!near(e,p,34,30))return true
-        this.bagged++;this.caught.add(e.voice);this.event("scoop",e);this.event('paper')
-        if(this.bagged%3===0&&this.hp<5){this.hp++;this.event('cookie')}
+        this.bagged++;this.gear.candy+=3;this.caught.add(e.voice);this.event("scoop",e);this.event('paper')
+        if(this.bagged%3===0&&this.hp<this.max){this.hp++;this.event('cookie')}
         return false
       })
       for(const t of this.trees){
         if(!near(t,p,39,37)||!this.carried||t.count===3)continue
         const n=Math.min(3-t.count,this.carried)
-        this.carried-=n;this.delivered+=n;t.count+=n
+        this.carried-=n;this.delivered+=n;t.count+=n;this.gear.candy+=n
+        if(t.count===3)this.check={x:t.x,y:t.y}
         this.event('delivery')
       }
       // The kitchen also wants one of each helper in the sack.
-      if(this.delivered===9&&(!this.level.jobs||this.caught.size===6)){this.status='won';this.event('level')}
+      if(this.delivered===9&&(!this.level.jobs||this.caught.size===6)){
+        if(!level.boss){this.status='won';this.event('level')}
+        else if(!this.ready){this.ready=true;this.event('ready')}
+      }
+      if(this.nearBoss()){
+        this.gear.candy+=10
+        // In a journey the way to the next room opens. Otherwise the level ends here.
+        if(this.linked&&level.exit){this.cleared=true;this.event('cleared',this.fight);this.fight=null;this.bolts=[]}
+        else{this.status='won';this.event('level')}
+      }
+      else if(pressed('KeyE')&&this.nearShop()&&!this.nearElf())this.event('shop')
     }
   }
 }

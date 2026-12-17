@@ -20,7 +20,7 @@ const {chromium}=require('playwright')
  for(const id of ['parlor','kitchen']){
   await p.reload();await p.evaluate(async()=>{const {Runner}=await import('./src/runner.js'),u=Runner.prototype.update
    Runner.prototype.update=function(d,k){window.run=this;this.hp=5;this.enemies=[];this.toys=[];u.call(this,d,k)}
-   const t=CanvasRenderingContext2D.prototype.translate;CanvasRenderingContext2D.prototype.translate=function(x,y){if(x<=0&&y===0&&!window.seen)window.camera=-x;window.seen=true;t.call(this,x,y)}
+   const t=CanvasRenderingContext2D.prototype.translate;CanvasRenderingContext2D.prototype.translate=function(x,y){if(x<=0&&y===90&&!window.seen)window.camera=-x;window.seen=true;t.call(this,x,y)}
    const f=()=>{window.seen=false;requestAnimationFrame(f)};f()})
   await p.click('[data-go='+id+']');if(id==='kitchen')await p.click('[data-go=start]')
   const at=()=>p.evaluate(()=>Math.round(run.player.x))

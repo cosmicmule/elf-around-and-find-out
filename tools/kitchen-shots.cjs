@@ -20,7 +20,7 @@ const {chromium}=require('playwright')
  }
  // Wrap one elf on the long iced counter and bowl over another.
  await p.evaluate(()=>{const r=run;r.hp=5;r.player.x=1030;r.player.y=187
-  const on=r.enemies.filter(e=>e.voice===0||e.voice===2).slice(0,3)
+  const on=r.enemies.filter(e=>e.voice===6||e.voice===2).slice(0,3)
   on.forEach((e,i)=>Object.assign(e,{x:1105+i*55,y:187,home:187,vy:0,hopx:0,stun:0,slip:0,left:1018,right:1332,hop:9,cool:9,carrying:false}))})
  await p.keyboard.down('ArrowRight');await p.waitForTimeout(560);await p.keyboard.up('ArrowRight');await p.waitForTimeout(120);await shot('strike')
  // Every fourth frame timing.

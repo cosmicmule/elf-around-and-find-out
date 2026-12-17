@@ -1,18 +1,18 @@
 // Chimney Climb scenery. One tall painting runs from the hearth to the rooftop.
-import {net,ready,paint,drawTrees} from './route.js'
+import {net,house,ready,paint,drawTrees} from './route.js'
+import {W,H} from './view.js'
 import {chimney,floor,blowing} from './levels.js'
 import {dropAt} from './hazards.js'
 
-let house=null
-if(typeof Image!=='undefined'){house=new Image();house.src='./art/concepts/house.png'}
+const SIDE=(W-480)/2
 const ink='#1d1022',top=chimney.top,ATTIC=-296,ROOF=-628
 const sweets=['#ff4f7b','#51d6c0','#ffd35b','#c27bff']
 let cache=null
 const mix=(a,b,k)=>'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*k)).join(',')+')'
 function bake(){
  const cv=document.createElement('canvas')
- cv.width=960;cv.height=(270-top)*2
- const c=cv.getContext('2d');c.scale(2,2);c.translate(0,-top)
+ cv.width=W*2;cv.height=(270-top)*2
+ const c=cv.getContext('2d');c.scale(2,2);c.translate(SIDE,-top)
  const {rect,glow,piece}=paint(c)
  // Copy a piece of the house painting, optionally cut to a path.
  const cut=(sx,sy,sw,sh,x,y,k,path)=>{
@@ -23,13 +23,13 @@ function bake(){
  // Night sky.
  const sky=c.createLinearGradient(0,top,0,ROOF+30)
  sky.addColorStop(0,'#080d38');sky.addColorStop(1,'#1c2a78')
- rect(0,top,480,ROOF+60-top,sky)
- for(let i=0;i<90;i++){const x=i*97%480,y=top+i*61%(ROOF-top);rect(x,y,i%9?1:2,i%9?1:2,i%4?'#cdd8ff':'#fff')}
+ rect(-SIDE,top,W,ROOF+60-top,sky)
+ for(let i=0;i<120;i++){const x=i*97%W-SIDE,y=top+i*61%(ROOF-top);rect(x,y,i%9?1:2,i%9?1:2,i%4?'#cdd8ff':'#fff')}
  glow(392,top+92,70,'#7fb2ff55')
  cut(1500,14,94,94,348,top+48,.95,c=>c.arc(392.5,top+92.5,42.5,0,7))
  // Distant snowy roofs.
- for(let i=0;i<9;i++){
-  const x=i*62-20,h=30+i*37%34
+ for(let i=0;i<12;i++){
+  const x=i*62-SIDE-30,h=30+i*37%34
   c.beginPath();c.moveTo(x,ROOF+20);c.lineTo(x+34,ROOF-h);c.lineTo(x+68,ROOF+20);c.fillStyle='#303b7d';c.fill()
   c.beginPath();c.moveTo(x-2,ROOF+22);c.lineTo(x+34,ROOF-h-4);c.lineTo(x+70,ROOF+22);c.lineTo(x+64,ROOF+22);c.lineTo(x+34,ROOF-h+6);c.lineTo(x+4,ROOF+22);c.fillStyle='#8fa4e8';c.fill()
   rect(x+30,ROOF-h+17,7,8,'#1a2050');rect(x+31,ROOF-h+18,5,6,'#ffc55a')
@@ -65,6 +65,11 @@ function bake(){
  rect(0,ATTIC,480,12,ink);rect(0,ATTIC+1,480,9,'#7a4427');rect(0,ATTIC+1,480,2,'#d99a55')
  glow(240,220,190,'#ff7a2a3c')
  piece(net,174,261,367,139,159,149,162,95)
+ // Beyond the shaft the house is cut away to thick walls.
+ for(const x of [-SIDE,480]){
+  rect(x,ROOF,SIDE,270-ROOF,'#160d19')
+  for(let y=ROOF;y<270;y+=12)for(let u=-(y/12&1)*12;u<SIDE;u+=24){const l=Math.max(0,u),r=Math.min(SIDE,u+23);if(r>l){rect(x+l,y+1,r-l,10,y<ATTIC?'#2f1e24':'#33202a');rect(x+l,y+1,r-l,1,'#4a2d35')}}
+ }
  // Side walls: brick below, beams in the attic.
  for(const side of [0,1]){
   const x=side?456:0
@@ -73,8 +78,8 @@ function bake(){
   rect(x,ROOF,24,ATTIC-ROOF,ink);rect(x+1,ROOF,22,ATTIC-ROOF,'#6b3a25');rect(x+3,ROOF,2,ATTIC-ROOF,'#a8653b')
  }
  // Snowy roof edge between the attic and the sky.
- rect(0,ROOF-10,480,16,ink);rect(0,ROOF-4,480,9,'#7a4427')
- for(let x=0;x<480;x+=8){const h=9+4*Math.sin(x*.07)+x*5%4;rect(x,ROOF-12-h/2,8,h+8,'#dfe8ff');rect(x,ROOF-12-h/2,8,3,'#fff');if(x%24===0)rect(x+2,ROOF+3,3,8+x%7,'#bcd0ff')}
+ rect(-SIDE,ROOF-10,W,16,ink);rect(-SIDE,ROOF-4,W,9,'#7a4427')
+ for(let x=-SIDE;x<W-SIDE;x+=8){const h=9+4*Math.sin(x*.07)+(x+80)*5%4;rect(x,ROOF-12-h/2,8,h+8,'#dfe8ff');rect(x,ROOF-12-h/2,8,3,'#fff');if(x%24===0)rect(x+2,ROOF+3,3,8+(x+80)%7,'#bcd0ff')}
  rect(0,247,480,23,ink)
  for(let j=0;j<3;j++)for(let x=-j%2*20;x<480;x+=40){rect(x,247+j*8,39,7,'#7a4a4a');rect(x,247+j*8,39,1,'#c08468')}
  rect(0,244,480,3,'#ecab50');rect(0,244,480,1,'#ffe598')
@@ -107,9 +112,9 @@ export function drawChimney(c,camY,time,trees){
  c.save();c.imageSmoothingEnabled=true
  if(ready(house)&&ready(net)){
   cache??=bake()
-  c.drawImage(cache,0,(camY-top)*2,960,540,0,camY,480,270)
- }else rect(0,camY,480,270,'#2c111b')
- const seen=(y,pad=70)=>y>camY-pad&&y<camY+270+pad
+  c.drawImage(cache,0,(camY-top)*2,W*2,H*2,-SIDE,camY,W,H)
+ }else rect(-SIDE,camY,W,H,'#2c111b')
+ const seen=(y,pad=70)=>y>camY-pad&&y<camY+H+pad
  if(seen(220)){
   glow(240,223,50+3*Math.sin(time*10),'#ff922c70')
   for(let j=0;j<11;j++)glow(211+j*6,226-8*Math.sin(j+time*8),7,'#ffbc434b')
@@ -121,14 +126,14 @@ export function drawChimney(c,camY,time,trees){
  }
  c.globalAlpha=1
  for(let i=0;i<60;i++){
-  const y=top+((time*(14+i%6*4)+i*47)%(ROOF-top-8)),x=(i*83+Math.sin(time*.7+i)*14+480)%480
+  const y=top+((time*(14+i%6*4)+i*47)%(ROOF-top-8)),x=(i*83+Math.sin(time*.7+i)*14+W)%W-SIDE
   if(seen(y,0))rect(x,y,i%4?1:2,i%4?1:2,'#fff')
  }
  for(let i=0;i<12;i++){const x=20+i*40,y=ATTIC+14+3*Math.sin(i*2);if(seen(y)){rect(x,y,2,3,'#fff3a0');glow(x+1,y+1,7+Math.sin(time*3+i),'#ffc040a0')}}
  for(const l of chimney.platforms)if(l.ice&&seen(l.y)){
   const u=l.x+(time*34)%(l.w-7);rect(u,l.y,7,1,'#8ff5ff');rect(u+2,l.y-3,1,5,'#ffffffcc')
  }
- drawTrees(c,0,time,trees.filter(t=>seen(t.y,130)))
+ drawTrees(c,-SIDE,time,trees.filter(t=>seen(t.y,130)))
  c.restore()
 }
 export function drawClimb(c,g){
@@ -155,7 +160,7 @@ export function drawClimb(c,g){
   for(let u=0;u<l.w;u+=8)for(let j=0;j<2;j++)rect(l.x+u,l.y+6+j*5,7,4,(u/8+j)%2?'#c98343':'#a8632f')
   for(let u=3;u<l.w-3;u+=12)rect(l.x+u,l.y+2,2,2,sweets[(u/12|0)%4])
  }
- for(const d of g.level.drops){
+ for(const d of g.fight?[]:g.level.drops){
   const s=dropAt(g.level,d,t)
   if(s.warn){for(let i=0;i<5;i++)rect(d.x-9+i*4,d.y+2+((t*70+i*9)%22),2,2,'#eaf2ff');rect(d.x-11,d.y-2+Math.round(Math.sin(t*50)),22,7,'#dfe8ff')}
   else if(s.y!==null&&d.broken!==s.cycle){

@@ -32,9 +32,19 @@ export const lines=[
  "Everybody pile on!"
 ]
 const groups={capture:[0,17],taunt:[17,23],rescue:[23,27],swarm:[27,31]}
+const every=lines.map((_,i)=>i)
+// The first three actors recorded every line. The girls each have their own six.
+export const voices=[
+ {folder:'',lines:every},
+ {folder:'pip/',lines:every},
+ {folder:'squeaks/',lines:every},
+ {folder:'holly/',lines:[0,4,12,21,23,28],solo:true},
+ {folder:'ivy/',lines:[3,7,16,19,24,27],solo:true},
+ {folder:'noel/',lines:[2,5,10,22,26,29],solo:true}
+]
 export class Captures{
  constructor(mixer){
-  this.mixer=mixer;this.buffers=[[],[],[]];this.pools={};this.previous={}
+  this.mixer=mixer;this.buffers=voices.map(()=>[]);this.pools={};this.previous={}
   this.reset()
  }
  reset(){
@@ -48,9 +58,8 @@ export class Captures{
   const c=this.mixer.ctx
   if(!c||this.loading)return
   this.loading=true
-  const folders=['','pip/','squeaks/']
-  this.remaining=lines.length*folders.length
-  folders.forEach((folder,voice)=>lines.forEach(async(text,i)=>{
+  this.remaining=voices.reduce((n,v)=>n+v.lines.length,0)
+  voices.forEach(({folder,lines:ids},voice)=>ids.forEach(async i=>{
    try{
     const file=i>10?'elf-'+String(i-11).padStart(2,'0')+'.mp3':i===10?'dental.mp3':'capture'+i+'.mp3'
     const res=await fetch('./assets/audio/'+folder+file)
@@ -69,27 +78,28 @@ export class Captures{
  }
  next(){
   if(this.remaining||this.active||(!this.waiting.length&&!this.pending))return
-  const {kind,e,voice}=this.waiting.length?{kind:'capture',e:null,voice:this.waiting.shift()}:this.pending
+  const {kind,e,voice=e?.voice??0}=this.waiting.length?{kind:'capture',e:null,voice:this.waiting.shift()}:this.pending
   this.pending=null
   if(e?.stun)return
-  const pool=this.pools[kind]??=[]
+  const {solo}=voices[voice],key=solo?kind+voice:kind,source=this.buffers[solo?voice:0]
+  const pool=this.pools[key]??=[]
   if(!pool.length){
    const [first,end]=groups[kind]
-   for(let i=first;i<end;i++)if(this.buffers[0][i])pool.push(i)
+   for(let i=first;i<end;i++)if(source[i])pool.push(i)
    for(let i=pool.length-1;i>0;i--){
     const j=Math.floor(Math.random()*(i+1))
     ;[pool[i],pool[j]]=[pool[j],pool[i]]
    }
-   if(pool.length>1&&pool.at(-1)===this.previous[kind])pool.unshift(pool.pop())
+   if(pool.length>1&&pool.at(-1)===this.previous[key])pool.unshift(pool.pop())
   }
-  if(!pool.length)return
-  const i=this.previous[kind]=pool.pop()
+  if(!pool.length){this.next();return}
+  const i=this.previous[key]=pool.pop()
   this.subtitle=lines[i];this.speaker=e
   const m=this.mixer
-  m.buffers.voice=this.buffers[voice??e?.voice??0][i]??this.buffers[0][i];m.play('voice')
-  const source=this.active=m.speech
-  source.addEventListener('ended',()=>{
-   if(this.active!==source)return
+  m.buffers.voice=this.buffers[voice][i]??source[i];m.play('voice')
+  const clip=this.active=m.speech
+  clip.addEventListener('ended',()=>{
+   if(this.active!==clip)return
    this.active=null;this.subtitle='';this.speaker=null;this.next()
   })
  }

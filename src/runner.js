@@ -3,6 +3,8 @@ import {toys,blockMovement,hazards} from './hazards.js'
 import {platforms,trees} from './route.js'
 
 const floor=244
+// Voice doubles as the outfit. Alternate so every room mixes the cast.
+const cast=[0,3,1,4,2,5]
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
 const near=(a,b,w,h)=>Math.abs(a.x-b.x)<=w&&Math.abs(a.y-b.y)<=h
 
@@ -21,7 +23,7 @@ export class Runner{
     this.shots=[]
     this.items=[]
     this.last=new Set()
-    const add=(x,y,left,right)=>this.enemies.push({voice:this.enemies.length%3,x,y,dx:-1,stun:0,carrying:false,left,right,home:y,vy:0,speed:38+Math.random()*16})
+    const add=(x,y,left,right)=>this.enemies.push({voice:cast[this.enemies.length%cast.length],x,y,dx:-1,stun:0,carrying:false,left,right,home:y,vy:0,speed:38+Math.random()*16})
     for(let i=0;i<5;i++){
       const x=i*480
       add(x+249,floor,x+164,x+412)

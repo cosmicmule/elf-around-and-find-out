@@ -5,11 +5,14 @@ const ink={
   s:'b18ea1', w:'ead3d3', W:'fff4e6', F:'fffffb',
   n:'c95e51', p:'f88a64', P:'ffb684', A:'ffe6b2',
   g:'105040', G:'178446', L:'58bd50', Y:'ffe374', y:'df8d23',
-  V:'ecacff',v:'a448df',z:'522486',B:'2162af', C:'45caff', c:'96ffff'
+  V:'ecacff',v:'a448df',z:'522486',B:'2162af', C:'45caff', c:'96ffff',
+  T:'22c3b8', t:'0f7480', q:'8ff5e2', M:'ff8fc4', m:'cf4f93',
+  O:'ffa355', o:'e0662b', i:'8f3418', D:'a9633f', E:'cf8a5c', d:'74402f'
 }
 const colors=Object.fromEntries(Object.entries(ink).map(([k,v])=>[k,'#'+v]))
-function tile(rows){
+function tile(rows,swap){
   const runs=[]
+  if(swap)rows=rows.replace(/./g,ch=>swap[ch]??ch)
   rows.split('\n').forEach((line,j)=>{
     for(let i=0;i<line.length;){
       let right=i+1
@@ -322,10 +325,165 @@ const plum=tile(`  xxxxxxxxx
 xVvvvvvvyyyx
 xvvvvvvvvzzx
  xxxxxxxxxx`)
+// In girlFace, 1 to 3 are the hair colour from light to dark.
+const girlFace=`    x1222222222PPAAPPx
+    x32222xnpPPPPPAPPPx
+ xxxAPPppnppxxxxPPxxxxx
+    xpnnpnPxxFCxPPxFCxpx
+     xpnnPpPxFxxPPxFxxx
+      xxnpPhhPPPpPPhhx
+        xnphPxPPPPxPx
+         xnppPxFFFxpx
+          xnppPRRPPx
+           xxppppxx
+             xxxx`
+const hollyFace=tile(girlFace,{1:'n',2:'j',3:'k'})
+const ivyFace=tile(girlFace,{1:'O',2:'o',3:'i'})
+const noelFace=tile(girlFace,{1:'j',2:'k',3:'b',A:'E',P:'E',p:'D',n:'d',h:'n'})
+const hollyHair=tile(`    xxxxxxx
+   xjnjjjjkx
+  xjnjjjjjkx
+  xjnjjjjjkx
+ xjjnjjkjjkx
+ xjnjjjkjjkx
+ xjnjjkjjjkx
+xjjnjjkjjkx
+xjnjjkjjjkx
+xjnjkjjjkx
+ xjjjkjjkx
+ xjnjjkkx
+  xjjjkx
+   xxxx`)
+const ivyHair=tile(`    xxxxxx
+   xOoooiix
+   xOooooix
+  xOooooiix
+  xOoooiix
+   xOoiix
+  xOooiix
+  xoooiix
+   xOoix
+  xOooix
+  xooiix
+   xYyx
+  xOoix
+   xix
+    x`)
+const noelHair=tile(`   xxxxx
+ xxkjjkkxx
+ xkjkkkbkx
+xkjkkbkkkbx
+xkkkkkkbkbx
+xkkbkkkkkbx
+ xkkkkbkbx
+ xxkkbbbxx
+   xxxxx`)
+const hollyHat=tile(`      xxxxxxxx
+    xxHHRRRRRRxx
+   xHHRRRRRRRRRrx
+  xxHRRrrRRRLGxRrx
+xxWWxRrxxRRLGLxHRrx
+xFWwxxxHRRRxGxHHRrrx
+xWwsxxHRRRRRRRRRRrrx
+ xxxxFWWFWWWFWWWFWWwx
+   xFWWWWWWWWWWWWWWwwx
+   xwWWwWWWwWWWwWWwwsx
+    xxxxxxxxxxxxxxxxx`)
+const ivyHat=tile(`            xxx
+          xxYYYx
+         xTxYyyx
+        xqTxxxx
+       xqTTtx
+      xqTTTtx
+     xqTTTTttx
+    xqTTTTTTttx
+   xqqTTTTTTTttx
+  xqqTTTTTTTTTttx
+ xYYYYYYYYYYYYYYyyx
+xYYyYYYyYYYyYYYyYyyx
+ xxxxxxxxxxxxxxxxxx`)
+const noelBow=tile(`    xxxx      xxxx
+   xMMMMxx  xxMMMmx
+   xMmmMMMxxMMMmmmx
+   xMmxmMMYYMMmxmmx
+   xMmmMMmYymMMmmmx
+   xMMMMxxxxxxMMmmx
+    xxxxjjkkkkxxxxx
+   xkjjkkkkkbkkkkx
+  xkjkkkbkkkkkkbkbx
+  xkkkkkkkkbkkkkkkbx
+ xMMMMMMMMMMMMMMMMmx
+ xkkkkbkkkkkkbkkkbbx
+ xkkbkkjkkbkkkkbkkbx`)
+const hollyDress=tile(`       xxxxxxx
+      xHHRRRRrx
+      xHRRRRRrx
+     xWWWWWWWwwx
+     xHRRRRRRrrx
+    xHHRRrRRRrrrx
+   xHHRRrRRRRrRrrx
+  xHHRRRrRRRRRrrrrx
+ xHHRRRrRRRRRRrRrrrx
+ xWFWWFWWWFWWWFWWwwx
+xFWWWWWWWWWWWWWWwwwsx
+ xxxxxxxxxxxxxxxxxxx`)
+const ivyDress=tile(`       xxxxxxx
+      xqTTTTtx
+      xqTYTTtx
+     xYYYYYYYyyx
+     xqTTTTTTttx
+    xqqTTtTTTtttx
+   xqqTTTtTTTTtttx
+  xYqTTTtTTTTTtTtyx
+  xYYqTtYYTTtYYttyx
+ xYYxYYYxYYYYxYYYxyyx
+  xx  xYYxxYYxxYyx xx`)
+const noelDress=tile(`       xxxxxxx
+      xAYYYYyx
+      xAYYYYyx
+     xMMMMMMMmmx
+    xAYYyYYYyYyyx
+  xxAYYyYYYYyYYyyxx
+ xAAYYyYYYYYyYYYyyyx
+xAAYYYyYYYYYYyYYYyyyx
+xAYYYyYYYYYYYyYYYyyyx
+xMMmMMmMMMmMMMmMMmmmx
+ xMMxMMMxMMMxMMMxMmx
+  xx xxx xxx xxx xx`)
+const hollyBoot=tile(` xxxx
+ xWwx
+ xWwx
+ xWwx
+xFWWwxx
+xHHRRRRxx
+xHRRRRRrx
+xbbbbbbbx
+ xxxxxxx`)
+const ivyBoot=tile(` xxxx
+ xqTx
+ xTtx
+ xqTx
+xYYyyx  xx
+xqTTTtxxYYx
+xTTTTTTtxyx
+xttttttttx
+ xxxxxxxx`)
+const noelBoot=tile(` xxxx
+ xMWx
+ xWMx
+ xMWx
+xFWWwxx
+xMMFMMmxx
+xMMMFMmmx
+xyyyyyyyx
+ xxxxxxx`)
 const wardrobe=[
  {shoe:sandal,shirt:tunic,sleeve:'G',shine:'L'},
  {shoe:curl,shirt:peppermint,cap:stripedCap,top:-41,sleeve:'R',shine:'W'},
- {shoe:elfBoot,shirt:plum,cap:beanie,top:-39,sleeve:'v',shine:'V'}
+ {shoe:elfBoot,shirt:plum,cap:beanie,top:-39,sleeve:'v',shine:'V'},
+ {shoe:hollyBoot,shirt:hollyDress,girl:hollyFace,hair:hollyHair,hairAt:[-13,-24],cap:hollyHat,top:-34,sleeve:'R',shine:'H'},
+ {shoe:ivyBoot,shirt:ivyDress,girl:ivyFace,hair:ivyHair,hairAt:[-12,-23],cap:ivyHat,top:-36,sleeve:'T',shine:'q'},
+ {shoe:noelBoot,shirt:noelDress,girl:noelFace,hair:noelHair,hairAt:[-17,-26],cap:noelBow,top:-36,sleeve:'Y',shine:'A',skin:'DE'}
 ]
 export function elf(c,x,y,dx,moving,t,carrying,variant=0){
  anchor(c,x,y,dx<0,12)
@@ -335,9 +493,10 @@ export function elf(c,x,y,dx,moving,t,carrying,variant=0){
  backShoe(c,-8-4*step,-9-(step<0?3:0))
  style.shoe(c,2+4*step,-9-(step>0?3:0))
  c.translate(0,moving?-Math.abs(step):Math.round(Math.sin(t*4)))
- style.shirt(c,-6,-16)
+ style.shirt(c,style.girl?-10:-6,-16)
+ style.hair?.(c,...style.hairAt)
  if(style.cap){
-  face(c,-13,-24)
+  ;(style.girl||face)(c,-13,-24)
   style.cap(c,-12,style.top)
  }else{
   hat(c,-13,-31)
@@ -347,7 +506,8 @@ export function elf(c,x,y,dx,moving,t,carrying,variant=0){
  c.fillStyle=colors.x;c.fillRect(-4,-13,12,5)
  c.fillStyle=colors[style.sleeve];c.fillRect(-3,-12,8,3)
  c.fillStyle=colors[style.shine];c.fillRect(-3,-12,variant===1?3:5,variant===1?3:1)
- c.fillStyle=colors.P;c.fillRect(4,-12,4,3);c.fillStyle=colors.A;c.fillRect(5,-12,2,1)
+ const [skin,glow]=style.skin||'PA'
+ c.fillStyle=colors[skin];c.fillRect(4,-12,4,3);c.fillStyle=colors[glow];c.fillRect(5,-12,2,1)
  c.restore()
 }
 export function gift(c,x,y){present(c,Math.round(x)-8,Math.round(y)-14)}

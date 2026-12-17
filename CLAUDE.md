@@ -2,23 +2,21 @@
 
 Updated 2026-12-17. Read the latest request and inspect the local working tree before editing.
 
-## Resume here first — girl elves in Ribbon Run
+## Latest milestone — girl elves in Ribbon Run
 
-The user asked for girl elves wearing different coloured dresses with female voices. They then requested a Claude handoff because the five-hour limit was near. Continue this feature first. Kevin, Pip and Squeaks already work. At this checkpoint the new audio is on disk, **the girl sprites and runtime integration are still pending**. No changes to the live cast were made for this feature yet.
+Done on 2026-12-17. Manny approved committing it. Names, colours and casting are still provisional. Claude and Codex share this project, so read AGENTS.md for who is working on what.
 
-**Do not re-record these lines.** 18 new ElevenLabs clips have been generated locally (667 credits total). They are six distinct lines for each of three female cartoon voices. Names, colours and casting are provisional choices. No more credits are needed for this implementation. Files are under assets/audio/. Here are the zero-based subtitle indices in src/elf-lines.js, in order of three captures, one taunt, one rescue and one swarm call.
-
-| Proposed variant | Folder | Voice | Dress idea | Indices |
+| Variant | Folder | Voice | Outfit | Subtitle indices |
 | --- | --- | --- | --- | --- |
-| 3 Holly | holly/ | Laura | Cranberry with white trim | 0, 4, 12, 21, 23, 28 |
-| 4 Ivy | ivy/ | Lily | Turquoise with gold trim | 3, 7, 16, 19, 24, 27 |
-| 5 Noel | noel/ | Jessica | Sunflower yellow with pink trim | 2, 5, 10, 22, 26, 29 |
+| 3 Holly | holly/ | Laura | Cranberry dress, white trim, holly hat, long brown hair | 0, 4, 12, 21, 23, 28 |
+| 4 Ivy | ivy/ | Lily | Turquoise petal dress, gold trim, pointed hat, ginger braid | 3, 7, 16, 19, 24, 27 |
+| 5 Noel | noel/ | Jessica | Sunflower dress, pink ruffle, big pink bow, dark hair puff | 2, 5, 10, 22, 26, 29 |
 
-1. In src/sprites.js extend wardrobe and elf() with three readable flared dress silhouettes, distinct hats, hair and winter shoes. Keep feet anchored and show the outfit while carrying, jumping, tied and shrinking into the sack. Match the chunky original pixel art. Show the user a lineup and gameplay screenshot during work.
-2. In src/runner.js replace the three-voice spawn rotation with an interleaved order such as [0,3,1,4,2,5]. The voice index is also the outfit ID. src/scroll.js already passes it to elf() for both live and captured sprites.
-3. In src/elf-lines.js define available subtitle IDs per voice. The original three each have all 31. Load only the available files for the new three using the current filename rule. Count 111 total clips, not 186. Resolve voice before choosing a line. Preserve the existing group shuffle for Kevin/Pip/Squeaks and use separate pools for the new actors. Never play Kevin as fallback for a girl elf. Skip missing clips gracefully. Keep subtitles, interruptions, queued scoops and music ducking working.
-4. Update tools/voice-test.cjs for the sparse sets, all four event types and mixed-voice queued captures. Update tools/costume-check.cjs to render a 3×2 lineup with all six names. Run the checks below, inspect the screenshots and open scroll.html in Brave. Test the first room, a rescue, a swarm and bagging. Present progress and any remaining limits to the user.
-5. Update this section after integration. No pending API calls. Do not launch a new campaign rewrite or replace the original three characters.
+- The spawn order is [0,3,1,4,2,5] in src/runner.js. The voice index is also the outfit ID.
+- The `voices` table in src/elf-lines.js lists each actor’s folder and recorded lines. The first three share shuffle pools. Girls have their own pools and stay silent if a clip is missing, never borrowing Kevin’s voice.
+- Each girl has three capture lines and only one taunt, one rescue and one swarm line, so those repeat. More lines would cost ElevenLabs credits. Ask Manny first.
+- Tested: team, hazard, run, voice, costume, scroll and throw checks, plus screenshots of carrying, jumping, wrapping, bagging, a rescue and a swarm in headless Chromium. Voices were checked by clip, not by ear.
+- Known limit: the THIEF! label covers the top of tall hats and Noel’s bow.
 
 ## Start here
 
@@ -69,7 +67,7 @@ Vanilla JavaScript ES modules, Canvas 2D and Web Audio. The logical viewport is 
 | elf-lines.js, audio.js | Dialogue pools, capture queue, clip lookup, music and sound mixer |
 | main.js, game.js, title.js, room.js, parlor.js | Earlier top-down version, including the persistent workshop and boss |
 
-Ribbon Run has 31 lines per elf, 93 audio clips. Groups are 17 capture, 6 taunt, 4 rescue and 4 swarm lines. The dental insurance line plays on bagging. Keep the taunts before capture. Check group boundaries and filename indexing when adding lines. tools/elf-pitches.py regenerates Pip and Squeaks locally with FFmpeg and overwrites those variants. It has its own clip list. Avoid applying pitch twice.
+Ribbon Run has 31 lines each for Kevin, Pip and Squeaks and six for each girl, 111 audio clips. Groups are 17 capture, 6 taunt, 4 rescue and 4 swarm lines. The dental insurance line plays on bagging. Keep the taunts before capture. Check group boundaries and filename indexing when adding lines. tools/elf-pitches.py regenerates Pip and Squeaks locally with FFmpeg and overwrites those variants. It has its own clip list. Avoid applying pitch twice.
 
 ## Verification
 

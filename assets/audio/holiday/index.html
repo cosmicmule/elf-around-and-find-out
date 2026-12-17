@@ -1,0 +1,42 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Season’s Beatings • Sound check</title>
+<style>body{background:#142437;color:#ffe6af;max-width:680px;margin:7vh auto;padding:1rem;font:18px system-ui}h1{font: bold 3rem Georgia}button{font:inherit;color:white;padding:.7em;margin:.2em;background:#254859;border:1px solid #658390;border-radius:8px;cursor:pointer}button:hover,button[aria-pressed=true]{background:#a63442;border-color:gold}input{accent-color:#efb75b}</style>
+<h1>Season’s Beatings</h1><h2>Music</h2><div id="music"></div><p><label>Music volume <input type="range" min="0" max="100" value="25"></label></p>
+<h2>Room & dialogue</h2><div id="room"></div><h2>Game effects</h2><div id="fx"></div><p><button id="stop">Stop all</button></p>
+<script>
+const tracks=[],slider=document.querySelector('input')
+for(const [group,list] of Object.entries({music:['midnight-loop.wav','rally-loop.wav'],room:['hearth.mp3','../deep-brian.mp3'],fx:['blaster.wav','snow.mp3','dash.wav','cookie.wav','theft.wav','paper.mp3','delivery.wav','level.wav']})){
+ for(const src of list){
+ const a=new Audio(src),b=document.createElement('button')
+ a.loop=group==='music'||src==='hearth.mp3'
+ if(group==='music')a.volume=.25
+ b.textContent=src==='midnight-loop.wav'?'Title · Midnight Mischief':src==='rally-loop.wav'?'Gameplay · Rooftop Rally':src.includes('brian')?'Elf & Santa':src.split('.')[0].replace('-',' ')
+ b.style.textTransform='capitalize'
+ b.onclick=()=>{
+ if(group!=='music'){a.currentTime=0;return a.play()}
+ switchTrack(a===selected?null:a)
+}
+ a.onplay=a.onpause=a.onended=()=>b.setAttribute('aria-pressed',String(!a.paused))
+ tracks.push({a,group});document.getElementById(group).append(b)
+ }}
+let selected=null,frame
+function switchTrack(next){
+ cancelAnimationFrame(frame)
+ selected=next
+ const music=tracks.filter(t=>t.group==='music')
+ const from=music.map(t=>t.gain||0)
+ if(next && next.paused){next.currentTime=0;next.volume=0;next.play()}
+ const start=performance.now()
+ function fade(now){
+  const f=Math.min(1,(now-start)/650)
+  music.forEach((t,i)=>{
+   t.gain=from[i]*(1-f)+(t.a===next?f:0)
+   t.a.volume=t.gain*slider.value/100
+   if(f===1 && t.a!==next)t.a.pause()
+  })
+  if(f<1)frame=requestAnimationFrame(fade)
+ }
+ frame=requestAnimationFrame(fade)
+}
+slider.oninput=()=>tracks.filter(t=>t.group==='music').forEach(t=>t.a.volume=(t.gain||0)*slider.value/100)
+document.getElementById('stop').onclick=()=>{cancelAnimationFrame(frame);selected=null;tracks.forEach(t=>{t.a.pause();t.gain=0})}
+</script>

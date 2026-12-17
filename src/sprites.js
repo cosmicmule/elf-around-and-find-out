@@ -1,0 +1,354 @@
+// One character is one logical pixel. Cache opaque runs so moving sprites stay crisp.
+const ink={
+  x:'24152a', b:'422031', u:'774039', k:'42262c', j:'6a4037',
+  r:'991631', R:'dc1930', H:'ff4342', h:'ff8871',
+  s:'b18ea1', w:'ead3d3', W:'fff4e6', F:'fffffb',
+  n:'c95e51', p:'f88a64', P:'ffb684', A:'ffe6b2',
+  g:'105040', G:'178446', L:'58bd50', Y:'ffe374', y:'df8d23',
+  V:'ecacff',v:'a448df',z:'522486',B:'2162af', C:'45caff', c:'96ffff'
+}
+const colors=Object.fromEntries(Object.entries(ink).map(([k,v])=>[k,'#'+v]))
+function tile(rows){
+  const runs=[]
+  rows.split('\n').forEach((line,j)=>{
+    for(let i=0;i<line.length;){
+      let right=i+1
+      while(line[right]===line[i])right++
+      if(colors[line[i]])runs.push([colors[line[i]],i,j,right-i])
+      i=right
+    }
+  })
+  return (c,x,y)=>{for(const [color,i,j,w] of runs){c.fillStyle=color;c.fillRect(x+i,y+j,w,1)}}
+}
+const head=tile(`          xxxxxxxxx
+       xxxHHHHHHHRRxx
+     xxHHHHHRRRRRRRRRxx
+    xHhHHRRRRRrxxxxxxxxx
+   xHHRRRRrrxxxWWFFFFWWWxx
+  xHRRRRRrrxWWFFFFWWWWWWWx
+ xxRRRrrrrxWFFWWWWwwwwwwWx
+xWWxrrrbrxWFWWWwwwxxxxxxwsx
+xFWwxxxxsxWWWwwxxPPAAAAPxx
+xwwsx  xswWwwxxpPPAAPPPAx
+ xxx  xswwssxnpxxxPPPPxxxx
+      xwwssxppPxFxxpxxFxx
+     xwwwsxPpnPxFFxxxxFxxPx
+     xswsxPAnpxpxxxxppppxx
+      xssxPPnpxwnnpPhAhHpx
+       xssxppxWFWWxHHHHHpxx
+      xwswwxxWFFWWWxRRRrxWWx
+     xswwWWFFFWWWWWxxxxWWFx
+     xswWFFWWwwxxxxxwwwxwWx
+      xsWWWWwwxRhrrxxxwwxxx
+      xswWWwWWFWWWwwwwwWx
+       xswWwWWWWWWWwWFWWx
+        xswwWFwWWFWwWWwx
+          xxsswWWWWwwsx
+            xxswwwssxx
+              xxxxxx`)
+const bag=tile(`           xxxxxxxxxx
+        xxxHHHRRRRrrrxx
+      xxHhHHRRRRrrRrrrbx
+     xHhHHRRRRRrrrrrrrbx
+    xHHHRRuxRRrrrRrxrrbx
+   xHRRuxuAPPuRRrrrrrbbx
+  xHRRuxAPPPppuxrrrrrbbx
+  xHRuAPPppuPpuxrrrrbbx
+ xHRxuPPuPPpnuRrrrrrbbx
+ xRRRuxppppunrRrrrrrbbx
+ xRRRRuuppuxrRrrrrrrbbx
+ xRRRrruxurrrRrrrrrbbx
+ xrRRRrrrrrrRrrrrrbbbx
+  xrRrrrrrrrRrrrrbbbx
+  xbrRRrxxrRrrrrbbbx
+   xrRrxxrxxrrrbbbx
+    xbrxrrxrrrbbbx
+     xbbrrrrbbbxx
+       xxxxxxxx`)
+const coat=tile(`      xxxxxxxxxxxxx
+    xxRRRRRRRRRRRRRxx
+   xRRHHHRRRRRRRRRRRRxx
+  xRHHHRRRRRRrrrRRRRRRRx
+ xRHRRRRrrrRRRRRRRRRRRHRx
+ xRRRRrrrRRRRRRRRRRRRRHHx
+ xRRrRRRHHHRRRRRRRRRRRHRx
+ xrrrbbrrrrrRRRRRRRRRrrbx
+ xbbkkkkbbbbyyyyyyyybbjjx
+ xkkkjjkkkkxyYFAAYYyxkkkx
+ xbkkkkkkkkxYyxxxYYyxkbbx
+ xrrbbbbbbbxYyxxYyYyxbrRx
+ xWwrrrrrrrxyYYYYYyxrrwwx
+ xswwWWwwrrrrxxxxxxrwwWWx
+  xsswWWWWWWwwwwwwWWWFwsx
+   xxxsswwwWWWWFFWWWwsxx
+      xxxxssssssssssxx
+          xxxxxxxxxx`)
+const boot=tile(`  xxxxxx
+ xRHHHRRx
+ xRRRRRrx
+ xrrRrrx
+  xbbbx
+ xkkkkkxx
+ xkjjjjjkx
+xkkjkkkbbx
+xxxxxxxxxx`)
+const hand=tile(`  xxxxx
+ xWwwssx
+xWWwxxxxx
+xWwxjjjkkx
+xwwxjkkkkx
+xwsxkkkbbx
+ xssxbbbx
+  xxxxxx`)
+const hatRows=(`       xxxxxxxxxxx
+     xxLLLLLLLLGGGxx
+   xxLLLGLGGGGGGGGGGx
+  xLLGGGGgggHGGGHRGGGx
+ xLGGgggggRHHHRRHHHRRx
+ xgggxxggRHRRRRHRRRRRx
+xxxxgxxgRHRrrxxxxxxxxx
+xFYyxxxrxxxppPPAAPPPAx
+xYyyxxxrxnpPxxPAPPPxxPx
+ xxxAPPppnppxWxxxPxxWxx
+    xpnnpnPPxFFxxxFFxxpx
+     xpnnPpPpwwwppnnPpx
+      xxnpPxpppPppppxxx
+        xnpPxxxxxxxxx
+         xnpxFFsFFsFx
+          xnpwWWWWxx
+           xxppxxx
+             xx`)
+const hat=tile(hatRows)
+const face=tile(hatRows.split('\n').slice(7).map((row,i)=>i<3?'    '+row.slice(4):row).join('\n'))
+const tunic=tile(`   xxxxxxxx
+  xLGGGGGGGx
+ xLGGGGGGGGgx
+ xGGgggGGGGgx
+ xggxxxgggggx
+ xkkbbbxYYyxx
+xGGgkkkxYxYxx
+xLLGGggxyYYxx
+ xGGGGGGgggx
+  xxxxxxxxx`)
+const present=tile(`    xxx   xxx
+   xYYyx xyYYx
+   xyxYyxyYxyx
+    xyyYYYyyx
+ xxxxxxxxxxxxxxx
+ xccCCCYYyCCCCBx
+ xCCCCCYyYBBBBBx
+ xxxxxxxxxxxxxxx
+  xCCCBYYyCCBBx
+  xCCCBYYyCCBBx
+  xCCCBYYyCCBBx
+  xCCBBYYyBBBBx
+  xBBBBYYyBBBBx
+  xxxxxxxxxxxxx`)
+const biscuit=tile(`    xxxx
+  xxYAAyxx
+ xYAAuAYYyx
+ xYuuYYYuyx
+xYAAAAAuuyyx
+xYAYuYYYYyyx
+xYYuuYYuypyx
+xYYAYYYuuyyx
+ xyyyyyyypx
+ xppyyyppnx
+  xxpnnnxx
+    xxxx`)
+const cane=tile(`               xxx
+ xxxxxxxxxxxxxxsWwx
+xYyWWHRRWWWHRRxWWsx
+xyYWHRRWWWHRRWxWwsx
+xkkwrrwwwwrrwwxswsx
+ xxxxxxxxxxxxxxswsx
+   xkkx        xxx
+   xbbx
+   xxxx`)
+const scatter=tile(`             xxxxx
+ xxxxxxxxxxxxxYyYx
+xYYYRRRRRRRRRxYnyx
+xwwwwwwwwwsssxYnyx
+xxxxxxxxxxxxxxYnyx
+xYYYRRRRRRRRRxYnyx
+xwwwwwwwwwsssxYnyx
+ xxxxxxxxxxxxxYyyx
+   xkkx      xxxxx
+   xxxx`)
+const star=tile(`     xx
+    xYYx
+    xYYx
+xxxxYAAyxxxx
+xYYYYAAyyyyx
+ xyyYAAYyyx
+  xYYYYyyx
+  xYYYyyyx
+ xYYyxxyyyx
+ xyyx  xyyx
+ xxx    xxx`)
+const arm=tile(` xxxxxxxxxxx
+xRHHHHRRRRRRx
+xRHHRRRRRRRRx
+xRRRRRRRRRrrx
+xrrrrrrrrrrrx
+ xxxxxxxxxxx`)
+function anchor(c,x,y,left,width){
+ c.save();c.translate(Math.round(x),Math.round(y))
+ if(left)c.scale(-1,1)
+ c.fillStyle='rgba(36,12,39,.33)'
+ c.fillRect(-width, -2,width*2,3)
+ c.fillRect(3-width,1,width*2-6,1)
+}
+export function santa(c,x,y,dx,dy,moving,t,weapon){
+ anchor(c,x,y,dx<0,18)
+ const phase=Math.floor(t*12)%4,step=moving?[0,1,0,-1][phase]:0
+ const bob=moving?-Math.abs(step)*2:Math.round(Math.sin(t*3))
+ bag(c,-31,-27+bob+step)
+ boot(c,-15-step*4,-9-(step<0?3:0))
+ boot(c,6+step*4,-9-(step>0?3:0))
+ c.translate(0,bob)
+ const angle=Math.atan2(dy,Math.abs(dx))
+ function gun(){
+  c.save()
+  c.translate(5,-19)
+  c.rotate(angle)
+  arm(c,0,-3)
+  if(weapon==='star'){
+   cane(c,10,-3)
+   star(c,21,-5)
+  }else if(weapon==='shotgun')scatter(c,10,-4)
+  else cane(c,10,-3)
+  hand(c,8,-3)
+  c.restore()
+ }
+ if(dy<0)gun()
+ coat(c,-13,-22)
+ arm(c,-15,-22)
+ hand(c,-11,-23)
+ head(c,-14,-45)
+ if(dy>=0)gun()
+ c.restore()
+}
+const stripedCap=tile(`        xxxx
+       xFWWFx
+       xWWwwx
+        xxxx
+        xHRRx
+       xHHRRRx
+       xWWWWwx
+      xFWWWwwwwx
+     xHHHRRRRRrrx
+    xHHRRRRRRRRrrx
+    xWWWWWWWWWWWwwx
+   xFWWWWWWWWWWWwwwx
+   xHHHRRRRRRRRRRRrrx
+  xHHHRRRRRRRRRRRRrrx
+ xYYYYYYYYYYYYYYYYYYyx
+ xyyYYYYYYYYYYYYYYyyyx
+  xxxxxxxxxxxxxxxxxxx`)
+const beanie=tile(`          xxx
+        xxYYYxx
+       xYFFYYYyx
+       xYFYYYyyx
+        xyyyyyx
+      xxxxxxxxxxx
+    xxVVVVVVVVVVvxx
+   xVVVVvVvvvvvvvvvx
+  xVVVvVvvvvvvvvvvzvx
+ xVVvvvvvvvvvvvvvvvzzx
+ xVvvvvvvvvvvvvvvvvzzx
+ xxxxxxxxxxxxxxxxxxxxxx
+xVvvVvvVvvVvvVvvVvvVvzx
+xvvzvvzvvzvvzvvzvvzvvzx
+ xxxxxxxxxxxxxxxxxxxxx`)
+const shades=tile(`  xxxxxxxxxxxxxxxxx
+xxxBccxxxxxxBccxxx
+  xxCxxxxx xxCxxxx
+   xxxxxx   xxxxx`)
+const sandal=tile(`  xxxx
+  xFFx
+  xwwx
+  xFFxxxx
+ xxuYxWuYxx
+ xuuyxwuywxx
+xyyyyyyyyyyx
+ xbbbbbbbbx
+  xxxxxxxx`)
+const shortBoot=tile(` xxxx
+ xWRx
+ xRWx
+ xWRx
+ xRRxx
+xYyyyxx
+xHHHRRRxx
+xHRRRRRRx
+ xxxxxxx`)
+const curl=tile(` xxxx        xx
+ xWRx       xYYx
+ xRWx       xyYx
+ xWRx        xx
+ xRRxx      xRx
+xYyyyxx    xHrx
+xHHHRRRxxxxRrx
+xHRRRRRRRRrrx
+xrrrrrrrrrxx
+ xxxxxxxxx`)
+const elfBoot=tile(` xxxx
+ xYYx
+ xvvx
+ xYYx
+xVVvvxx
+xvvzvvvxxx
+xvzYyzzvvvx
+xzzzzzzzzzx
+ xxxxxxxxx`)
+const peppermint=tile(`  xxxxxxxxx
+ xHHHRRRRRRx
+ xWWWWWWWWwx
+ xHHRRRRRRrx
+ xWWWWWWWWwx
+ xkbbbbbYYyx
+ xkkkkkkYxyx
+xHHHRRRRyyyx
+xWWWWWWWWwwx
+ xxxxxxxxxx`)
+const plum=tile(`  xxxxxxxxx
+ xVVvvvvvvvx
+ xvvvYvvYvvx
+ xvvYvYYvYvx
+ xvvvvvvvvzx
+ xkbbbbbYYyx
+ xkkkkkkYxyx
+xVvvvvvvyyyx
+xvvvvvvvvzzx
+ xxxxxxxxxx`)
+const wardrobe=[
+ {shoe:sandal,shirt:tunic,sleeve:'G',shine:'L'},
+ {shoe:curl,shirt:peppermint,cap:stripedCap,top:-41,sleeve:'R',shine:'W'},
+ {shoe:elfBoot,shirt:plum,cap:beanie,top:-39,sleeve:'v',shine:'V'}
+]
+export function elf(c,x,y,dx,moving,t,carrying,variant=0){
+ anchor(c,x,y,dx<0,12)
+ const style=wardrobe[variant]||wardrobe[0]
+ const step=moving?[0,1,0,-1][Math.floor(t*14)%4]:0
+ const backShoe=variant===1?shortBoot:style.shoe
+ backShoe(c,-8-4*step,-9-(step<0?3:0))
+ style.shoe(c,2+4*step,-9-(step>0?3:0))
+ c.translate(0,moving?-Math.abs(step):Math.round(Math.sin(t*4)))
+ style.shirt(c,-6,-16)
+ if(style.cap){
+  face(c,-13,-24)
+  style.cap(c,-12,style.top)
+ }else{
+  hat(c,-13,-31)
+  shades(c,-4,-23)
+ }
+ if(carrying)present(c,5,-16)
+ c.fillStyle=colors.x;c.fillRect(-4,-13,12,5)
+ c.fillStyle=colors[style.sleeve];c.fillRect(-3,-12,8,3)
+ c.fillStyle=colors[style.shine];c.fillRect(-3,-12,variant===1?3:5,variant===1?3:1)
+ c.fillStyle=colors.P;c.fillRect(4,-12,4,3);c.fillStyle=colors.A;c.fillRect(5,-12,2,1)
+ c.restore()
+}
+export function gift(c,x,y){present(c,Math.round(x)-8,Math.round(y)-14)}
+export function cookie(c,x,y){biscuit(c,Math.round(x)-6,Math.round(y)-12)}

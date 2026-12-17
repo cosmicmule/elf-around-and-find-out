@@ -1,0 +1,20 @@
+const {chromium}=require('playwright')
+;(async()=>{
+ const b=await chromium.launch()
+ try{
+ const p=await b.newPage({viewport:{width:960,height:540}})
+ p.setDefaultTimeout(3000)
+ p.on('pageerror',e=>console.log(e.message));p.on('console',m=>console.log(m.text().slice(0,80)))
+ await p.goto('http://127.0.0.1:47251/scroll.html')
+ const shot=name=>p.screenshot({path:'/tmp/scroll-'+name+'.png'})
+ await shot('intro')
+ await p.click('[data-go=start]')
+ await p.keyboard.down('ArrowRight')
+ await p.waitForTimeout(690);await shot('wrap')
+ await p.keyboard.down('KeyD');await p.keyboard.down('KeyE')
+ await p.waitForTimeout(800);await shot('bag')
+ await p.waitForTimeout(2400);await shot('tree')
+ await p.waitForTimeout(1500);await shot('run')
+ console.log(await p.textContent('#ui'))
+ }finally{await b.close()}
+})()

@@ -9,6 +9,25 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args):
         return None
 
+def diagnosis(error):
+    hints = {
+        "invalid_api_key": "Copy the full secret key again or create a new one.",
+        "missing_permissions": "Enable Voices Read on this key and retry.",
+        "insufficient_permissions": "Check Voices Read and workspace access.",
+        "detected_unusual_activity": "Check account restrictions with ElevenLabs support.",
+        "quota_exceeded": "Check your ElevenLabs API quota.",
+        "ip_not_allowed": "Check the key's IP restrictions.",
+    }
+    try:
+        body = json.loads(error.read(16384))
+        detail = body.get("detail", body.get("error", body))
+        code = detail.get("status") or detail.get("code")
+        if code in hints:
+            return f"{code} — {hints[code]}"
+    except (OSError, ValueError, AttributeError, TypeError):
+        pass
+    return "Unknown reason. Check the key and Voices Read access."
+
 def main():
     if not os.isatty(0):
         raise SystemExit("Open this file in Terminal.")
@@ -21,7 +40,7 @@ def main():
             if 'voices' not in json.load(result):
                 raise ValueError()
     except urllib.error.HTTPError as error:
-        raise SystemExit(f"HTTP {error.code}. Check the key and Voices read permission. Nothing saved.")
+        raise SystemExit(f"HTTP {error.code}. {diagnosis(error)} Nothing saved.")
     except (OSError,ValueError):
         raise SystemExit("Could not verify ElevenLabs connection. Nothing saved.")
     folder.mkdir(mode=0o700,parents=True,exist_ok=True)

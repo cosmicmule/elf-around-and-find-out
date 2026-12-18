@@ -2,6 +2,14 @@
 
 Updated December 17, 2026. Start with [CLAUDE.md](CLAUDE.md) and [AGENTS.md](AGENTS.md). Manny’s latest instructions take precedence. The repository folder retains its original name.
 
+## Loading screen — December 18
+
+Manny wants the loading screen to look like the home page from the first frame. Keep just the moonlit village, title, “Tie ’em up. Bag ’em. Save Christmas.” and a looping candy-cane stripe where Play Game and Practice will appear. Keep all controls hidden and inactive during loading. No extra caption or percentage. The earlier elf and sack drop is an unused concept.
+
+- The local scroll.html preloads art/boot-moonlit.png (384 × 216) and art/boot-wordmark.png (432 × 144), about 102 KB combined. Match the menu’s .landing layout if title sizing or positioning changes.
+- The stripes indicate activity. The loader waits for menu initialization and the full-size moonlit.png and wordmark.png decode attempts, not every level or audio file. Crossfade in place over 350 ms, then reveal controls. Reduced motion skips the animation.
+- Verified in Chromium with a delayed title image and reduced motion. Include scroll.html and both boot PNGs in the next build. Check the published URL with a cold cache after deployment.
+
 ## Current playable build
 
 [Play the side-scroller](http://127.0.0.1:47251/scroll.html). Play Game starts the night. Practice includes three individual levels and Replay Intro. Settings changes difficulty for the next run.
@@ -201,6 +209,101 @@ The level is built and playable from Practice > Workshop. Everything below repla
 
 Add a “Delivered by Codex” section with file sizes and any change to these layouts. Claude will wire it in.
 
+## Codex task: art for the grand staircase
+
+The level is built and playable from Practice > Staircase. Everything below replaces placeholder drawings. Match art/rooms/gallery.png: warm, detailed cartoon pixel art, lit by lamps.
+
+**A. Five walls**, RGB PNG, 1920 wide, `art/rooms/stairs-0.png` to `stairs-4.png`, bottom to top. They stack into one tall stairwell, so end each wall with a carved wooden beam at its top edge. Paint walls only. Code draws the stairs, landings, railings, lamps and garlands on top, so do not paint any of those. The outer 240 px on each side is thick, dark house wall. The playable stairwell is x 240 to 1680. Keep contrast low behind the stairs so elves and shots read clearly.
+
+| File | Height | Scene |
+| --- | --- | --- |
+| stairs-0 | 918 | Front hall. Deep green damask paper, a tall snowy window, coats and wreaths, the bottom of a huge chandelier rope |
+| stairs-1 | 900 | Portrait landing. Crimson paper, gilt portraits of Santa's ancestors, one of them crooked |
+| stairs-2 | 1440 | The long gallery. Navy paper, winter landscapes, a tall clock, an elf-drawn moustache on one portrait |
+| stairs-3 | 1350 | The quiet upper floor. Plum paper, two round stained-glass windows, children's drawings pinned up |
+| stairs-4 | 816 | The glass dome. Curved brass ribs over a starry night with a big moon. This is the boss arena, so keep the middle calm |
+
+**B. The Banister Twins**, `art/stairs/twins.png`, RGBA, 96 × 96 cells, facing left, feet on row 90, about 78 px tall. Two lanky, cheeky elves in matching outfits, one red and one green. Columns are frames and the red twin has rows 0 to 5, the green twin rows 6 to 11.
+
+| Row | Frames | Action |
+| --- | --- | --- |
+| 0 | 4 | Idle on the banister post, smirking |
+| 1 | 4 | Throw a gift tag |
+| 2 | 2 | Wobble before sliding |
+| 3 | 4 | Slide, sitting back with striped legs out in front |
+| 4 | 4 | Dizzy, sitting on the floor after bumping heads |
+| 5 | 2 | Tied in ribbon |
+
+**C. Props**, RGBA, in `art/stairs/`: `cocoa.png`, 640 × 96, a surface of hot cocoa with foam that repeats sideways; `marshmallows.png`, four 32 × 32 marshmallows; `tag.png`, one 40 × 24 gift tag; `chute.png`, two 96 × 96 frames of a wooden toy chute, still and rattling; `frame.png`, one 72 × 60 falling picture frame.
+
+## Codex task: art for the flooded bathroom
+
+The level is built and playable from Practice > Bathroom. Everything below replaces placeholder drawings. Match art/rooms/*.png and art/workshop.png: warm, detailed cartoon pixel art.
+
+**A. Nine walls**, RGB PNG, 1920 × 1002 each, `art/rooms/bathroom-0.png` to `bathroom-8.png`. Each fills one 640 × 334 screen at 3×, from the ceiling to the water. Code draws the water over the bottom 12 px, and also the tub, shelves, taps, towel rails and signs, so do not paint those. Keep the band from y 500 to 900 low in contrast, because Santa and the elves ride there.
+
+| File | Scene |
+| --- | --- |
+| 0 | Teal tiles, two grand basins with round brass mirrors, a snowy window, a towel marked HO HO |
+| 1 | Wash day. Pink tiles, lines of elf stockings and tiny shirts, an old washing machine |
+| 2 | Blue tiles, a giant shelf of bottles and toothbrushes, a jar marked S. + MRS. C. |
+| 3 | The sauna. Cedar planks, a stove with glowing stones, benches |
+| 4 | Mrs. Claus's linen cupboard. Green tiles, shelves of folded towels. Leave x 740 to 1260 plain below y 560 for her door |
+| 5 | Duck Academy. Yellow tiles, shelves of rubber ducks in hats |
+| 6 | Behind the wall. Copper and steel pipes, red valves, gauges, a DO NOT TURN sign |
+| 7 | The great shower room. Brass shower heads and a board reading CAPTAIN BUBBLES, WORKING FROM THE BATH |
+| 8 | The boss arena, the captain's cabin at the stern of a bathtub pirate ship. Plank walls, a great arched window over the snowy moonlit valley (match art/moonlit.png), striped shower curtains tied back like sails, a ship's wheel, lanterns, a chest of rubber ducks, and a desk with a laptop showing a beach. Keep the middle calm. Manny did not like the earlier beach mural |
+
+**Captain’s cabin option delivered by Codex.** `art/rooms/bathroom-8.png` is one 1920 × 1002 RGB frame. Use the full image at (5120, −90), 640 × 334. Hooked up by Claude on 2026-12-18 via painted[8] in src/bathroom.js. The drawn cabin stays as the loading fallback. Walls 0 to 7, the captain and the props are still to paint.
+
+**B. Captain Bubbles**, `art/bathroom/bubbles.png`, RGBA, 96 × 96 cells, facing left, feet on row 90, about 78 px tall. An elf captain with a blue coat, an eye patch, a pink shower cap, a beard of soap foam and a long scrubbing brush.
+
+| Row | Frames | Action |
+| --- | --- | --- |
+| 0 | 4 | Standing, foam fizzing |
+| 1 | 4 | Floating, knees up. Code draws the bubble round the captain |
+| 2 | 2 | Falling |
+| 3 | 4 | Dizzy, soap in the eyes |
+| 4 | 6 | Sliding down the plughole feet first, waving |
+| 7 | 2 | Only the snorkel and the top of the shower cap above the water |
+| 5 | 4 | Riding a giant rubber duck. Use 144 × 96 cells in a second file, `art/bathroom/duck-ride.png` |
+| 6 | 2 | Tied in ribbon |
+
+**C. Props**, RGBA, in `art/bathroom/`: `tub.png`, 440 × 160, a white enamel tub with brass trim seen from the side, with no water; `duck.png`, two 144 × 108 frames of a rubber duck an elf can sit in; `water.png`, 640 × 96, foamy water that repeats sideways; `tap.png`, 160 × 130; `rail.png`, 90 × 160, a brass towel rail with a red towel; `soap.png`, 90 × 48; `roll.png`, 66 × 66, a loo roll trailing paper.
+
+## Codex task: art for the kids’ bedroom
+
+The level is built and playable from Practice > Bedroom. Everything below replaces placeholder drawings in src/bedroom.js, src/sleep.js and src/boss-art.js. Match art/rooms/bathroom-8.png: warm, detailed cartoon pixel art, but at night, lit by moonlight and night-lights.
+
+**A. Nine walls**, RGB PNG, 1920 × 1002 each, `art/rooms/bedroom-0.png` to `bedroom-8.png`. Each fills one 640 × 334 screen at 3×, from the ceiling to the floor line. Code draws the floorboards, beds, children, shelves, wardrobes, lava rug and signs, so do not paint those. Keep the band from y 450 to 950 low in contrast, because Santa, the elves and the beds are there. Paint no children in the walls.
+
+| File | Scene |
+| --- | --- |
+| 0 | The landing. Family pictures, a snowy window, a bedroom door with a SHH! WE ARE ASLEEP sign |
+| 1 | The space room. Planets, a cardboard rocket, stars on navy wallpaper |
+| 2 | The train room. A toy train track round the top of the wall, shelves of bears and balls, a snowy window |
+| 3 | THE RUG IS LAVA. Crayon volcanoes drawn all over dark red wallpaper |
+| 4 | A giant doll's house with lit rooms and a NO ELVES sign on the roof |
+| 5 | The dinosaur room. Jungle wallpaper and a huge friendly long-necked dinosaur in a nightcap, labelled NIGHT NIGHT, DEREK |
+| 6 | The reading corner. Bookshelves, a tall lamp, a big bear. Leave x 300 to 420 plain below y 600 for Mrs. Claus's door |
+| 7 | Glow-in-the-dark stars, a moon lamp and two bunk beds |
+| 8 | The boss arena, the greatest pillow fort ever built. A tent of quilts, bunting, heaps of pillows and a padded throne. Keep the middle calm |
+
+**B. Beds and children**, RGBA, in `art/bedroom/`. `bed.png`, 450 × 270, a wooden child's bed from the side with a white pillow on the left and no quilt. `quilts.png`, eight 300 × 72 quilts in a column. `children.png`, 96 × 96 cells, eight rows, one for each child (mixed hair and skin tones, in ordinary long-sleeved pyjamas). Columns 0 and 1 are asleep on the pillow, head only. Columns 2 and 3 are stirring. Columns 4 and 5 are sitting up, half awake, looking round. Keep them sweet and simple.
+
+**C. The Pillow King**, `art/bedroom/king.png`, RGBA, 128 × 128 cells, facing left, feet on row 120, about 100 px tall. A very round old elf in star pyjamas with a cardboard crown, a white moustache, pink slippers and a patchwork quilt for a cape.
+
+| Row | Frames | Action |
+| --- | --- | --- |
+| 0 | 4 | Throwing a pillow |
+| 1 | 2 | Crouching to jump |
+| 2 | 2 | Belly flop in the air |
+| 3 | 4 | Asleep standing up, snore bubble |
+| 4 | 4 | Shaking feathers out of the quilt |
+| 5 | 2 | Tied in ribbon |
+
+**D. Props**, RGBA, in `art/bedroom/`: `wardrobe.png`, 162 × 450, a tall wooden wardrobe; `cushion.png`, four 180 × 90 floor cushions in a row; `squeaky.png`, two 72 × 96 frames of a rubber duck, normal and squashed; `pillow.png`, 72 × 48; `feather.png`, 84 × 48; `lava.png`, 320 × 78, a red and orange rug that looks like lava and repeats sideways.
+
 ## Harder fights (December 18, committed)
 
 Manny asked for exploding ornaments with area damage, boss special moves, smarter bosses and elves, and that tied elves get freed by others. Built as described in CLAUDE.md. Open: whether candy drops should fall to about 3 per elf, and how the new fights feel in person.
@@ -218,13 +321,13 @@ Manny asked for exploding ornaments with area damage, boss special moves, smarte
 
    **Candy-cane boomerang, built 2026-12-18.** 45 candy in every shop (the shop now has six slots, `spots` in src/shop.js). Q swaps between it and the free ribbons, and the HUD shows which is held. It flies out about 140 px in the aimed direction, slows, then homes back to Santa (`BOOM` and `fly()` in src/runner.js). It ties every elf it touches on each leg. Against a boss (changed after Manny found it terrible, 2026-12-18): if the boss is open it latches on and spins round him for 0.6 s, wrapping every 0.1 s (about 6 wraps a throw). Manny then found it too slow, so it now flies out about 150 px and back in about 0.7 s; if he is guarded it bounces off and comes straight home without wasting anything. One in the air at a time. It does not shoot down ornaments, bombs or arrows; that stays the ribbon's job. The Fan only affects ribbons. Tested in power-check and boss-check. Defaults Claude chose that Manny may want to change: the Q key, the price and that it passes through walls.
 
-   **Timed weapons (Manny, 2026-12-18).** Every bought weapon lasts 30 seconds of holding it (Manny cut it from three minutes the same night) (`WEAPON_TIME` in src/runner.js, `gear.clock`), shown in the HUD, then it is gone and Santa is back to ribbons. The clock only runs while that weapon is in hand, which is Claude's reading. It can be bought again.
+   **Timed weapons (Manny, 2026-12-18).** Everything bought except the cookie lasts 30 seconds of play, used or not (Manny cut weapons from three minutes, then asked for the same cap on all items) (`ITEM_TIME` in src/runner.js, `gear.clock`), shown in the HUD, then it is gone and Santa is back to ribbons. The clock only runs while that weapon is in hand, which is Claude's reading. It can be bought again.
 
    **Snowball launcher and gumdrop popper, built 2026-12-18.** Each room's shop sells one weapon (`weapon` in src/levels.js: living room boomerang, kitchen snowballs, chimney gumdrops), so the cupboard keeps six slots. All cost 45, and Q cycles through ribbons and every weapon owned. The snowball lobs in an arc and bursts on the floor, an elf or a boss, freezing every elf within about 30 px. The gumdrop bounces four times along floors and shelves and ties every elf it touches. Both count once against a boss. Code: `launch`, `lobbed`, `LOB` in src/runner.js. Tests in power-check. Next on the build order: the cellar.
 
    Start in `goods` in src/shop.js and the firing block in `step` in src/runner.js. Keep the ribbon blaster as the free weapon. Anything that stops an elf must go through `wrap`, so stolen gifts drop. Decide how Santa switches weapons (a key, shown on a wooden sign) and how each one counts against a boss (`open` in src/boss.js). Weapons live in `trip.gear`, so they last for the night.
 3. **The cellar, built 2026-12-18 as the new first level (placeholder art).** Santa crashes down the coal chute at the end of the intro and works down through the dark to Coal Cole on the floor. Level data `cellar` in src/levels.js (`tall`, `down`, `dark`, `start`), scenery and darkness in src/cellar.js, Cole in src/boss.js and src/boss-art.js. The control signs moved here from the living room. It is short (about 11 to 27 seconds for the simulated player against 40 to 60 for the living room), so it may want more height after Manny plays it. Art brief: “Codex task: art for the coal cellar”.
-4. **The other missing rooms**: toy workshop, grand staircase, bathroom, kids’ bedroom, attic. Table and links between rooms are in CLAUDE.md.
+4. **Built 2026-12-18 with placeholder art**: toy workshop (level 2), grand staircase (level 5), bathroom (level 6) and kids’ bedroom (level 7). **Still missing**: attic. Table and links between rooms are in CLAUDE.md.
 5. **Rooftop and Kevin.** The only time Santa faces Kevin directly. Five recorded Kevin lines wait for it (the last five in `kevinLines`).
 6. **The delivery ending.** Catching Kevin cuts to Santa putting the gifts he kept (`gear.gifts`) under the family’s tree. Then Kevin wriggles free and runs to the next, harder house. Finish one whole house before starting a second.
 

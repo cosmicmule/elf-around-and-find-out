@@ -1,6 +1,6 @@
 import {platforms} from './route.js'
 import {toys} from './hazards.js'
-import {floor,surfaceBelow,icy,blowing,roam} from './surfaces.js'
+import {floor,surfaceBelow,icy,blowing,roam,stairY} from './surfaces.js'
 export {floor,surfaceBelow,icy,blowing,roam}
 
 const K=(voice,x,y=floor,weapon)=>({voice,x,y,weapon})
@@ -204,6 +204,108 @@ export const workshop={
  spawns:[K(6,300),K(1,480,187),K(2,1100),K(4,870,187),K(3,1000,90,'bow'),K(5,1620,137),K(2,1770),K(6,2300),K(1,2360,137,'snow'),K(4,2480,187),K(3,3640,187),
   K(5,4140),K(1,4260,137),K(6,4420),K(2,4810),K(3,4830,137,'bow'),K(4,5010,187)],
  toys:()=>[{x:2260,kind:'train',range:110}]
+}
+// The grand staircase (level 5, Manny, 2026-12-18) is a race to the top. Thirteen flights zigzag between landings 120 apart,
+// with hot cocoa rising behind Santa (src/flood.js). Flight i runs from landing i up to landing i+1.
+const deck=i=>floor-120*i,runs=Array.from({length:13},(_,i)=>({x1:i%2?370:110,y1:deck(i),x2:i%2?110:370,y2:deck(i+1)}))
+// Missing steps leave a gap to jump.
+const gaps={3:[205,268],6:[200,270],8:[130,180],10:[195,275],11:[300,352]}
+const flights=runs.flatMap((f,i)=>{const l=102,r=378,q=gaps[i];return q?[{...f,l,r:q[0]},{...f,l:q[1],r}]:[{...f,l,r}]})
+const S=(voice,i,x,weapon)=>K(voice,x,stairY(runs[i],x)-2,weapon),TOP=deck(13)
+export const stairs={
+ id:'stairs',name:'Grand Staircase',width:480,top:TOP-222,boss:'twins',weapon:'boomerang',arena:{x:60,y:TOP,w:360},exit:{x:240,y:TOP,kind:'hall'},
+ shop:{x:170,y:deck(5)},cookie:{x:68,y:deck(6)-84},inset:40,jobs:true,tall:true,start:{x:62,y:floor},flood:{speed:22},runs,flights,
+ platforms:[
+  ...[1,2,3,4,6,7,8,10,11,12].map(i=>i%2?P(370,deck(i),70):P(40,deck(i),70)),
+  // Two wide galleries to catch a breath on.
+  P(40,deck(5),400),P(40,deck(9),400),
+  P(40,deck(6)-84,56,{secret:true}),
+  P(60,TOP,360),P(195,TOP-66,90,{brittle:true})
+ ],
+ lifts:[{x:208,w:64,low:deck(7)-30,range:64,rate:.9,phase:0}],drafts:[],
+ drops:[{skin:'frame',x:240,y:deck(2)-86,period:3.4,offset:0},{skin:'frame',x:150,y:deck(10)-80,period:3.1,offset:1}],
+ traps:[
+  {kind:'tumble',from:2,n:2,period:5.2,speed:118},
+  {kind:'tumble',from:7,n:2,period:4.8,offset:1.4,speed:125},
+  {kind:'jack',x:290,y:deck(5)},
+  {kind:'tumble',from:11,n:2,period:4.6,offset:2,speed:130},
+  {kind:'swing',x:240,y:deck(9)-118,len:74,arc:1,rate:2}
+ ],
+ signs:[{x:320,say:['THE COCOA BOILED OVER!','RUN UP THE STAIRS']},{x:330,y:deck(9),say:['FOUR MORE FLOORS!']}],
+ checks:[{x:75,y:deck(2)},{x:80,y:deck(5)},{x:405,y:deck(7)},{x:80,y:deck(9)},{x:405,y:deck(11)}],
+ rallies:[
+  {x:520,y:deck(2),say:['SANTA WORKS ONE NIGHT A YEAR!','+AND SIGNS EVERY TAG!','WE WORK THE OTHER 364!','+LOVE FROM WHO?']},
+  {x:-40,y:deck(9)-30,say:['KEEP CLIMBING, MY FRIENDS!','+PUT OUR NAMES ON IT!','WHAT DO WE WANT?','+CREDIT!']}
+ ],
+ spawns:[S(6,1,250),S(1,2,200),S(2,3,320),S(4,3,160),K(5,405,deck(3)),S(3,4,250,'bow'),K(1,360,deck(5)),K(6,250,deck(5)),S(4,5,220),S(2,6,330),S(5,7,180),
+  S(3,7,280,'snow'),S(6,8,250),K(4,200,deck(9)),K(2,370,deck(9)),S(1,9,230),S(5,10,310),S(3,11,180,'bow'),S(4,12,220)],
+ toys:()=>[]
+}
+// The flooded bathroom (level 6, Manny, 2026-12-18) scrolls by itself. Santa rides a runaway bathtub (src/tub.js).
+// The water costs a heart, and floating elves climb aboard. The tub stops at the linen cupboard so Santa can shop.
+export const bathroom={
+ id:'bathroom',name:'Runaway Bathtub',width:5120,top:-90,end:5760,boss:'bubbles',weapon:'snowball',arena:{x:5120,y:floor,w:640},exit:{x:5720,y:floor,kind:'stairs'},
+ shop:{x:2890,y:187},cookie:{x:3440,y:88},jobs:true,start:{x:130,y:floor-22},ride:{from:130,speed:56,stops:[2890]},
+ platforms:[
+  P(470,170,100),P(760,165,90),P(900,115,110),P(1070,165,90),P(1360,160,120),P(1560,110,110),P(1730,165,90),
+  P(2010,165,110),P(2200,115,120),P(2400,165,90),P(2800,187,180),P(3120,160,60,{crumble:true}),P(3230,125,60,{crumble:true}),P(3400,88,80,{secret:true}),
+  P(3560,165,110),P(3760,115,110),P(3950,165,100),P(4230,160,110),P(4420,110,110),P(4640,165,120),P(4830,120,100),
+  P(5210,170,90,{brittle:true}),P(5580,170,90,{brittle:true})
+ ],
+ lifts:[],spills:[],ambushes:[],
+ traps:[
+  {kind:'tap',x:660,period:3.4,on:1.3},
+  {kind:'rail',x:1230},
+  {kind:'roller',from:1960,to:1420,y:226,period:4.6,speed:120,skin:'soap'},
+  {kind:'tap',x:1890,period:3.2,on:1.3,offset:1},
+  {kind:'swing',x:2330,y:-90,len:284,arc:.6,rate:1.7},
+  {kind:'rail',x:2600},
+  {kind:'tap',x:3060,period:3.2,on:1.3},{kind:'tap',x:3310,period:3.2,on:1.3,offset:1.6},
+  {kind:'rail',x:3700},
+  {kind:'roller',from:4560,to:3900,y:226,period:4.2,speed:130,offset:1,skin:'soap'},
+  {kind:'swing',x:4370,y:-90,len:284,arc:.6,rate:1.9,offset:1},
+  {kind:'tap',x:4600,period:3,on:1.2},{kind:'rail',x:4780}
+ ],
+ drops:[{skin:'roll',x:1010,y:-40,period:3,offset:0},{skin:'roll',x:2110,y:-40,period:2.8,offset:1},{skin:'roll',x:3880,y:-40,period:2.8,offset:.5},{skin:'roll',x:4920,y:-40,period:2.6,offset:1.4}],
+ signs:[{x:320,say:['THE TUB DRIVES ITSELF','DO NOT FALL IN!']},{x:1130,say:['JUMP THE RAILS']},{x:2690,say:['TOWEL STOP AHEAD']},{x:5000,say:['CAPTAIN AHEAD ▶']}],
+ checks:[{x:960,y:floor},{x:1800,y:floor},{x:2740,y:floor},{x:3620,y:floor},{x:4320,y:floor}],
+ rallies:[
+  {x:850,y:-20,say:['WHAT DO WE WANT?','+A DESK ON THE BEACH!','WHEN DO WE WANT IT?','+AFTER OUR NAP!']},
+  {x:3500,y:-20,say:['WE WORK THE OTHER 364!','+IN THE SNOW!','WHAT DO WE GET?','+FROSTBITE!']},
+  {x:5440,y:-30,boss:true,say:['FOUR DAYS OR NO PRESENTS!','KEEP CLIMBING, MY FRIENDS!']}
+ ],
+ spawns:[K(3,520,170),K(6,700),K(1,950,115),K(2,1110,165),K(4,1300),K(3,1420,160,'bow'),K(5,1610,110),K(1,1770,165,'snow'),K(6,2060),K(4,2250,115),K(3,2440,165,'bow'),
+  K(2,2560),K(5,3180),K(1,3610,165,'snow'),K(4,3810,115),K(6,4040),K(3,4280,160,'bow'),K(2,4470,110),K(5,4690,165),K(1,4880,120,'snow')],
+ toys:()=>[]
+}
+// Level 7. The children are asleep (src/sleep.js): noise makes them stir, and then everyone has to freeze.
+// Beds and cushions bounce. Holding jump bounces high enough to clear the wardrobes.
+const B=(x,w=130,y=206)=>P(x,y,w,{bounce:true}),C=x=>P(x,214,60,{bounce:true,cushion:true})
+const cots=[B(430),B(1050),B(1720),B(2490,110),B(3020),B(3560),B(4330),B(4850,120)]
+export const bedroom={
+ id:'bedroom',name:'Tiptoe Trouble',width:5120,top:-90,end:5760,boss:'king',weapon:'gumdrop',arena:{x:5120,y:floor,w:640},exit:{x:5720,y:floor,kind:'stairs'},
+ shop:{x:3960,y:floor},cookie:{x:3625,y:16},jobs:true,beds:cots,
+ platforms:[...cots,
+  P(600,120,90),P(790,187,100),P(920,137,100),P(1300,180,80),P(1430,145,110),P(1600,187,80),P(1830,95,100),
+  C(2060),C(2190),C(2320),P(2120,110,110),P(2640,187,90),P(2760,137,110),P(2900,187,80),P(3275,180,80),P(3440,120,90),P(3700,120,90),P(3595,16,60,{secret:true}),
+  P(4080,187,110),P(4200,132,90),C(4585),C(4715),P(4640,110,100),B(5175,90,214),B(5545,90,214)
+ ],
+ lifts:[],ambushes:[],spills:[{x:1990,w:460,skin:'lava'},{x:4530,w:295,skin:'lava'}],
+ toys:()=>[{x:1245,kind:'blocks',height:150,skin:'wardrobe'},{x:1500,kind:'train',range:85},{x:3218,kind:'blocks',height:150,skin:'wardrobe'}],
+ traps:[
+  {kind:'squeak',x:740},{kind:'jack',x:870},{kind:'squeak',x:1660},{kind:'jack',x:2700},{kind:'squeak',x:2850},{kind:'cannon',x:2990,dir:-1,range:230,period:3.6},
+  {kind:'roller',from:3800,to:3390,period:3.6,speed:140},{kind:'squeak',x:4040},{kind:'swing',x:4260,y:-90,len:292,arc:.55,rate:1.7},{kind:'squeak',x:4490},{kind:'squeak',x:5010}
+ ],
+ drops:[{skin:'book',x:1000,y:-20,period:3.4,offset:0},{skin:'book',x:4150,y:-20,period:3.2,offset:1}],
+ signs:[{x:170,say:['SHH! NOISE WAKES THEM','FREEZE WHEN THEY STIR']},{x:350,say:['HOLD JUMP ON A BED']},{x:1960,say:['THE RUG IS LAVA!']},{x:5060,say:['HIS MAJESTY ▶']}],
+ checks:[{x:690,y:floor},{x:1400,y:floor},{x:1915,y:floor},{x:2615,y:floor},{x:3375,y:floor},{x:3890,y:floor},{x:4500,y:floor}],
+ rallies:[
+  {x:880,y:-20,say:['WHAT DO WE WANT?','+RETIREMENT!','WHEN DO WE WANT IT?','+AT FOUR HUNDRED!']},
+  {x:3420,y:-20,say:['SANTA WORKS ONE NIGHT A YEAR!','+AND NAPS TILL MARCH!','WE WORK THE OTHER 364!','+I AM 612 YEARS OLD!']},
+  {x:5440,y:-30,boss:true,say:['WHAT DO WE WANT?','+A LIE-IN!']}
+ ],
+ spawns:[K(3,640,120),K(6,800),K(2,840,187),K(1,970,137,'snow'),K(4,1480,145),K(5,1630,187),K(3,1870,95,'bow'),K(6,1860),K(1,2170,110,'snow'),K(2,2680,187),K(5,2810,137),K(4,2940),
+  K(3,3310,180),K(6,3480),K(1,3740,120,'snow'),K(2,3730),K(5,4120,187),K(3,4240,132,'bow'),K(4,4420),K(1,4690,110,'snow'),K(6,4950)]
 }
 // Shelves in a boss arena wear out under Santa, break and grow back, so nobody can hide up there (Manny, 2026-12-18).
 for(const level of [parlor,kitchen,workshop]){

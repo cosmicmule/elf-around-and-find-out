@@ -7,7 +7,10 @@ import {modes,layout} from './difficulty.js'
 import {checkpoints} from './checks.js'
 import {ambushes,bounds,callOff} from './ambush.js'
 import {obstacles,setUp,gone,spillAt,brittle} from './obstacles.js'
-import {walls} from './surfaces.js'
+import {walls,onFlight,stairY} from './surfaces.js'
+import {startFlood,flood} from './flood.js'
+import {startRide,makeTub,drift,splash,crewAboard,DECK} from './tub.js'
+import {startSleep,noise,sleepers,statues} from './sleep.js'
 import {nearDoor,openDoor,stashes,beltAt,roomAt} from './doors.js'
 import {work,fakes,slide,settle,interrupt} from './jobs.js'
 
@@ -19,8 +22,8 @@ const near=(a,b,w,h)=>Math.abs(a.x-b.x)<=w&&Math.abs(a.y-b.y)<=h
 
 // The candy-cane boomerang (Claude, 2026-12-18). It goes out, slows, turns and homes back to Santa.
 // It ties every elf it touches on each leg, and counts once per leg against a boss.
-// Bought weapons last 30 seconds of holding them, then Santa is back to ribbons (Manny, 2026-12-18; first 3 minutes).
-export const WEAPON_TIME=30
+// Everything Mrs. Claus sells, except the cookie, wears out after this many seconds of play.
+export const ITEM_TIME=30
 export const BOOM={speed:680,out:.42,back:720,life:2.4,grind:.6,tick:.1}
 // The snowball launcher lobs a snowball that bursts and freezes every elf nearby.
 // The gumdrop popper fires a gumdrop that bounces along the floor and ties every elf it hits.
@@ -90,7 +93,7 @@ function fly(g,dt){
    o.hit.add(b)
    if(open(b)){o.grind=BOOM.grind;o.tick=0;g.event('paper')}
    // Bounced off a guarded boss: no wasted wrap, it just comes straight home.
-   else{g.event('clank');g.pops.push({x:o.x,y:o.y,tint:2,start:g.time});o.back=true;o.age=Math.max(o.age,BOOM.out)}
+   else{if(b.shield>0)b.shield-=2;g.event('clank');g.pops.push({x:o.x,y:o.y,tint:2,start:g.time});o.back=true;o.age=Math.max(o.age,BOOM.out)}
   }
   if(!o.back){
    const k=Math.max(0,1-o.age/BOOM.out)
@@ -128,10 +131,10 @@ export class Runner{
     this.hp=this.max
     this.fakes=[];this.caught=new Set();this.met={};this.strikes=0
     this.toys=level.toys()
-    this.lifts=(level.lifts||[]).map(l=>({...l,home:l.x,y:l.low}));setUp(this)
+    this.lifts=(level.lifts||[]).map(l=>({...l,home:l.x,y:l.low}));this.ride=startRide(level);if(this.ride)this.lifts.push(makeTub(level));setUp(this)
     for(const d of level.drops||[])delete d.broken;this.baubles=[];this.pops=[];this.throwDelay=2.5;this.tosses=0
     this.player={x:62,y:floor,...level.start,dx:1,dy:0,moving:false,vx:0,sticky:0,vy:0,ground:true,jumps:this.jumps,facing:1}
-    this.popped=new Map();this.stash=(level.stash||[]).map(s=>({...s}))
+    this.flood=startFlood(level);this.sleep=startSleep(level);this.popped=new Map();this.stash=(level.stash||[]).map(s=>({...s}))
     this.enemies=[]
     this.shots=[];this.booms=[]
     this.items=[]
@@ -163,6 +166,10 @@ export class Runner{
     callOff(this)
     this.hp=this.max;this.status='play';this.hit=2.2;this.baubles=[]
     Object.assign(this.player,{...this.check,vx:0,vy:0,on:null,sticky:0})
+    this.sleep=startSleep(this.level)
+    if(this.flood)Object.assign(this.flood,{y:this.check.y+160,rest:4})
+    // Back in the tub, beside the last lamp.
+    if(this.ride&&!this.fight){const l=this.lifts.find(l=>l.tub);this.player.y=DECK-2;if(l)l.home=l.x=this.check.x-l.w/2;Object.assign(this.ride,{v:0,wait:1.2,fetch:null})}
     if(this.fight)startBoss(this)
   }
   // Smaller groups still need to fund the cupboard.
@@ -192,7 +199,7 @@ export class Runner{
       e.panic=null
       if(this.time>this.nextPanic&&!this.rally&&Math.random()<this.panics){
         e.panic=yells[Math.floor(Math.random()*yells.length)];this.nextPanic=this.time+6
-        this.event('panic',e)
+        this.event('panic',e);noise(this,'yell')
       }
     }
     e.stun=4;e.color=color
@@ -232,6 +239,7 @@ export class Runner{
     const held=k=>keys.has(k)
     const pressed=k=>held(k)&&!this.last.has(k)
     const p=this.player
+    sleepers(this,dt,keys);if(this.status!=='play')return
     const run=+held('KeyD')-held('KeyA')
     p.moving=!!run||!!this.rush
     if(run)p.facing=run
@@ -239,16 +247,17 @@ export class Runner{
     const aim=Math.hypot(ax,ay)
     p.dx=aim?ax/aim:p.facing
     p.dy=aim?ay/aim:0
-    if(pressed('KeyS')&&p.ground&&p.y<floor){
-      p.y+=3;p.ground=false;p.vy=65;p.jumps=this.jumps-1
+    if(pressed('KeyS')&&p.ground&&p.y<floor&&!(this.level.flights&&(this.fight||this.cleared)&&p.y>=this.level.arena.y-1)){
+      p.y+=3;p.ground=false;p.flight=null;p.vy=65;p.jumps=this.jumps-1
     }else if((pressed('Space')||pressed('KeyW'))&&p.jumps){
       p.vy=-286;p.jumps--;p.ground=false
       this.rush=0
     }
     if((pressed('ShiftLeft')||pressed('ShiftRight'))&&!this.dash){
-      this.dash=1.15;this.rush=.145;this.direction=p.facing;p.vy=0;this.event('dash')
+      this.dash=1.15;this.rush=.145;this.direction=p.facing;p.vy=0;this.event('dash');noise(this,'dash')
     }
     const oldX=p.x,{level}=this,{platforms}=level,top=level.top||0,edge=level.inset||21
+    drift(this,dt)
     for(const l of this.lifts){
       const y=l.low-l.range+l.range*Math.cos(this.time*l.rate+l.phase)
       const x=l.home+(l.slide||0)*Math.sin(this.time*l.rate+l.phase)
@@ -264,7 +273,7 @@ export class Runner{
       const grip=dt*(p.ground?(run?270:100)*hold:360)
       p.vx+=clamp(goal-p.vx,-grip,grip)
     }else p.vx=goal
-    p.x=clamp(p.x+dt*(this.rush?450*this.direction:p.vx),(this.fight||this.cleared)&&!level.tall?level.arena.x+20:edge,(level.boss&&level.end||level.width)-edge)
+    p.x=clamp(p.x+dt*(this.rush?450*this.direction:p.vx),(this.fight||this.cleared)&&(!level.tall||level.flights)?level.arena.x+20:edge,(this.fight||this.cleared)&&level.flights?level.arena.x+level.arena.w-20:(level.boss&&level.end||level.width)-edge)
     if(level.rooms&&!this.fight&&!this.cleared&&oldX<level.width){const at=roomAt(level,oldX);p.x=clamp(p.x,at*640+30,at===level.rooms-1?1e9:at*640+610)}
     if(this.ambush){const [l,r]=bounds(this.ambush);p.x=clamp(p.x,l+20,r-20)}
     if(!this.rush)p.vy+=dt*584
@@ -280,7 +289,7 @@ export class Runner{
     // Once Coal Cole is up, a low ceiling keeps Santa on the cellar floor.
     if(level.down&&this.fight&&p.y<level.arena.y-150){p.y=level.arena.y-150;p.vy=Math.max(0,p.vy)}
     p.ground=false;p.on=null
-    let surface=floor
+    let surface=floor,flight=null
     for(const l of platforms){
       if(l.crumble&&gone(this,l)||l.down)continue
       if(old<=l.y&&p.y>=l.y&&p.x>=l.x-4&&p.x<=l.x+l.w+4)surface=Math.min(surface,l.y)
@@ -288,7 +297,21 @@ export class Runner{
     for(const l of this.lifts){
       if(old<=l.y+1.2&&p.vy>=0&&p.y>=l.y&&p.x>=l.x-4&&p.x<=l.x+l.w+4&&l.y<surface){surface=l.y;p.on=l}
     }
-    if(p.y>=surface){
+    for(const f of level.flights||[]){
+      if(p.vy<0||!onFlight(f,p.x))continue
+      const y=stairY(f,p.x),held=p.flight===f
+      if(!held&&!(old<=stairY(f,oldX)+1.5&&p.y>=y)||y>=surface&&!(held&&surface===floor))continue
+      // Feet follow the stairs down as well as up.
+      if(held)p.y=Math.max(p.y,y)
+      surface=y;flight=f;p.on=null
+    }
+    p.flight=flight
+    const fell=p.vy,pad=p.y>=surface&&!flight&&!p.on&&platforms.find(l=>l.bounce&&l.y===surface&&p.x>=l.x-4&&p.x<=l.x+l.w+4)
+    if(pad&&fell>150&&!held('KeyS')&&!(this.sleep?.look>0)){
+      // Beds and cushions are springy. Holding jump turns a landing into a big bounce.
+      const big=held('Space')||held('KeyW')
+      p.y=surface;p.vy=big?-430:-fell*.5;p.jumps=this.jumps-1;pad.sprung=this.time;this.event('boing');noise(this,'bounce')
+    }else if(p.y>=surface){
       p.y=surface;p.vy=0;p.jumps=this.jumps;p.ground=true
       for(const l of platforms)if(l.crumble&&l.y===surface&&!p.on&&p.x>=l.x-4&&p.x<=l.x+l.w+4&&!this.crumbs.has(l)){this.crumbs.set(l,this.time);this.event('paper')}
     }else{
@@ -296,6 +319,7 @@ export class Runner{
       if(p.jumps===this.jumps)p.jumps--
     }
 
+    splash(this,dt);if(this.status!=='play')return
     const reached=p.x
     blockMovement(this,oldX,old)
     if(p.x!==reached)p.vx=0
@@ -305,12 +329,17 @@ export class Runner{
       if(owned.length>1){this.gear.weapon=owned[(owned.indexOf(this.gear.weapon||'ribbon')+1)%owned.length];this.event('weapon',this.gear.weapon)}
     }
     let weapon=perks.has(this.gear.weapon)?this.gear.weapon:'ribbon'
-    if(weapon!=='ribbon'){
-      const left=this.gear.clock??={}
-      left[weapon]=(left[weapon]??WEAPON_TIME)-dt
-      if(left[weapon]<=0){perks.delete(weapon);delete left[weapon];this.gear.weapon='ribbon';weapon='ribbon';this.event('expired')}
+    const left=this.gear.clock??={}
+    for(const id of [...perks]){
+      left[id]=(left[id]??ITEM_TIME)-dt
+      if(left[id]>0)continue
+      perks.delete(id);delete left[id]
+      if(this.gear.weapon===id)this.gear.weapon=weapon='ribbon'
+      if(id==='heart'){this.max--;this.hp=Math.min(this.hp,this.max)}
+      if(id==='boots')p.jumps=Math.min(p.jumps,this.jumps)
+      this.event('expired',id)
     }
-    if(aim&&!this.cool&&weapon!=='ribbon')launch(this,weapon)
+    if(aim&&!this.cool&&weapon!=='ribbon'){const n=this.booms.length;launch(this,weapon);if(this.booms.length>n)noise(this,'weapon')}
     else if(aim&&!this.cool){
       this.cool=.245
       const angle=Math.atan2(p.dy,p.dx)
@@ -318,7 +347,7 @@ export class Runner{
         const dx=Math.cos(angle+offset),dy=Math.sin(angle+offset)
         this.shots.push({x:p.x+dx*13,y:p.y-19+dy*13,vx:dx*266,vy:dy*266,color:this.serial++%5,trail:[],age:0})
       }
-      this.event('blaster')
+      this.event('blaster');noise(this,'ribbon')
     }
     fly(this,dt)
     this.shots=this.shots.filter(s=>{
@@ -352,8 +381,10 @@ export class Runner{
     brittle(this,dt)
     if(this.fight){boss(this,dt,hurt);rallies(this,dt);if(this.status!=='play')return}
     else rallies(this,dt)
+    if(!statues(this,dt)){
     tactics(this,dt)
     for(const e of this.enemies){
+      if(e.flight){const y=stairY(e.flight,e.x);if(e.y===e.home&&!e.vy)e.y=y;e.home=y}
       if(e.y!==e.home||e.vy){
         e.vy+=dt*530;e.y+=dt*e.vy
         if(e.y>=e.home&&e.vy>=0){e.y=e.home;e.vy=0}
@@ -366,7 +397,7 @@ export class Runner{
         continue
       }
       if(e.carrying&&!e.hopx&&e.y===e.home&&e.home===floor){
-        const l=platforms.find(l=>!l.crumble&&l.w>60&&l.y>160&&l.y<floor&&e.x>l.x+8&&e.x<l.x+l.w-8)
+        const l=platforms.find(l=>!l.crumble&&!l.bounce&&l.w>60&&l.y>160&&l.y<floor&&e.x>l.x+8&&e.x<l.x+l.w-8)
         if(l){e.home=l.y;e.vy=-288;e.left=l.x+7;e.right=l.x+l.w-7}
       }
       if(!cooperate(this,e,dt)&&!(level.jobs&&work(this,e,dt))){
@@ -384,7 +415,10 @@ export class Runner{
     }
     hazards(this,dt);obstacles(this,dt,hurt)
     if(level.jobs)fakes(this,dt)
+    }
     if(this.stash.length)stashes(this)
+    crewAboard(this,dt)
+    if(this.flood){flood(this,dt);if(this.status!=='play')return}
     if(this.status!=='play')return
     this.items=this.items.filter(i=>{
       i.vy+=dt*460;i.y=Math.min(i.base,i.y+dt*i.vy)

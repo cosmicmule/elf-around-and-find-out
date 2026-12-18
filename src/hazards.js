@@ -1,4 +1,6 @@
 import {surfaceBelow} from './surfaces.js'
+import {soak} from './tub.js'
+import {noise} from './sleep.js'
 // All distances use the same 480 x 270 world units as Runner.
 export function toys(){
  return [
@@ -30,7 +32,8 @@ export function blockMovement(g,oldX,oldY){
  }
 }
 export function hurt(g,msg){
- if(g.hit||g.rush||g.status!=='play')return
+ if(g.hit||g.rush||g.status!=='play'||g.sleep?.look>0)return
+ noise(g,'ouch')
  g.hit=1.85*g.mode.grace
  g.event('hazard',msg)
  if(--g.hp===0)g.status='lost'
@@ -50,7 +53,7 @@ export function hazards(g,dt){
   if(!shot&&!touch)continue
   d.broken=s.cycle;g.pops.push({x:d.x,y:s.y-9,tint:1,start:g.time})
   if(shot)g.event('snow')
-  else hurt(g,({book:'Heavy reading!',frame:'Art attack!',icicle:'An icicle! Ice try!',plate:'Plate on the pate!',coal:'Coal on the noggin!'})[d.skin]||'Snow on the noggin!')
+  else hurt(g,({book:'Heavy reading!',frame:'Art attack!',icicle:'An icicle! Ice try!',plate:'Plate on the pate!',coal:'Coal on the noggin!',roll:'Wrapped in loo roll!'})[d.skin]||'Snow on the noggin!')
  }
  g.throwDelay=Math.max(0,g.throwDelay-dt)
  for(const e of g.enemies){
@@ -90,7 +93,8 @@ export function hazards(g,dt){
     b.x+=b.vx*dt;b.vy+=(b.gravity??396)*dt;b.y+=b.vy*dt
     // It only settles on the ledge Santa stood on, never on one it passes over.
     const s=surfaceBelow(g.level,b.x,Math.max(old,(b.floor??old)-1)-1)
-    if(b.vy>0&&b.y>=s.y){b.y=s.y-6;b.lit=BOMB.fuse*(g.mode.fuse??1);b.fuse=b.lit;g.event('dash')}
+    if(soak(g,b,old))return false
+    if(b.tub||b.vy>0&&b.y>=s.y){if(!b.tub)b.y=s.y-6;b.lit=BOMB.fuse*(g.mode.fuse??1);b.fuse=b.lit;g.event('dash')}
    }
    const ribbon=g.shots.find(s=>Math.hypot(s.x-b.x,s.y-b.y)<(b.lit===undefined?12:15))
    if(ribbon){g.event('paper');g.pops.push({...b,start:g.time,bow:true});return false}
@@ -116,7 +120,7 @@ const floorOf=g=>g.level.tall?g.player.y+300:244
 function blast(g,b){
  const p=g.player,r=BOMB.radius
  g.pops.push({x:b.x,y:b.y,tint:b.tint,start:g.time,boom:true})
- g.event('thud')
+ g.event('thud');noise(g,'bomb')
  if(Math.hypot(p.x-b.x,p.y-20-b.y)<r+14){const before=g.hp;hurt(g,'Ka-boom! Tinsel everywhere!');if(g.hp<before){p.vy=-170;p.ground=false;p.vx=Math.sign(p.x-b.x||1)*120}}
  for(const e of g.enemies)if(!e.stun&&Math.hypot(e.x-b.x,e.y-15-b.y)<r+10)g.wrap(e,b.tint,Math.sign(e.x-b.x)*40)
 }

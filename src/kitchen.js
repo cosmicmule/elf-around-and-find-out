@@ -108,7 +108,7 @@ export function drawKitchen(c,cameraX,time){
 export function drawProps(c,g){
  const t=g.time,{rect}=paint(c)
  const box=(x,y,w,h,k)=>{rect(x-1,y-1,w+2,h+2,ink);rect(x,y,w,h,k);rect(x,y,w,1,'#ffffff77')}
- for(const toy of g.toys){
+ for(const toy of g.toys){if(toy.skin==='wardrobe')continue
   c.save();c.translate(Math.round(toy.kind==='train'?trainX(toy,t):toy.x),toy.y??floor)
   if(toy.kind==='blocks'){
    for(const [x,y,k,trim] of [[-20,-18,'#c93648','#ffe08a'],[1,-18,'#1d7d86','#ffe9c4'],[-10,-37,'#2c8a4d','#ffd35b']]){

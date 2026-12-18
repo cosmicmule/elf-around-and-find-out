@@ -6,6 +6,9 @@ export const bosses={
  ned:{name:'NUTCRACKER NED',wraps:20,hard:18,w:17,h:88,demand:'A FOUR-DAY WEEK, WITH CHRISTMAS EVE OFF!',tip:'TIE HIM WHILE HIS MOUTH IS OPEN!'},
  crumble:{name:'CHEF CRUMBLE',wraps:30,hard:27,w:23,h:70,demand:'UNLIMITED COCOA, WITH REAL MARSHMALLOWS!',tip:'LET HIM CRASH, THEN TIE HIM!'},
  bear:{name:'THE WIND-UP BEAR',wraps:26,w:24,h:72,demand:'HAZARD PAY FOR THE JACK-IN-THE-BOXES!',tip:'GET BEHIND HIM, OR WAIT TILL HE RUNS DOWN!'},
+ twins:{name:'THE BANISTER TWINS',wraps:26,hard:24,w:13,h:54,demand:'MADE BY ELVES! PUT IT ON THE TAG!',tip:'LET THEM CRASH, THEN TIE THEM BOTH!'},
+ bubbles:{name:'CAPTAIN BUBBLES',wraps:26,hard:23,w:19,h:62,demand:'REMOTE WORK! FROM THE BAHAMAS!',tip:'POP HIS BUBBLE, THEN TIE HIM!'},
+ king:{name:'THE PILLOW KING',wraps:28,hard:23,w:22,h:62,demand:'RETIREMENT AT 400! I AM 399!',tip:'TIRE HIM OUT, THEN TIE HIM WHILE HE NAPS!'},
  cole:{name:'COAL COLE',wraps:22,hard:20,w:20,h:62,demand:'STOOLS TALL ENOUGH TO REACH THE WORKBENCH!',tip:'TIE HIM WHEN HE POPS OUT DIZZY!'},
  sooty:{name:'SOOTY',wraps:26,hard:21,w:24,h:46,demand:'A UNION REP WHO IS NOT A REINDEER!',tip:'TIE HIM WHEN HE GETS STUCK!'}
 }
@@ -13,6 +16,7 @@ export function startBoss(g){
  const kind=g.level.boss,a=g.level.arena,info=bosses[kind]
  g.enemies=[];g.baubles=[];g.fakes=[];g.bolts=[]
  g.fight={kind,...info,max:Math.round((g.mode===modes.hard&&info.hard||info.wraps)*g.mode.wraps),wrapped:0,x:a.x+a.w*.72,y:a.y-230,dx:-1,state:'enter',t:0,turn:0,flash:0,combo:0}
+ if(kind==='twins')g.fight.pair=[{side:-1,d:0,...rail(a,-1,0)},{side:1,d:0,...rail(a,1,0)}]
  g.player.x=Math.max(g.player.x,a.x+34)
  g.event('boss',g.fight)
 }
@@ -23,6 +27,9 @@ export function open(b,s){
  if(b.kind==='crumble')return b.state==='dizzy'?2:b.state==='slide'||b.state==='windup'?0:1
  // The bear's front is all tin. His winding key is at the back, so ribbons stick there while he marches.
  if(b.kind==='bear')return b.state==='rundown'?2:b.state==='clang'?1:b.state==='ready'&&s&&Math.sign(s.x-b.x)===-b.dx?1:0
+ if(b.kind==='bubbles')return b.state==='dizzy'?2:b.state==='ready'?1:0
+ if(b.kind==='twins')return b.state==='dizzy'?2:b.state==='tags'?1:0
+ if(b.kind==='king')return b.state==='nap'?2:b.state==='storm'?1:0
  if(b.kind==='cole')return b.state==='dizzy'?2:b.state==='ready'?1:0
  return b.state==='stuck'?2:b.state==='drift'||b.state==='cloud'?1:0
 }
@@ -43,7 +50,130 @@ function lob(g,b,flight=1){
  g.baubles.push({x:b.x,y,vx:(p.x-b.x)/flight,vy:(p.y-18-y)/flight-gravity*flight/2,gravity,tint:g.tosses++%4,age:0,floor:g.level.arena.y})
  g.event('dash')
 }
+// Where a twin is after sliding `d` pixels from the perch on its own side: down the banister, then along the floor.
+export const RAIL=150
+export function rail(a,side,d){
+ const x0=side<0?a.x+22:a.x+a.w-22,k=Math.max(0,Math.min(1,d/RAIL)),e=k*k*(1.6-.6*k)
+ return {x:x0-side*(88*k+Math.max(0,d-RAIL)),y:a.y-112*(1-e)}
+}
 const brains={
+ // The Pillow King throws pillows, belly-flops after Santa until he is worn out, and drops off to sleep. He wakes up grumpy
+ // and shakes a storm of feathers out of his quilt. When he is angry he turns out the lights for it.
+ king(g,b,a,angry){
+  const p=g.player
+  if(b.state==='toss'){
+   b.dx=p.x<b.x?-1:1
+   const n=angry?6:4,gap=angry?.36:.48
+   if(b.shots<n&&b.t>.5+b.shots*gap){
+    const T=.95,y=b.y-62,lead=(b.shots%3-1)*46
+    bolt(g,'pillow',b.x+b.dx*16,y,(p.x+lead-b.x)/T,(p.y-18-y)/T-.5*480*T,{g:480,life:3});b.shots++;g.event('dash')
+   }
+   if(b.t>.9+n*gap){b.combo=angry?4:3;go(b,'crouch')}
+  }else if(b.state==='crouch'){
+   b.dx=p.x<b.x?-1:1
+   if(b.t>(angry?.42:.55)){b.vx=(clamp(p.x,a.x+44,a.x+a.w-44)-b.x)/.95;b.vy=-.5*620*.95;go(b,'leap');g.event('boing')}
+  }else if(b.state==='leap'){
+   b.vy+=620*g.dt;b.x+=b.vx*g.dt;b.y+=b.vy*g.dt
+   if(b.y>=a.y&&b.vy>0){b.y=a.y;waves(g,b,angry?165:135);if(--b.combo>0)go(b,'crouch');else{g.event('hazard','HE IS NODDING OFF! TIE HIM NOW!');go(b,'nap')}}
+  }else if(b.state==='nap'){if(b.t>(angry?2:2.5)){g.event('boing');if(angry)g.event('hazard','LIGHTS OUT!');go(b,'storm')}}
+  else if(b.state==='storm'){
+   b.dx=p.x<b.x?-1:1
+   const n=angry?15:10
+   if(b.shots<n&&b.t>.4+b.shots*.24){
+    const x=b.shots%2?clamp(p.x+(Math.random()*2-1)*70,a.x+16,a.x+a.w-16):a.x+20+Math.random()*(a.w-40)
+    bolt(g,'feather',x,a.y-215,0,angry?118:96,{wait:.35,sway:1+Math.random()*6,life:4});b.shots++
+   }
+   if(angry)b.dark=Math.min(.92,(b.dark||0)+g.dt*1.5)
+   if(b.t>1+n*.24)go(b,'toss')
+  }else go(b,'toss')
+  if(b.state!=='storm')b.dark=Math.max(0,(b.dark||0)-g.dt*1.5)
+ },
+ // The captain floats in a bubble that ribbons must pop. Down he comes, dizzy. Then he slips down the plughole and sends up
+ // spouts of hot water, and comes back riding a giant rubber duck that has to be jumped.
+ bubbles(g,b,a,angry){
+  const p=g.player
+  if(b.state==='ready'){
+   b.y=a.y;b.dx=p.x<b.x?-1:1
+   if(b.t>(angry?.7:1)){b.shield=b.full=angry?8:6;b.fire=.8;go(b,'float')}
+  }else if(b.state==='float'){
+   b.dx=p.x<b.x?-1:1
+   const up=a.y-58-24*Math.sin(b.t*1.5)-18
+   b.y+=(up-b.y)*Math.min(1,g.dt*3);b.x=clamp(b.x+clamp(p.x-b.x,-1,1)*(angry?62:44)*g.dt,a.x+50,a.x+a.w-50)
+   b.fire-=g.dt
+   if(b.fire<=0){
+    b.fire=angry?.8:1.15
+    const q=Math.atan2(p.y-20-(b.y-30),p.x-b.x)
+    for(const s of angry?[-.35,.35]:[0])bolt(g,'bubble',b.x+b.dx*20,b.y-30,Math.cos(q+s)*105,Math.sin(q+s)*105,{life:4})
+    g.event('boing')
+   }
+   if(b.shield<=0){g.pops.push({x:b.x,y:b.y-30,start:g.time,frost:true});g.event('thud');go(b,'fall')}
+   else if(b.t>11)go(b,'fall'),b.smooth=true
+  }else if(b.state==='fall'){
+   b.y=Math.min(a.y,b.y+330*g.dt)
+   if(b.y===a.y){if(b.smooth){b.smooth=false;go(b,'drain')}else{g.event('thud');g.event('hazard','HE IS DIZZY! TIE HIM NOW!');go(b,'dizzy')}}
+  }else if(b.state==='dizzy'){if(b.t>(angry?2.3:2.8))go(b,'drain')}
+  else if(b.state==='drain'){
+   // He opens the plughole and slides down it, waving.
+   if(!b.shots){b.shots=1;b.hole=b.x;g.event('hazard','DOWN THE PLUGHOLE! WATCH THE FLOOR!')}
+   b.sink=clamp((b.t-.35)/.65,0,1)
+   if(b.t>1.05){b.spouts=[];b.exit=p.x>a.x+a.w/2?a.x+40:a.x+a.w-40;go(b,'geyser')}
+  }else if(b.state==='geyser'){
+   // His snorkel glides under the floor to the side where he will come up.
+   const n=angry?6:4,gap=angry?.5:.65
+   b.x+=clamp(b.exit-b.x,-230*g.dt,230*g.dt)
+   if(b.shots<n&&b.t>b.shots*gap){
+    b.spouts.push({x:clamp(p.x,a.x+24,a.x+a.w-24),t:0})
+    if(angry)b.spouts.push({x:clamp(p.x+(b.shots%2?-1:1)*110,a.x+24,a.x+a.w-24),t:0})
+    b.shots++
+   }
+   if(b.t>n*gap+1.5){b.spouts=[];b.x=b.hole=b.exit;b.dx=b.x<a.x+a.w/2?1:-1;b.combo=angry?2:1;go(b,'windup')}
+  }else if(b.state==='windup'){b.sink=Math.max(0,1-b.t/.4);if(b.t>.9){go(b,'slide');g.event('boing')}}
+  else if(b.state==='slide'){
+   b.x+=b.dx*(angry?330:275)*g.dt
+   const edge=b.dx<0?a.x+34:a.x+a.w-34
+   if((b.x-edge)*b.dx>=0){b.x=edge;g.event('thud');if(--b.combo>0){b.dx*=-1;go(b,'slide')}else go(b,'ready')}
+  }else go(b,'ready')
+  for(const s of b.spouts||[]){
+   s.t+=g.dt
+   if(s.t>.85&&!s.up){s.up=true;g.event('dash')}
+   if(s.t>.85&&s.t<1.45&&Math.abs(p.x-s.x)<19)hurtBy(g,'Up the plughole!')
+  }
+  if(b.spouts)b.spouts=b.spouts.filter(s=>s.t<1.6)
+ },
+ // Two lanky twins share one ribbon bar. They throw gift tags from the top of their banisters, slide at Santa one at a time,
+ // then both at once. If nobody stops them they bump heads in the middle.
+ twins(g,b,a,angry){
+  const p=g.player,speed=angry?330:265
+  const [l,r]=b.pair,tell=angry?.5:.7,floorRun=a.w-2*110
+  if(b.state==='tags'){
+   const who=b.pair[b.turn%2],n=angry?6:4
+   if(b.shots<n&&b.t>.5+b.shots*(angry?.38:.5)){
+    const q=Math.atan2(p.y-22-(who.y-34),p.x-who.x),fan=angry&&b.shots%2?[-.22,.22]:[0]
+    for(const s of fan)bolt(g,'tag',who.x,who.y-34,Math.cos(q+s)*150,Math.sin(q+s)*150)
+    b.shots++;g.event('dash')
+   }
+   b.who=who
+   if(b.t>.7+n*(angry?.38:.5)){b.turn++;go(b,b.turn%2?'slide':'cross')}
+  }else if(b.state==='slide'){
+   // One whizzes down, hits the far post and comes back. Jump both ways. When angry the other one follows.
+   const far=RAIL+floorRun,run=(q,late)=>{const s=Math.max(0,(b.t-tell-late)*speed);q.d=s<far?s:Math.max(0,2*far-s);return s>=2*far}
+   const one=b.pair[b.turn%2],two=b.pair[1-b.turn%2],done=run(one,0)
+   if(!b.shots&&b.t>tell){b.shots=1;g.event('dash')}
+   const both=!angry||run(two,2*far/speed*.62)
+   b.who=one
+   if(done&&both){l.d=r.d=0;go(b,'tags')}
+  }else if(b.state==='cross'){
+   const s=Math.max(0,(b.t-tell)*speed);l.d=r.d=s
+   if(!b.shots&&s){b.shots=1;g.event('dash')}
+   if(s>=RAIL+floorRun/2-12){l.d=r.d=RAIL+floorRun/2-12;b.x=a.x+a.w/2;b.y=a.y;waves(g,b,angry?165:130);go(b,'dizzy')}
+  }else if(b.state==='dizzy'){if(b.t>(angry?1.8:2.3))go(b,'climb')}
+  else if(b.state==='climb'){l.d=r.d=Math.max(0,l.d-g.dt*330);if(!l.d)go(b,'tags')}
+  else go(b,'tags')
+  for(const q of b.pair)Object.assign(q,rail(a,q.side,q.d))
+  // Aimed shots and the boomerang go for whoever is busiest.
+  if(b.state==='dizzy'){b.x=a.x+a.w/2;b.y=a.y}else if(b.who){b.x=b.who.x;b.y=b.who.y}
+  if(b.state==='slide'||b.state==='cross')for(const q of b.pair)if(q.d>4&&Math.abs(p.x-q.x)<21&&p.y>q.y-38&&p.y-40<q.y)hurtBy(g,'Banister bowling!')
+ },
  // The bear marches with cymbals, spins like a top until his spring runs out, and throws jacks-in-the-box.
  bear(g,b,a,angry){
   const p=g.player,side=p.x<b.x?-1:1
@@ -248,13 +378,15 @@ function camping(g,b,a){
  const p=g.player,wits=g.mode.wits??1
  if(Math.abs(p.x-(b.campX??p.x))>26||!p.ground){b.campX=p.x;b.camp=0;return}
  b.camp=(b.camp||0)+g.dt
- if(b.camp<2.6/wits||['enter','dazed','dizzy','stuck','charge','slide','dive','burrow','pop','spin','rundown'].includes(b.state))return
+ if(b.camp<2.6/wits||['enter','dazed','dizzy','stuck','charge','slide','dive','burrow','pop','spin','rundown','nap','leap'].includes(b.state))return
  b.camp=0
  const y=b.y-b.h*.6,dx=p.x-b.x,dy=p.y-22-y,d=Math.hypot(dx,dy)||1
- bolt(g,b.kind==='ned'?'walnut':b.kind==='crumble'?'pan':b.kind==='cole'?'coal':b.kind==='bear'?'note':'soot',b.x,y,dx/d*170,dy/d*170,b.kind==='crumble'?{ax:-Math.sign(dx)*120}:{})
+ bolt(g,b.kind==='ned'?'walnut':b.kind==='crumble'?'pan':b.kind==='cole'?'coal':b.kind==='bear'?'note':b.kind==='twins'?'tag':b.kind==='king'?'pillow':b.kind==='bubbles'?'bubble':'soot',b.x,y,dx/d*170,dy/d*170,b.kind==='crumble'?{ax:-Math.sign(dx)*120}:{})
  g.event('blaster')
 }
+let hurtBy=()=>{}
 export function boss(g,dt,hurt){
+ hurtBy=hurt
  const b=g.fight,a=g.level.arena,p=g.player
  g.dt=dt;b.t+=dt;b.flash=Math.max(0,b.flash-dt)
  if(b.tied){b.y=Math.min(a.y,b.y+260*dt);b.flood=0;b.dark=Math.max(0,(b.dark||0)-dt*2);return}
@@ -264,19 +396,21 @@ export function boss(g,dt,hurt){
   if(b.t>2.3)go(b,'ready')
  }else{
   const angry=b.wrapped>=b.max/2
-  if(angry&&!b.angry){b.angry=true;g.event('hazard',({ned:'NED CALLS THE TOY SOLDIERS!',crumble:'CRUMBLE IS BAKING BOMBS!',sooty:'SOOTY IS FURIOUS!',cole:'THE COAL IS COMING DOWN!',bear:'THE ELVES WIND HIM UP TIGHTER!'})[b.kind]);if(b.kind==='ned')soldiers(g,a)}
+  if(angry&&!b.angry){b.angry=true;g.event('hazard',({ned:'NED CALLS THE TOY SOLDIERS!',crumble:'CRUMBLE IS BAKING BOMBS!',sooty:'SOOTY IS FURIOUS!',cole:'THE COAL IS COMING DOWN!',bear:'THE ELVES WIND HIM UP TIGHTER!',twins:'THE TWINS WAX THE BANISTERS!',bubbles:'CAPTAIN BUBBLES TURNS ON THE HOT TAP!',king:'THE KING HAS MISSED HIS NAP!'})[b.kind]);if(b.kind==='ned')soldiers(g,a)}
   brains[b.kind](g,b,a,angry);camping(g,b,a)
  }
  for(const s of g.shots){
-  if(s.age>5||Math.abs(s.x-b.x)>b.w+6||s.y>b.y+4||s.y<b.y-b.h-4)continue
+  if(s.age>5||b.state==='geyser'||!(b.pair&&b.state!=='enter'?b.pair:[b]).some(q=>Math.abs(s.x-q.x)<=b.w+6&&s.y<=q.y+4&&s.y>=q.y-b.h-4))continue
   const worth=open(b,s)
+  if(b.state==='float'&&b.shield>0){b.shield--;b.wobble=.25;s.age=9;g.event('paper');continue}
   if(!worth){if(b.state!=='enter'){g.event('clank');g.pops.push({x:s.x,y:s.y,tint:2,start:g.time})}s.age=9;continue}
   s.age=9;b.wrapped=Math.min(b.max,b.wrapped+worth);b.flash=.12;b.color=s.color
   g.event('snow')
   if(b.wrapped===b.max){b.tied=true;b.t=0;g.bolts=[];g.event('tied',b);return}
  }
- const tall=b.state==='charge'?40:b.state==='burrow'?16:b.state==='spin'?52:b.h
- if(!['enter','dizzy','dazed','stuck','pop','dive','rundown'].includes(b.state)&&Math.abs(p.x-b.x)<b.w+9&&p.y>b.y-tall&&p.y-46<b.y)hurt(g,b.state==='charge'?'Trampled by the drum major!':b.state==='spin'?'Spun right round!':b.state==='burrow'?'Tripped on a coal lump! Jump it!':'Bonked by '+b.name+'!')
+ b.wobble=Math.max(0,(b.wobble||0)-dt)
+ const tall=b.state==='charge'?40:b.kind==='bubbles'&&b.state==='slide'?44:b.state==='burrow'?16:b.state==='spin'?52:b.h
+ if(b.kind!=='twins'&&!['enter','dizzy','dazed','stuck','pop','dive','rundown','drain','geyser','fall','nap'].includes(b.state)&&Math.abs(p.x-b.x)<b.w+9&&p.y>b.y-tall&&p.y-46<b.y)hurt(g,b.kind==='bubbles'?b.state==='slide'?'Run over by a rubber duck!':'Scrubbed behind the ears!':b.kind==='king'?'Squashed by royalty!':b.state==='charge'?'Trampled by the drum major!':b.state==='spin'?'Spun right round!':b.state==='burrow'?'Tripped on a coal lump! Jump it!':'Bonked by '+b.name+'!')
  if(b.flood>0&&p.ground&&p.y>=a.y-1)hurt(g,'Stuck in the icing!')
  if(b.twin?.hp>0&&Math.abs(p.x-b.twin.x)<16&&p.y>b.twin.y-30&&p.y-46<b.twin.y)hurt(g,'Bonked by little Sooty!')
  g.bolts=g.bolts.filter(o=>{
@@ -295,7 +429,7 @@ export function boss(g,dt,hurt){
    const u=o.age/o.path.T;if(u>=1)return false
    o.x=o.path.x+o.path.dir*o.path.reach*Math.sin(Math.PI*u);o.y=u<.5?a.y-64:a.y-14
   }else if(o.wait>0)o.wait-=dt
-  else{o.vx+=(o.ax||0)*dt;o.vy+=(o.g||0)*dt;o.x+=o.vx*dt;o.y+=o.vy*dt}
+  else{if(o.sway)o.vx=Math.sin(o.age*3+o.sway)*62;o.vx+=(o.ax||0)*dt;o.vy+=(o.g||0)*dt;o.x+=o.vx*dt;o.y+=o.vy*dt}
   if(o.age>(o.life||4.5)||o.x<a.x-20||o.x>a.x+a.w+20||o.y>a.y+8)return false
   if(!o.ground&&o.kind!=='pan'&&o.kind!=='pin'||o.kind==='soldier'){
    const s=g.shots.find(s=>Math.hypot(s.x-o.x,s.y-(o.kind==='soldier'?o.y-12:o.y))<(o.kind==='soldier'?15:13))
@@ -304,7 +438,7 @@ export function boss(g,dt,hurt){
   if(o.kind==='soldier'&&(o.x<a.x+10||o.x>a.x+a.w-10))o.vx*=-1
   if(o.wait>0)return true
   if(Math.abs(p.x-o.x)<(o.ground?13:15)&&(o.ground?p.y>o.y-(o.kind==='soldier'?24:15):o.y>p.y-46&&o.y<p.y+4)&&p.y<=a.y+2){
-   const before=g.hp;hurt(g,({note:'Cymbal crash!',walnut:'Walnut to the whiskers!',pan:'Pan-caked!',pin:'Rolled by the rolling pin!',soot:'A face full of soot!',coal:'A lump of coal! How rude!',ember:'Hot ember!',soldier:'Left, right, ouch!',wave:'Jump the shockwaves!'})[o.kind])
+   const before=g.hp;hurt(g,({pillow:'Pillow to the face!',feather:'Achoo! Feathers!',bubble:'Soap in my eyes!',tag:'Return to sender!',note:'Cymbal crash!',walnut:'Walnut to the whiskers!',pan:'Pan-caked!',pin:'Rolled by the rolling pin!',soot:'A face full of soot!',coal:'A lump of coal! How rude!',ember:'Hot ember!',soldier:'Left, right, ouch!',wave:'Jump the shockwaves!'})[o.kind])
    if(g.hp<before&&!o.ground)return false
   }
   return true

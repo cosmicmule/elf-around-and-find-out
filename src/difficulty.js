@@ -1,12 +1,12 @@
-import {floor} from './surfaces.js'
+import {floor,stairY} from './surfaces.js'
 // Picked on the title screen and fixed for the whole night.
 // wits: how quickly bosses and elves react to Santa. fuse: how long an ornament bomb fizzes.
 // elves: every elf in a level, patrols plus ambush gangs (Manny, 2026-12-18).
 // pace: elf speed. throws: time between ornaments. wraps: ribbon a boss needs. grace: safe time after a hit. short: ambushes skip their last wave.
 export const modes={
- easy:{name:'Easy',rushInterval:0,text:'6 hearts, 5 cookies and slower elves',hearts:6,cookies:5,elves:25,fuse:1.3,wits:.6,pace:.82,throws:1.6,wraps:.75,grace:1.4,short:true},
+ easy:{name:'Easy',rushInterval:0,text:'6 hearts, 5 cookies and slower elves',hearts:6,cookies:5,elves:25,flow:.65,tide:.85,ears:.7,fuse:1.3,wits:.6,pace:.82,throws:1.6,wraps:.75,grace:1.4,short:true},
  normal:{name:'Normal',rushInterval:8,text:'4 hearts and 3 cookies',hearts:4,cookies:3,elves:45,fuse:1,wits:1,pace:1,throws:1,wraps:1,grace:1},
- hard:{name:'Hard',rushInterval:4,text:'3 hearts, 2 cookies and faster elves',hearts:3,cookies:2,elves:75,fuse:.85,wits:1.4,pace:1.18,throws:.7,wraps:1,grace:1.1}
+ hard:{name:'Hard',rushInterval:4,text:'3 hearts, 2 cookies and faster elves',hearts:3,cookies:2,elves:75,flow:1.25,tide:1.15,ears:1.2,fuse:.85,wits:1.4,pace:1.18,throws:.7,wraps:1,grace:1.1}
 }
 // Reduce patrol speed and throw frequency together. Bosses keep their full wrap counts, since Manny asked for longer, harder fights.
 const pressure=.75
@@ -35,6 +35,18 @@ const extras={
  workshop:{
   spawns:[{voice:1,x:380,y:137},{voice:3,x:3800,y:137},{voice:5,x:4880,y:137}],
   traps:[{kind:'jack',x:1060,y:187},{kind:'mallet',x:2430,period:3.4}]
+ },
+ stairs:{
+  spawns:[{voice:1,x:240,y:-420},{voice:3,x:240,y:-1000}],
+  traps:[{kind:'tumble',from:4,n:2,period:5,offset:2.5,speed:125},{kind:'jack',x:400,y:-836}]
+ },
+ bathroom:{
+  spawns:[{voice:1,x:800,y:165},{voice:3,x:3990,y:165},{voice:5,x:2240,y:244}],
+  traps:[{kind:'rail',x:2180},{kind:'tap',x:4020,period:3.2,on:1.3}]
+ },
+ bedroom:{
+  spawns:[{voice:1,x:1330,y:180},{voice:3,x:2790,y:137},{voice:5,x:3480,y:120}],
+  traps:[{kind:'squeak',x:1390},{kind:'jack',x:3700},{kind:'squeak',x:4250}]
  },
  chimney:{
   spawns:[{voice:1,x:240,y:-194},{voice:3,x:90,y:-1000}],
@@ -69,9 +81,10 @@ export function crowd(level,base,total){
   (level.doors||[]).some(d=>[d,d.to].some(e=>e&&Math.abs(x-e.x)<75&&Math.abs(y-e.y)<4))||
   (level.down?y<=level.start.y+70||y>100:level.tall?y>100||y<=level.arena.y+40:x<380||x>level.width-60)
  const spots=[]
- const ledges=level.platforms.filter(l=>!l.secret&&!l.crumble&&!l.brittle&&l.w>=60&&l.y<floor)
+ const ledges=level.platforms.filter(l=>!l.secret&&!l.crumble&&!l.brittle&&!l.bounce&&l.w>=60&&l.y<floor)
  for(const l of ledges)for(let x=l.x+22;x<=l.x+l.w-22;x+=34)spots.push({x,y:l.y})
  if(!level.tall)for(let x=380;x<level.width-60;x+=30)if(!level.rooms||x%640>50&&x%640<590)spots.push({x,y:floor})
+ for(const f of level.flights||[])for(let x=Math.max(f.l,118);x<=Math.min(f.r,362);x+=30)spots.push({x,y:stairY(f,x)-2})
  const open=s=>!blocked(s.x,s.y)
  let free=spots.filter(open)
  // Keep clear of the hand-placed elves first; crowd closer only if the level runs out of room.

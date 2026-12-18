@@ -4,12 +4,14 @@ Updated December 17, 2026. Manny is handing development back to Claude. Codex ha
 
 ## Resume here
 
+Loading screen (Codex) — scroll.html uses art/boot-moonlit.png and art/boot-wordmark.png with the subtitle and a candy-cane indicator until the full menu is ready. Delayed loading and reduced motion tested in Chromium. Include scroll.html and both boot images in the next deployment. See [the loading brief](ROADMAP.md#loading-screen--december-18) for Manny’s design decision. Leave the earlier sack-drop concept out of the build.
+
 **Codex, December 18 — living-room art.** Fireside and parade hall PNGs are wired into src/rooms.js (Claude). Next art job: “Codex task: art for the toy workshop” in ROADMAP.md.
 
-1. Use the local checkout `/Volumes/working/AI_videos/3d_portfolio/seasons-beatings` on `claude/boss-levels`. No remote is configured. Check `git status --short`, `git log -1 --oneline` and the active-work table in [AGENTS.md](AGENTS.md). Preserve local edits.
+1. Use the local checkout `/Volumes/working/AI_videos/3d_portfolio/seasons-beatings` on `claude/boss-levels`. The remote is the GitHub repository elf-around-and-find-out. Pushing this branch publishes the game to GitHub Pages, so push only when Manny asks. Check `git status --short`, `git log -1 --oneline` and the active-work table in [AGENTS.md](AGENTS.md). Preserve local edits.
 2. Open [the active game](http://127.0.0.1:47251/scroll.html). If the server is stopped, run `python3 -m http.server 47251 --bind 127.0.0.1` from the checkout. The root page is an older game.
 3. Codex delivered the living-room walls, the cellar art and the gingerbread UI on 2026-12-18, and Claude wired them in. See “Codex art wired in” below.
-4. Playtest the denser patrols and ranged enemies before adding more. The shop weapons, the cellar and the toy workshop are built. The next missing room is the grand staircase. See [build order](ROADMAP.md#build-order-manny) and the separate candidate list. Manny has not selected the proposed new enemy variants.
+4. Playtest the denser patrols and ranged enemies before adding more. The shop weapons, the cellar and the toy workshop are built. The grand staircase, the bathroom and the kids’ bedroom are built too. The next missing room is the attic. See [build order](ROADMAP.md#build-order-manny) and the separate candidate list. Manny has not selected the proposed new enemy variants.
 5. Keep ElevenLabs credentials out of Git. Local audio playback needs no key. Follow the existing connection notes below and ask Manny before spending credits.
 
 ## Current implementation
@@ -27,7 +29,7 @@ Manny asked for exploding ornaments, boss special moves, smarter bosses and elve
 - **Ornament bombs** (src/hazards.js): ordinary thrown ornaments land on Santa's ledge, fizz inside a dashed ring for `mode.fuse` seconds (Easy 1.3, Normal 1, Hard 0.85), then burst. Santa inside the ring loses a heart and is knocked back. Elves inside are wrapped and can be bagged. A ribbon defuses a bomb in the air or on the floor. Arrows and snowballs are unchanged.
 - **Bosses** (src/boss.js, src/boss-art.js): Ned adds a five-walnut fan and a drum-roll charge (jump it, then he is dazed and worth 2 wraps), and calls toy soldiers at half wraps. Crumble adds a rolling pin that goes out high and returns low, and an icing flood that hurts on the floor (shelves are safe), and lobs bombs when angry. Sooty adds a soot cloud (`drawDark`) and falling embers with a warning glow, and splits off a little Sooty at half wraps. Every boss punishes standing still (`camping`). Bosses keep full wrap counts again. Hard lengths: Ned 18, Sooty 21.
 - **Breaking shelves** (src/obstacles.js `brittle`, `drawShelves`, `SHELF`): Manny found hiding on top too easy. Shelves in the Ned and Crumble arenas (`brittle` in src/levels.js) crack while Santa stands on them, break after about 2.4 s divided by `wits` (4 s Easy, 1.7 s Hard), and grow back after 6 s. Crumble's icing tell brings broken shelves back so there is always somewhere to escape. They are drawn live, not in the cached room art. Sooty's roof has no shelves. Manny's words were "once broken you can jump on them again"; regrowing was Claude's reading.
-- **Weapons** (src/runner.js `launch`, `fly`, `lobbed`; src/shop.js): each room's shop sells one (living room boomerang, kitchen snowball launcher, chimney gumdrop popper), 45 candy each, Q cycles, each lasts 30 seconds of holding it (`WEAPON_TIME`), then back to ribbons. Hard Crumble is 27 wraps (`hard:27`) because simulated Hard players won almost none at 30.
+- **Weapons** (src/runner.js `launch`, `fly`, `lobbed`; src/shop.js): each room's shop sells one (living room boomerang, kitchen snowball launcher, chimney gumdrop popper), 45 candy each, Q cycles, each lasts 30 seconds (`ITEM_TIME`), then back to ribbons. Hard Crumble is 27 wraps (`hard:27`) because simulated Hard players won almost none at 30.
 - **Candy-cane boomerang** (src/runner.js `BOOM`, `fly`; src/shop.js `cane`): 45 candy, Q swaps weapons, goes out and homes back, ties every elf on each leg, latches onto an open boss for about 6 wraps and bounces off a guarded one. Details in ROADMAP.md build order. Art placeholders go in “Art requests for Codex” in ROADMAP.md.
 - **Elf counts** (Manny, 2026-12-18): every level holds 25 elves on Easy, 45 on Normal and 75 on Hard, patrols plus ambush gangs (`elves` in src/difficulty.js). `crowd()` keeps the hand-placed elves and spreads extra plain patrols evenly over free ledges and floor, away from the start, spills, shops and ambush zones. Normal's traps are unchanged. Rescuers and pushed elves now stop at the end of their shelf.
 - **Elves** (src/elf-team.js): any free elf comes to untie a friend, taking about 1.5 s divided by `mode.wits` (Easy .6, Normal 1, Hard 1.4), quicker for Ivy. Some hop over ribbons (`dodge`), and archers, pitchers and Pip back away when Santa is close (`keepAway`).
@@ -44,6 +46,41 @@ Manny said "lets do the next level". The workshop sits between the cellar and th
 - Scenery (src/workshop.js) is Claude's placeholder, using pieces of art/workshop.png. Set `painted[i]=true` when art/rooms/workshop-i.png exists. The brief is “Codex task: art for the toy workshop” in ROADMAP.md.
 - The cellar's red door now opens onto the workshop. The workshop's exit is stairs to the living room (`exit.look`).
 - Checks: `node tools/maze-check.mjs` (doors, reachability, closed rooms), boss-check, level-check on all difficulties, every browser check and the whole journey with no page errors. Not played by a person yet.
+
+## Grand staircase, level 5 (Claude, 2026-12-18, committed)
+
+Manny said "move onto the next level". The staircase sits between the kitchen and the chimney and has a Practice button.
+
+- **Race to the top** (`stairs` in src/levels.js): thirteen zigzag flights, 120 px a floor, walked up without jumping. `flights` are sloping surfaces (`onFlight`, `stairY` in src/surfaces.js, landing code in src/runner.js). `gaps` are missing steps to jump. Elves patrol the slopes (`e.flight`).
+- **Rising cocoa** (src/flood.js): starts once Santa climbs, speeds up when far behind, and costs a heart and throws Santa upwards. A new lamp holds it for 7 s. `flow` in src/difficulty.js scales its speed. Stolen gifts float on it.
+- Runaway ornaments (`tumble` in src/obstacles.js) roll down two flights from a rattling chute. A ribbon pops them. Picture frames fall on two landings.
+- **The Banister Twins** (src/boss.js `twins`): 26 wraps, Hard 24, one ribbon bar for both. They throw gift tags, slide down one at a time, then both at once and bump heads (dizzy, worth 2 a wrap). Placeholder drawing is `twinElf` in src/boss-art.js.
+- Scenery (src/stairs.js) is Claude's placeholder. The brief is “Codex task: art for the grand staircase” in ROADMAP.md.
+
+## Kids’ bedroom, level 7 (Claude, 2026-12-18, committed)
+
+Manny said "ok great ready for the next level". The bedroom sits between the bathroom and the chimney and has a Practice button.
+
+- **Sleeping children** (src/sleep.js, `beds` in src/levels.js): ribbons, bounces, dashes, bombs, yells and squeaky toys fill a noise meter (`LOUD`), and `ears` in src/difficulty.js scales it. When it is full the nearest child stirs for about a second, then looks round for about two. Everybody plays statues: elves and traps cannot hurt Santa, but pressing any key costs a heart. The story idea was Claude's and Manny had said "haha i think that is funn" to the sleeping children.
+- **Bounce** (`bounce` platforms, landing code in src/runner.js): beds and cushions are springy, and holding jump bounces high. Two wardrobes (`toys` with `skin:'wardrobe'`) are too tall to jump without a bed. "The rug is lava" uses `spills` with `skin:'lava'`. Elves stay off the beds.
+- **The Pillow King** (src/boss.js `king`): 28 wraps, Hard 23. Throws pillows and belly-flops (guarded), then naps (worth 2 a wrap), then shakes out feathers (worth 1). Angry, he turns the lights out for the feathers.
+- Kevin's chants reuse recorded lines. Scenery (src/bedroom.js) is Claude's placeholder. The brief is “Codex task: art for the kids’ bedroom” in ROADMAP.md.
+- Checks: `node tools/sleep-check.mjs`, boss-check and level-check on all difficulties. Simulated players cross it faster than the other rooms. Not played by a person yet.
+
+## Everything bought lasts 30 seconds (Claude, 2026-12-18, committed)
+
+Manny said bought items should last no more than 30 seconds "or you are too over powered". The fan, sack, boots and scarf used to last all night. Now every item, weapons included, counts down in play whether or not it is in use (`ITEM_TIME` in src/runner.js, `gear.clock`). The clock stops in the shop and on pause. The scarf's extra heart goes with it, the full heal stays. The cookie is still a life. Prices are unchanged.
+
+## Flooded bathroom, level 6 (Claude, 2026-12-18, committed)
+
+Manny said "let go to the next level". The bathroom sits between the staircase and the chimney and has a Practice button.
+
+- **The runaway tub** (src/tub.js, `bathroom` in src/levels.js): the tub is a lift with `tub:true` that drifts by itself, and the view follows the tub, not Santa (`rideView`). `tide` in src/difficulty.js scales its speed. Falling in costs a heart, then a short arc throws Santa back in. The tub waits nine seconds at the shop (`ride.stops`).
+- Floor elves float in rubber ducks and climb aboard when the tub reaches them (`crewAboard`). Thieves jump overboard. Gifts float back to the tub, even from thieves left behind. Bombs go out in the water (`soak`).
+- New traps in src/obstacles.js: `tap` (pours on a beat after dripping), `rail` (jump it), soap (`roller` with `skin:'soap'`). There are no ambushes here.
+- **Captain Bubbles** (src/boss.js `bubbles`): 26 wraps, Hard 23. Ribbons pop the bubble (`shield`), then the captain lands dizzy (worth 2 a wrap), slides into a visible plughole while the snorkel shows where the captain is (Manny thought vanishing was a bug), sends up water spouts and rides a giant duck across the floor.
+- The arena is the captain's bathtub pirate ship, painted by Codex (art/rooms/bathroom-8.png, hooked up through `painted`). Manny asked for something other than the beach mural on 2026-12-18.
+- Kevin's chants reuse recorded lines. Scenery (src/bathroom.js) is Claude's placeholder. The brief is “Codex task: art for the flooded bathroom” in ROADMAP.md.
 
 ## Codex art wired in (Claude, 2026-12-18, committed)
 
@@ -333,6 +370,6 @@ The voice test checks clip selection and queueing. Inspect screenshot tests visu
 
 ## Next
 
-Follow ROADMAP.md. The next room is the grand staircase.
+Follow ROADMAP.md. The next room is the attic.
 
 Update this handoff and ROADMAP.md after major decisions, including what was tested and what remains unfinished.

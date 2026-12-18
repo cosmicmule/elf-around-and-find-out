@@ -9,7 +9,7 @@ function ground(g,e){
  ;[e.left,e.right]=roam(g.level,e.x)
 }
 function reachable(e,target){
- return e.home===target.home && (e.home===244||target.x>=e.left-9&&target.x<=e.right+9)
+ return e.flight&&e.flight===target.flight||e.home===target.home && (e.home===244||target.x>=e.left-9&&target.x<=e.right+9)
   ||target.home===244&&e.home<244
 }
 // Recruit nearby patrols only. A rush never adds elves or overlaps a gate.
@@ -25,7 +25,7 @@ function rushes(g){
  const distance=e=>Math.abs(e.x-p.x)
  const team=g.enemies.filter(e=>{
   if(!available(e)||!e.speed||e.wind||e.gang||e.vy||e.rev||e.charge||e.squat||distance(e)>260)return false
-  if(level.tall)return p.y===e.home&&distance(e)>36&&p.x>=e.left-12&&p.x<=e.right+12
+  if(level.tall)return (p.y===e.home||e.flight&&p.flight===e.flight)&&distance(e)>36&&p.x>=e.left-12&&p.x<=e.right+12
   if(distance(e)<68||Math.abs(e.y-p.y)>120)return false
   if(e.home!==floor&&Math.abs(p.y-floor)>40)return false
   return !level.spills?.some(s=>Math.min(e.x,p.x)<s.x+s.w&&Math.max(e.x,p.x)>s.x)
@@ -114,7 +114,7 @@ export function cooperate(g,e,dt){
   e.dx=Math.sign(d)||1
   // A rescuer never runs off the end of its own shelf.
   if(Math.abs(d)>26)e.x=Math.max(e.left-6,Math.min(e.right+6,e.x+e.dx*dt*(target.panic==='HELP ME!'?175:g.level.jobs?150:110)))
-  else if(Math.abs(e.y-target.y)<10){
+  else if(Math.abs(e.y-target.y)<(e.flight?16:10)){
    e.progress+=dt
    if(e.progress>=(e.need||1.5)){
     target.stun=0;e.help=null;e.progress=0

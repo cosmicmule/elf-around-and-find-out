@@ -4,6 +4,7 @@ import {paint} from './route.js'
 import {CEILING} from './view.js'
 import {floor} from './surfaces.js'
 import {plank} from './cellar.js'
+import {noise} from './sleep.js'
 const ink='#1d1022'
 const cycle=(o,t)=>{const s=(t+(o.offset||0))/o.period,n=Math.floor(s);return {n,age:(s-n)*o.period}}
 // A giant ornament on a chain.
@@ -34,6 +35,19 @@ export function gone(g,l){
  if(g.time-t>3.5){g.crumbs.delete(l);return false}
  return g.time-t>.55
 }
+// Runaway ornaments bounce down the stairs, flight after flight. `from` is the top flight and `n` how many they roll down.
+export function tumble(o,level,t){
+ const {n,age}=cycle(o,t),s=(age-.8)*o.speed
+ if(s<0)return {n,warn:true,...spot(level.runs[o.from],0),x0:0}
+ const i=Math.floor(s/260)
+ if(i>=o.n)return {n,x:null}
+ const u=s%260,at=spot(level.runs[o.from-i],u)
+ return {n,x:at.x,y:at.y-13-Math.abs(Math.sin(u*Math.PI/65))*9,roll:s/13*Math.sign(level.runs[o.from-i].x1-level.runs[o.from-i].x2)}
+}
+// `u` pixels down from the top of a whole flight.
+function spot(f,u){const k=u/260;return {x:f.x2+(f.x1-f.x2)*k,y:f.y2+(f.y1-f.y2)*k}}
+// A burst tap pours for `on` seconds, after dripping as a warning.
+export function pour(o,t){const {age}=cycle(o,t);return {on:age>o.period-o.on,warn:age>o.period-o.on-.7}}
 export const spillAt=(level,x)=>level.spills?.find(s=>x>s.x&&x<s.x+s.w)
 export function setUp(g){
  g.crumbs=new Map()
@@ -46,7 +60,7 @@ export function obstacles(g,dt,hurt){
  // Hot spills throw Santa back into the air.
  if(p.ground&&p.y===floor&&!g.rush){
   const s=spillAt(g.level,p.x)
-  if(s){hurt(g,({pond:'Brrr! Ice water!',glue:'Sticky mittens!',choc:'Hot chocolate!'})[s.skin]||'Hot cocoa!');p.vy=-255;p.ground=false;p.jumps=g.jumps;g.event('boing')}
+  if(s){hurt(g,({pond:'Brrr! Ice water!',glue:'Sticky mittens!',choc:'Hot chocolate!',lava:'The rug is LAVA!'})[s.skin]||'Hot cocoa!');p.vy=-255;p.ground=false;p.jumps=g.jumps;g.event('boing')}
  }
  // A gift never sinks. It floats to the nearest edge.
  for(const i of g.items)if(i.base===floor){const s=spillAt(g.level,i.x);if(s)i.x=i.x<s.x+s.w/2?s.x-12:s.x+s.w+12}
@@ -57,7 +71,14 @@ export function obstacles(g,dt,hurt){
    if(body(b.x,b.y,11,11))hurt(g,'Clonked by an ornament!')
   }else if(o.kind==='roller'){
    const x=rollerX(o,t)
-   if(x!==null&&Math.abs(p.x-x)<19&&p.y>o.y-20&&p.y<=o.y+2)hurt(g,o.skin==='dough'?'Doughball!':'Bowled over!')
+   if(x!==null&&Math.abs(p.x-x)<19&&p.y>o.y-20&&p.y<=o.y+2)hurt(g,o.skin==='soap'?'Slippery soap!':o.skin==='dough'?'Doughball!':'Bowled over!')
+  }else if(o.kind==='tumble'){
+   const s=tumble(o,g.level,t)
+   if(s.warn||s.x===null||o.broken===s.n)continue
+   const ribbon=g.shots.find(b=>Math.hypot(b.x-s.x,b.y-s.y)<17),touch=Math.abs(p.x-s.x)<19&&s.y>p.y-40&&s.y<p.y+6
+   if(!ribbon&&!touch)continue
+   o.broken=s.n;g.pops.push({x:s.x,y:s.y,tint:o.from%4,start:t})
+   if(ribbon){ribbon.age=9;g.event('paper')}else hurt(g,'Bowled down the stairs!')
   }else if(o.kind==='cannon'){
    const s=shotAt(o,t)
    if(s.x===null||o.broken===s.n){if(s.warn&&!o.told&&Math.abs(p.x-o.x)<230){o.told=true}continue}
@@ -71,6 +92,15 @@ export function obstacles(g,dt,hurt){
    if(s.hot&&!o.thud&&s.k===1){o.thud=true;if(Math.abs(p.x-o.x)<260)g.event('thud')}
    if(!s.k)o.thud=false
    if(s.hot&&Math.abs(p.x-o.x)<31&&p.y-40<y&&p.y>y-30)hurt(g,'Flat as a gingerbread man!')
+  }else if(o.kind==='tap'){
+   if(pour(o,t).on&&Math.abs(p.x-o.x)<20&&!g.ride?.fetch)hurt(g,'Scalding! Cold tap! COLD TAP!')
+  }else if(o.kind==='rail'){
+   if(Math.abs(p.x-o.x)<14&&p.y>204&&!g.ride?.fetch)hurt(g,'Clotheslined!')
+  }else if(o.kind==='squeak'){
+   // A squeaky toy does not hurt. It just tells the whole house.
+   const on=p.ground&&p.y===o.y&&Math.abs(p.x-o.x)<13
+   if(on&&!o.on){o.at=t;g.event('squeak');noise(g,'squeak')}
+   o.on=on
   }else if(o.kind==='jack'){
    o.wait=Math.max(0,(o.wait||0)-dt)
    if(o.tied>0){o.tied-=dt;continue}
@@ -90,7 +120,7 @@ function ball(c,x,y,r,k,trim){
  c.fillStyle='#ffffffcc';c.fillRect(x-r*.5,y-r*.65,r*.45,2);c.fillRect(x-r*.65,y-r*.45,2,r*.4)
 }
 const liquids={
- cocoa:['#5a2c1c','#8a4a2a','#c98a5a'],choc:['#3a1a14','#6a3320','#a5603a'],pond:['#1c4a86','#3f86c8','#bfe9ff'],glue:['#a83a78','#e87ab4','#ffd9ea']
+ cocoa:['#5a2c1c','#8a4a2a','#c98a5a'],choc:['#3a1a14','#6a3320','#a5603a'],pond:['#1c4a86','#3f86c8','#bfe9ff'],glue:['#a83a78','#e87ab4','#ffd9ea'],lava:['#a3222a','#f0602c','#ffd548']
 }
 function drawSpill(c,s,t,{rect,glow}){
  const [deep,top,lit]=liquids[s.skin]||liquids.cocoa
@@ -99,10 +129,11 @@ function drawSpill(c,s,t,{rect,glow}){
  for(const x of [s.x-4,s.x+s.w]){rect(x-1,242,6,28,ink);rect(x,243,4,27,'#e2a354')}
  for(let i=0;i<s.w/34;i++){
   const x=s.x+12+(i*34+Math.sin(t*.8+i)*6),y=246+Math.sin(t*2.2+i*2)*1.5
-  if(s.skin==='pond'){rect(x-8,y-1,17,5,ink);rect(x-7,y-1,15,3,'#f4fbff')}
+  if(s.skin==='lava'){const q=(t*.7+i*.37)%1;ball(c,x,y+3-q*5,2+q*4,'#ffb03a','#ffe98a')}
+  else if(s.skin==='pond'){rect(x-8,y-1,17,5,ink);rect(x-7,y-1,15,3,'#f4fbff')}
   else if(s.skin==='glue'){const q=(t*.9+i*.37)%1;ball(c,x,y+2-q*4,2+q*3,'#ffc4e0','#ffd9ea')}
   else{rect(x-5,y-5,10,9,ink);rect(x-4,y-4,8,7,'#fff6ec');rect(x-4,y+1,8,2,'#e8cdb8')}
-  if(s.skin!=='pond'&&s.skin!=='glue'){const f=(t*.55+i*.41)%1;c.globalAlpha=(1-f)*.5;rect(x+9+Math.sin(t*3+i)*3,y-8-f*26,3,8,'#fff');c.globalAlpha=1}
+  if(s.skin!=='pond'&&s.skin!=='glue'&&s.skin!=='lava'){const f=(t*.55+i*.41)%1;c.globalAlpha=(1-f)*.5;rect(x+9+Math.sin(t*3+i)*3,y-8-f*26,3,8,'#fff');c.globalAlpha=1}
  }
  glow(s.x+s.w/2,250,s.w*.45,s.skin==='pond'?'#86d0ff33':s.skin==='glue'?'#ff9ad033':'#ff9a4a33')
 }
@@ -124,7 +155,7 @@ export function drawObstacles(c,g,cam=-Infinity,width=Infinity){
   c.restore()
  }
  // Trays on ropes glide between shelves.
- if(!level.tall)for(const l of g.lifts){
+ if(!level.tall)for(const l of g.lifts.filter(l=>!l.tub)){
   if(!seen(l.x,120))continue
   for(const u of [l.x+6,l.x+l.w-8]){rect(u-1,CEILING,4,l.y-CEILING,ink);rect(u,CEILING,2,l.y-CEILING,'#d9a861')}
   box(l.x,l.y,l.w,8,'#c9ccdd','#ffffff');rect(l.x+4,l.y+8,l.w-8,3,ink);for(let u=6;u<l.w-5;u+=12)rect(l.x+u,l.y+3,5,2,'#8f94b4')
@@ -138,8 +169,14 @@ export function drawObstacles(c,g,cam=-Infinity,width=Infinity){
    rect(o.x-9,o.y-3,18,7,ink);rect(o.x-8,o.y-2,16,5,'#c98343');rect(b.x-5,b.y-19,10,7,ink);rect(b.x-4,b.y-18,8,5,'#ffdc6d');ball(c,b.x,b.y,14,['#e8324a','#2f9a6a','#57a0c8'][o.len%3|0],'#ffe08a')
   }else if(o.kind==='roller'){
    const dir=Math.sign(o.to-o.from),x=rollerX(o,t),{age}=cycle(o,t)
+   if(o.skin==='soap'){if(x!==null&&seen(x)){c.save();c.translate(x,o.y-8+Math.sin(t*9)*2);box(-15,-8,30,15,'#ff8fb6','#ffd9e6');rect(-8,-3,16,5,'#ffc0d6');c.restore();for(let i=0;i<4;i++)ball(c,x-dir*(20+i*9),o.y+2-i%2*5,3,'#eafaff','#fff')}continue}
    if(seen(o.from)){const h=o.from-dir*4,shake=age<.7?Math.round(Math.sin(t*55)):0;c.save();c.translate(h+shake,o.y);rect(-21,-42,42,42,ink);rect(-19,-40,38,40,'#8d5130');c.fillStyle=ink;c.beginPath();c.arc(0,-17,16,0,7);c.fill();rect(-19,-40,38,3,'#ffd27a');rect(-13,-36,26,3,age<.7?'#ff4a56':'#4a2420');c.restore()}
    if(x!==null&&seen(x)){c.save();c.translate(x,o.y-13);c.rotate(dir*(age-.7)*o.speed/13);o.skin==='dough'?ball(c,0,0,12,'#e8c898','#f6e0b8'):ball(c,0,0,12,['#e8324a','#2c5f86','#ffb31a','#6a3b86'][cycle(o,t).n&3],'#fff6ec');c.restore()}
+  }else if(o.kind==='tumble'){
+   const s=tumble(o,level,t),f=level.runs[o.from],k=['#e8324a','#2f9a6a','#57a0c8','#ffb31a'][(s.n+o.from)&3],side=f.x2<240?-1:1
+   // A toy chute at the top rattles before it lets one go.
+   c.save();c.translate(f.x2+side*52+(s.warn?Math.round(Math.sin(t*55)):0),f.y2);box(-15,-60,30,26,'#8d5130','#ffd27a');c.fillStyle=ink;c.beginPath();c.arc(0,-46,10,0,7);c.fill();rect(-10,-58,20,3,s.warn?'#ff4a56':'#4a2420');c.restore()
+   if(!s.warn&&s.x!==null&&o.broken!==s.n){c.save();c.translate(s.x,s.y);c.rotate(s.roll);ball(c,0,0,11,k,'#fff6ec');rect(-3,-15,6,5,'#ffdc6d');c.restore()}
   }else if(o.kind==='cannon'){
    if(!seen(o.x,o.range+60))continue
    const s=shotAt(o,t),puff=s.warn?1+Math.sin(t*40)*.06:1
@@ -156,6 +193,26 @@ export function drawObstacles(c,g,cam=-Infinity,width=Infinity){
    else{box(x-26,y-31,52,30,'#b5273c','#ff9a8a');box(x-29,y-34,8,36,'#ffce66','#fff3c0');box(x+21,y-34,8,36,'#ffce66','#fff3c0');rect(x-12,y-22,24,12,'#fff6ec');rect(x-3,y-21,6,10,'#2f9a6a')}
    if(s.warn){rect(o.x-28,242,56,2,'#ff4a56');rect(o.x-2,y+6,4,7,'#ffe374');rect(o.x-2,y+15,4,3,'#ffe374')}
    if(s.k===1&&s.hot)for(const q of [-1,1])for(let i=0;i<3;i++)rect(o.x+q*(32+i*8),238-i*4,5,4,'#ffffffaa')
+  }else if(o.kind==='tap'){
+   if(!seen(o.x))continue
+   const s=pour(o,t),x=o.x
+   if(s.on){for(let y=-52;y<244;y+=10){const w=13+Math.sin(t*20+y)*2;rect(x-w-1,y,w*2+2,10,'#2f8fc4');rect(x-w+1,y,w*2-2,10,'#8fe0ff');rect(x-6+Math.sin(t*16+y)*3,y,4,10,'#fff')}for(let i=0;i<7;i++)ball(c,x-21+i*7,240-Math.abs(Math.sin(t*9+i))*8,4,'#fff','#eafaff')}
+   else if(s.warn)for(let i=0;i<3;i++)rect(x-2,-44+(t*260+i*90)%270,4,9,'#8fe0ff')
+   const q=s.warn&&!s.on?Math.round(Math.sin(t*55)):0
+   box(x-9+q,-90,18,26,'#e0a43a','#ffe8a0');box(x-15+q,-66,30,14,'#e0a43a','#ffe8a0');box(x-24+q,-82,10,6,'#e8324a');box(x+14+q,-82,10,6,'#57a0c8')
+  }else if(o.kind==='rail'){
+   if(!seen(o.x))continue
+   // A towel rail sticks up out of the water.
+   rect(o.x-5,200,10,50,ink);rect(o.x-3,202,6,48,'#e0a43a');rect(o.x-2,202,2,48,'#ffe8a0');box(o.x-13,197,26,7,'#e0a43a','#ffe8a0');box(o.x-9,205,18,24,'#e8324a','#ff9a9a');rect(o.x-9,219,18,3,'#fff6ec')
+   rect(o.x-2,176+Math.round(Math.sin(t*6)*2),4,8,'#ffe374');rect(o.x-2,188+Math.round(Math.sin(t*6)*2),4,3,'#ffe374')
+  }else if(o.kind==='squeak'){
+   if(!seen(o.x))continue
+   const since=o.at===undefined?9:t-o.at,k=o.on?.5:1
+   c.save();c.translate(o.x,o.y);c.scale(1+(1-k)*.5,k)
+   ball(c,0,-8,8,'#ffcf33','#ffe98a');ball(c,7,-19,6,'#ffcf33','#ffe98a');rect(12,-20,7,4,ink);rect(12,-19,6,2,'#ff8a2e');rect(8,-22,2,2,ink)
+   c.restore()
+   if(since<.6){c.globalAlpha=1-since/.6;for(const q of [-1,1])for(let i=1;i<4;i++)rect(o.x+q*(12+i*6+since*20),o.y-14-i*3,3,6+i*3,'#fff3a0');c.globalAlpha=1}
+   else{const w=Math.round(Math.sin(t*5)*1.5);rect(o.x-2,o.y-41+w,4,7,'#ffe374');rect(o.x-2,o.y-32+w,4,3,'#ffe374')}
   }else if(o.kind==='jack'){
    if(!seen(o.x))continue
    const shake=o.shake>0?Math.round(Math.sin(t*60)*2):0,up=o.pop>0?Math.min(1,(.85-o.pop)*12,o.pop*8):0
@@ -175,6 +232,7 @@ function drawDrop(c,d,t,level,g,rect,box){
   c.save();c.translate(x,y);if(s.y!==null)c.rotate(Math.sin(t*9+d.x)*.35)
   if(d.skin==='book'){box(-12,-17,24,16,['#a8283c','#2f7a4c','#6a3b86'][d.x%3|0],'#ffe598');rect(-9,-5,20,3,'#fff4d2')}
   else if(d.skin==='frame'){box(-15,-27,30,26,'#a8642f','#ffd27a');rect(-10,-22,20,16,'#3f86c8');rect(-10,-11,20,5,'#eef3ff');rect(-2,-19,6,8,'#ffe08a')}
+  else if(d.skin==='roll'){box(-11,-18,22,17,'#fff','#fff');rect(-11,-8,22,1,'#b9c6e4');box(-4,-13,8,7,'#c98343');rect(10,-4,5,20,'#eef3ff')}
   else if(d.skin==='icicle'){for(let i=0;i<22;i+=2){const w=12*(1-i/22);rect(-w/2-1,-23+i,w+2,2,ink);rect(-w/2,-23+i,w,2,i%4?'#bfe9ff':'#fff')}}
   else{c.fillStyle=ink;c.beginPath();c.ellipse(0,-9,15,7,0,0,7);c.fill();c.fillStyle='#eef3ff';c.beginPath();c.ellipse(0,-9,13,5,0,0,7);c.fill();c.fillStyle='#57a0c8';c.beginPath();c.ellipse(0,-9,7,2.5,0,0,7);c.fill()}
   c.restore()

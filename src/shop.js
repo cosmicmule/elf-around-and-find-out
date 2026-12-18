@@ -5,13 +5,13 @@ import {W,H} from './view.js'
 let house=null
 if(typeof Image!=='undefined'){house=new Image();house.src='./art/concepts/house.png'}
 export const goods={
- fan:{name:'RIBBON FAN',text:'Fire three ribbons in a spread',price:30},
+ fan:{name:'RIBBON FAN',text:'Lasts 30 seconds. Fire three ribbons in a spread',price:30},
  boomerang:{name:'CANDY-CANE BOOMERANG',text:'Lasts 30 seconds. Q swaps. Ties every elf it passes and grinds on bosses',price:45},
  snowball:{name:'SNOWBALL LAUNCHER',text:'Lasts 30 seconds. Q swaps. Freezes every elf where it bursts',price:45},
  gumdrop:{name:'GUMDROP POPPER',text:'Lasts 30 seconds. Q swaps. Bouncing gumdrops tie every elf they hit',price:45},
- magnet:{name:'MAGIC SACK',text:'Scoop tied elves and gifts from afar',price:30},
- boots:{name:'ROCKET BOOTS',text:'Triple jump and grip slippery floors',price:30},
- heart:{name:'WARM SCARF',text:'Full heal and one extra heart',price:40},
+ magnet:{name:'MAGIC SACK',text:'Lasts 30 seconds. Scoop tied elves and gifts from afar',price:30},
+ boots:{name:'ROCKET BOOTS',text:'Lasts 30 seconds. Triple jump and grip slippery floors',price:30},
+ heart:{name:'WARM SCARF',text:'Full heal. One extra heart for 30 seconds',price:40},
  cookie:{name:'FRESH COOKIE',text:'One extra life',price:50}
 }
 // Each room's shop sells one weapon (its level's `weapon`), so the cupboard keeps six slots.

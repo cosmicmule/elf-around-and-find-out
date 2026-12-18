@@ -11,7 +11,7 @@ const free=e=>!e.stun&&!e.carrying&&!e.help&&!e.slip&&!e.hopx
 
 export function settle(g,e){
  const s=surfaceBelow(g.level,e.x,e.y)
- e.home=s.y
+ e.home=s.y;e.flight=s.flight||null
  ;[e.left,e.right]=s.ground?roam(g.level,e.x):[s.x+8,s.x+s.w-8]
 }
 function walk(g,e,dt,speed){
@@ -20,9 +20,10 @@ function walk(g,e,dt,speed){
 }
 // Tying an elf interrupts whatever job it was doing.
 export function interrupt(g,e,push=0){
+ const hopping=e.hopx
  e.rev=e.charge=e.squat=e.slip=e.hopx=0
  e.slide=push
- if(e.vy||e.y!==e.home)settle(g,e)
+ if(hopping||e.vy||e.y!==e.home)settle(g,e)
 }
 export function slide(g,e,dt){
  if(!e.slide||e.y!==e.home)return
@@ -31,7 +32,7 @@ export function slide(g,e,dt){
  const edge=g.level.inset||18
  e.x=clamp(e.x+e.slide*dt,edge,g.level.width-edge)
  // A pushed elf stops at the end of its shelf.
- if(e.home!==floor){const s=surfaceBelow(g.level,e.x,e.y);if(s.y!==e.y||s.ground){e.x=clamp(e.x,e.left-6,e.right+6);e.slide=0}}
+ if(e.home!==floor){const s=surfaceBelow(g.level,e.x,e.y);if(s.y!==e.y&&!s.flight||s.ground||e.x<e.left-6||e.x>e.right+6){e.x=clamp(e.x,e.left-6,e.right+6);e.slide=0}}
  for(const o of g.enemies){
   if(o===e||o.stun||Math.abs(e.slide)<45||Math.abs(o.x-e.x)>18||Math.abs(o.y-e.y)>22)continue
   g.wrap(o,e.color,e.slide*.85);o.stun=3.4
@@ -53,7 +54,7 @@ export function command(g,dt){
 }
 // Ivy jumps to a tied friend on a nearby ledge before untying them.
 function climbToFriend(g,e){
- const pal=g.enemies.find(o=>o.stun>1.7&&o.stun<3.7&&!o.vy&&o.home!==e.home&&Math.abs(o.x-e.x)<210&&Math.abs(o.home-e.home)<140&&!g.enemies.some(h=>h.help===o))
+ const pal=!e.flight&&g.enemies.find(o=>!o.flight&&o.stun>1.7&&o.stun<3.7&&!o.vy&&o.home!==e.home&&Math.abs(o.x-e.x)<210&&Math.abs(o.home-e.home)<140&&!g.enemies.some(h=>h.help===o))
  if(!pal)return
  const s=surfaceBelow(g.level,pal.x,pal.home)
  leap(g,e,{x:clamp(pal.x+(e.x<pal.x?-20:20),s.x+9,s.x+s.w-9),y:s.y});e.cool=1.5
@@ -61,7 +62,7 @@ function climbToFriend(g,e){
 function hop(g,e){
  const spots=[],[west,east]=walls(g.level,e.x)
  for(const l of g.level.platforms){
-  if(l.crumble)continue
+  if(l.crumble||l.bounce)continue
   const x=clamp(e.x+e.dx*70,l.x+12,l.x+l.w-12)
   if(x<west||x>east)continue
   if(Math.abs(x-e.x)<170&&Math.abs(l.y-e.home)<75&&Math.abs(x-e.x)>25)spots.push({x,y:l.y})
@@ -77,7 +78,7 @@ function leap(g,e,to){
  e.dx=to.x<e.x?-1:1
  e.hopx=(to.x-e.x)/T
  e.vy=(to.y-e.y)/T-.5*530*T
- e.home=to.y
+ e.home=to.y;e.flight=null
  if(Math.abs(e.x-g.player.x)<230)g.event('boing')
 }
 // Returns true when the job has moved the elf this step.

@@ -1,9 +1,10 @@
 // The ways between rooms. A door or stairway opens once the boss is in the sack,
 // then Santa walks through a short connecting scene straight into the next room.
-import {paint,net,house,ready} from './route.js'
+import {paint,net,parlor,house,ready} from './route.js'
 import {santa,elf} from './sprites.js'
 import {wall,parlorRooms} from './rooms.js'
 import {W,H} from './view.js'
+import {sprite} from './cellar.js'
 const ink='#1d1022',wood='#7a4427',lit='#d99a55'
 function arch(rect,x,y,w,h,inside){
  rect(x-w/2-6,y-h-7,w+12,h+7,ink);rect(x-w/2-5,y-h-6,w+10,h+6,wood);rect(x-w/2-5,y-h-6,w+10,2,lit)
@@ -13,6 +14,11 @@ export function drawExit(c,g,t){
  const e=g.level.exit
  if(!e||!g.linked)return
  const {rect,glow}=paint(c),{x,y}=e,open=g.cleared
+ // The cellar stairs are painted on the wall, so only the arrow is needed.
+ if(e.painted&&sprite('wall')){
+  if(open){const bob=Math.round(Math.sin(t*6)*3);glow(x,y-30,60,'#ffb85066');for(let i=0;i<7;i++)rect(x-i,y-71-i+bob,i*2+1,1,'#ffe374');rect(x-2,y-84+bob,5,8,'#ffe374')}
+  return
+ }
  arch(rect,x,y,46,84,open?'#3a1d2b':'#24152a')
  if(open){
   glow(x,y-40,70,'#ffb85066')
@@ -34,18 +40,58 @@ function ground(kind,x){
  const n=Math.max(0,Math.min(17,Math.floor((x-150)/20)+1))
  return FLOOR-n*9
 }
+// The way out of the cellar, in pixels of cellar.png: along the floor, up nine painted steps and in at the red door.
+const steps=[[589,2858],[610,2802],[635,2748],[660,2700],[678,2652],[697,2604],[719,2556],[740,2508],[756,2460]],FOOT=600,OUT=FOOT+9*50+34
+function climb(s){
+ if(s<FOOT)return [s-40,2920]
+ const u=(s-FOOT)/50,i=Math.floor(u),f=u-i,to=steps[Math.min(8,i)],from=i?steps[Math.min(8,i-1)]:[560,2920]
+ if(i>8)return [756+Math.min(34,s-FOOT-450),2460]
+ // Each step is a quick lift, then a short walk across the tread.
+ const k=Math.min(1,f/.6)
+ return [from[0]+(to[0]-from[0])*f,from[1]+(to[1]-from[1])*k*k*(3-2*k)]
+}
 export class Passage{
- constructor(kind){this.kind=kind;this.t=0;this.x=-24;this.step=0}
+ constructor(kind,scene){this.scene=scene&&sprite('wall')?scene:null;this.kind=kind;this.t=0;this.x=-24;this.step=0}
  // Santa walks by himself. Holding run or pressing dash hurries him along.
  update(dt,keys){
   this.t+=dt
   const fast=keys.has('KeyD')||keys.has('ShiftLeft')||keys.has('ShiftRight')
-  this.x+=dt*(fast?235:165)
-  const step=Math.floor(this.x/48);if(step!==this.step){this.step=step;this.foot=true}
-  return this.x>W+26
+  this.x+=dt*(this.scene?fast?400:280:fast?235:165)
+  const step=Math.floor(this.x/(this.scene?50:48));if(step!==this.step){this.step=step;this.foot=true}
+  return this.x>(this.scene?OUT:W+26)
+ }
+ // Santa leaves the cellar up the stairs of Cole's den, in the same painting he fought in. The view climbs with him.
+ // Kevin is out of the red door first. Drawn in pixels of cellar.png, shown at two thirds.
+ cellar(c){
+  const {rect,glow}=paint(c),t=this.t,im=sprite('wall'),kevin=this.x*1.12+225
+  const open=Math.max(0,Math.min(1,(kevin-OUT+110)/70)),me=climb(this.x)
+  const camY=Math.max(2040,Math.min(2428,me[1]-410))
+  c.save();c.imageSmoothingEnabled=true
+  c.drawImage(im,0,camY,960,540,0,0,W,H);rect(0,0,W,H,'#0d072058')
+  c.scale(2/3,2/3);c.translate(0,-camY)
+  for(const [x,y,r] of [[78,2175,130],[892,2175,130],[475,2240,110]])glow(x,y,r+4*Math.sin(t*9+x),'#ffac3558')
+  c.font='bold 22px monospace';c.textAlign='center';for(const [text,b] of [['TALLER STOOLS',2116],['OR NO COAL!',2142]]){c.fillStyle='#2a120c';c.fillText(text,350,b+2);c.fillStyle='#ffe0a0';c.fillText(text,348,b)}
+  const x=723,y=2168,w=134,h=285
+  if(open>0){
+   // The living room is warm and bright on the other side.
+   rect(x,y,w,h,'#ffc566');if(ready(parlor))c.drawImage(parlor,1440,40,200,425,x,y,w,h)
+   rect(x,y,w,h,'#ffc45a38')
+   const leaf=Math.max(16,w*(1-open*.88));c.drawImage(im,x,y,w,h,x+w-leaf,y,leaf,h);rect(x+w-leaf-2,y,2,h,ink)
+   c.save();c.globalCompositeOperation='lighter'
+   const beam=c.createRadialGradient(780,2360,30,700,2480,430);beam.addColorStop(0,'rgba(255,190,90,'+.42*open+')');beam.addColorStop(1,'rgba(255,170,70,0)')
+   c.fillStyle=beam;c.fillRect(230,2000,730,968);c.restore()
+   glow(790,2320,170+5*Math.sin(t*6),'#ffc45a55')
+  }
+  c.imageSmoothingEnabled=false
+  const figure=([a,b],z,fade,fn)=>{if(fade<=0)return;c.save();c.globalAlpha=Math.min(1,fade);c.translate(Math.round(a),Math.round(b));c.globalAlpha*=.4;c.fillStyle=ink;c.fillRect(-26,-3,52,5);c.globalAlpha=Math.min(1,fade);c.scale(z,z);fn();c.restore()}
+  figure(climb(kevin),2.5,(OUT-kevin)/30,()=>elf(c,0,0,1,true,t,false,0))
+  figure(me,2.64,(OUT-this.x)/30,()=>santa(c,0,0,1,0,true,t,'blaster'))
+  c.restore()
+  for(let i=0;i<18;i++)rect((i*71+t*9)%W,(i*47+t*14)%H,1,1,'#e8d8ff')
  }
  draw(c){
   const {rect,glow,piece}=paint(c),t=this.t,{kind}=this
+  if(this.scene){this.cellar(c);return}
   c.save();c.imageSmoothingEnabled=false
   const backdrop=wall(parlorRooms,kind==='stairs'?1:0)
   if(backdrop)c.drawImage(backdrop,0,0,W,H)

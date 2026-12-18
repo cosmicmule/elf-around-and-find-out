@@ -1,6 +1,7 @@
 import {paint} from './route.js'
 import {flap} from './sprites.js'
 import {drawWrap} from './ribbons.js'
+import {sprite} from './cellar.js'
 let house=null
 if(typeof Image!=='undefined'){house=new Image();house.src='./art/concepts/house.png'}
 const ink='#1d1022'
@@ -68,8 +69,24 @@ function sooty(c,rect,b,t){
  for(let i=0;i<7;i++){const f=(t*.9+i/7)%1;c.globalAlpha=1-f;rect(Math.sin(i*9+t)*24,y-20-f*26,3,3,i%2?'#6d5c78':'#ff9b3d')}
  c.globalAlpha=1
 }
-// Coal Cole: a grumpy lump of coal in a miner's helmet, with a shovel. Placeholder art for Codex to replace.
+// Coal Cole: a grumpy lump of coal in a miner's helmet, with a shovel. Codex's sheet has one row per pose, four frames each.
+const COLE=['ready','throw','dive','burrow','pop','dizzy','tied','shout']
+function coleFrame(b,t){
+ const loop=n=>Math.floor(t*n)%4,once=len=>Math.min(3,Math.floor(b.t/len*4))
+ if(b.tied)return ['tied',loop(5)]
+ if(b.state==='throw')return ['throw',b.t<.35?Math.min(1,Math.floor(b.t/.18)):Math.floor((b.t-.35)/.3*4+2)%4]
+ if(b.state==='dive')return ['dive',once(.5)]
+ if(b.state==='pop')return ['pop',once(.3)]
+ if(b.state==='burrow'||b.state==='dizzy')return [b.state,loop(8)]
+ return [shouting(b,t)?'shout':'ready',loop(6)]
+}
 function cole(c,rect,b,t){
+ const sheet=sprite('cole')
+ if(sheet){
+  const [pose,f]=coleFrame(b,t)
+  c.save();c.imageSmoothingEnabled=false;c.drawImage(sheet,f*192,COLE.indexOf(pose)*160,192,160,-48,-77,96,80);c.restore()
+  return
+ }
  const sink=(b.sink||0)*b.h,hop=b.state==='throw'&&b.shots?Math.abs(Math.sin(t*10))*2:0
  c.save();c.beginPath();c.rect(-60,-120,120,120);c.clip();c.translate(0,sink-hop)
  for(const x of [-8,4])box(rect,x,-9,6,9,'#2b2433','#4a4058')
@@ -106,6 +123,11 @@ export function drawBoss(c,g){
    if(o.wait>0){c.globalAlpha=.5+.5*Math.sin(o.age*30);rows(rect,0,0,6,3,'#ff9b3d');rect(-1,4,2,200,'#ff6a2a33');c.globalAlpha=1}
    else{blob(rect,0,0,4,5,'#ff6a2a','#ffe374');rect(-1,-12,2,7,'#ff9b3d88')}
   }
+  else if(o.kind==='coal'&&sprite('lumps')&&sprite('warning')){
+   c.imageSmoothingEnabled=false
+   if(o.wait>0)c.drawImage(sprite('warning'),Math.floor(o.age*12)%4*48,0,48,32,-12,-4,24,16)
+   else{c.rotate(Math.round(o.age*9/.785)*.785);c.drawImage(sprite('lumps'),Math.abs(Math.round(o.vx))%3*20,0,20,16,-7,-6,14,11)}
+  }
   else if(o.kind==='coal'){
    if(o.wait>0){c.globalAlpha=.5+.5*Math.sin(o.age*30);rows(rect,0,0,6,2,'#4a4458');for(let i=0;i<4;i++)rect(-4+i*3,3+((o.age*60+i*7)%14),2,2,'#6d6684');c.globalAlpha=1}
    else{c.rotate(o.age*9);blob(rect,0,0,5,4,'#2c2838','#6d6684');rect(1,-1,2,2,'#ff9b3d')}
@@ -134,22 +156,26 @@ export function drawBoss(c,g){
   c.restore()
  }
  if(b.twin?.hp>0){c.save();c.translate(Math.round(b.twin.x),Math.round(b.twin.y));c.scale(.6,.6);sooty(c,rect,{...b,state:'drift',shots:0,dx:p0(g,b.twin)},t);c.restore()}
+ // The heap Cole dived into stays behind while he burrows.
+ if(b.kind==='cole'&&b.state==='burrow'&&sprite('pile')){c.save();c.imageSmoothingEnabled=false;c.drawImage(sprite('pile'),Math.round(b.burrow)-25,b.y-19,50,20);c.restore()}
  c.save();c.translate(Math.round(b.x),Math.round(b.y))
  c.globalAlpha=.35;rows(rect,0,g.level.arena.y-b.y,b.w+6,2,ink);c.globalAlpha=1
  if(b.state==='drum')c.translate(Math.sin(t*60)*1.5,0)
  if(b.state==='charge'){c.rotate(b.dx*.5);c.translate(0,8)}
- if(b.dx>0&&b.kind!=='sooty')c.scale(-1,1)
+ const painted=b.kind==='cole'&&sprite('cole')
+ // Cole's painted sheet faces right. The drawn bosses face left.
+ if(painted?b.dx<0:b.dx>0&&b.kind!=='sooty')c.scale(-1,1)
  if(b.flash){c.globalAlpha=.6;c.translate(Math.sin(t*90)*2,0)}
  art[b.kind](c,rect,b,t);c.globalAlpha=1
  // Each stretch of progress leaves another ribbon round the boss.
- if(!b.tied)for(let i=0;i<Math.floor(b.wrapped/b.max*5);i++){
+ if(!b.tied&&!(painted&&['dive','burrow','pop'].includes(b.state)))for(let i=0;i<Math.floor(b.wrapped/b.max*5);i++){
   const y=-b.h*.22-i*b.h*.12,k=['#ff304c','#ffc532','#17cd78','#c552fb','#ff61ae'][i]
   for(let x=-b.w;x<=b.w;x+=2){const u=y+(i%2?1:-1)*x*.18;rect(x,u-1,2,6,ink);rect(x,u,2,4,k);rect(x,u,2,1,'#fff3c0')}
  }
  c.restore()
- if(b.tied){c.save();c.translate(b.x,b.y-b.h*.1);c.scale(2,2);drawWrap(c,0,0,b.color??0,t);c.restore()}
+ if(b.tied&&!painted){c.save();c.translate(b.x,b.y-b.h*.1);c.scale(2,2);drawWrap(c,0,0,b.color??0,t);c.restore()}
  if(b.state==='drum')for(let i=0;i<3;i++)rect(b.x-10+i*9,b.y-b.h-14-((t*12+i*3)%6),3,3,'#ffe374')
- if(b.state==='dizzy'||b.state==='dazed'||b.tied)for(let i=0;i<5;i++){const a=t*5+i*1.26;rect(b.x+Math.cos(a)*25,b.y-b.h-13+Math.sin(a)*5,4,4,'#ffe374')}
+ if((b.state==='dizzy'||b.state==='dazed'||b.tied)&&!(painted&&!b.tied))for(let i=0;i<5;i++){const a=t*5+i*1.26;rect(b.x+Math.cos(a)*25,b.y-b.h-13+Math.sin(a)*5,4,4,'#ffe374')}
 }
 // The candy-cane gate at the end of a level leads to the boss.
 export function drawGate(c,g){

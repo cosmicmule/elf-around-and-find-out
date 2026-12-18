@@ -4,10 +4,12 @@ Updated December 17, 2026. Manny is handing development back to Claude. Codex ha
 
 ## Resume here
 
+**Codex, December 18 — Level 2 art.** Fireside and parade hall PNGs are ready. See the Level 2 wall update in ROADMAP.md for crops and loading instructions. Verified RGB dimensions and lossless arena crop reassembly. All seven Node simulation checks passed on the existing build. Renderer hookup and visual playtesting are pending.
+
 1. Use the local checkout `/Volumes/working/AI_videos/3d_portfolio/seasons-beatings` on `claude/boss-levels`. No remote is configured. Check `git status --short`, `git log -1 --oneline` and the active-work table in [AGENTS.md](AGENTS.md). Preserve local edits.
 2. Open [the active game](http://127.0.0.1:47251/scroll.html). If the server is stopped, run `python3 -m http.server 47251 --bind 127.0.0.1` from the checkout. The root page is an older game.
-3. Manny asked Codex to paint the seven code-drawn living-room stretches (music room to barracks). See “Codex task: paint the rest of the living room” in ROADMAP.md.
-4. Playtest the denser patrols and ranged enemies before adding more. The next planned feature is the remaining shop weapons, followed by the cellar. The boomerang is a suggested first prototype. See [build order](ROADMAP.md#build-order-manny) and the separate candidate list. Manny has not selected the proposed new enemy variants.
+3. Codex delivered the living-room walls, the cellar art and the gingerbread UI on 2026-12-18, and Claude wired them in. See “Codex art wired in” below.
+4. Playtest the denser patrols and ranged enemies before adding more. The shop weapons and the cellar are built. The next room in the route is the toy workshop. See [build order](ROADMAP.md#build-order-manny) and the separate candidate list. Manny has not selected the proposed new enemy variants.
 5. Keep ElevenLabs credentials out of Git. Local audio playback needs no key. Follow the existing connection notes below and ask Manny before spending credits.
 
 ## Current implementation
@@ -31,7 +33,18 @@ Manny asked for exploding ornaments, boss special moves, smarter bosses and elve
 - **Elves** (src/elf-team.js): any free elf comes to untie a friend, taking about 1.5 s divided by `mode.wits` (Easy .6, Normal 1, Hard 1.4), quicker for Ivy. Some hop over ribbons (`dodge`), and archers, pitchers and Pip back away when Santa is close (`keepAway`).
 - Checks: hazard, team, boss (including the icing shelf test), kitchen, chimney, rush, power and run-test pass. Single boss fights for the simulated nimble player on Normal: Ned 35 to 37, Crumble 27 to 33, Sooty 27 to 34 of 40. On Hard, Crumble is the toughest (about 5 of 40) because the bot handles the icing poorly. Level runs on all difficulties finish, mostly without losing a cookie. Needs a human playtest.
 
-## Coal cellar, level 1 (Claude, 2026-12-18, uncommitted)
+## Codex art wired in (Claude, 2026-12-18, committed)
+
+Codex's file list and frame layouts are the “Delivered by Codex” sections of ROADMAP.md. Every picture keeps the older code drawing as its loading fallback.
+
+- **Cellar** (src/cellar.js): `sprite(name)` returns a loaded picture or null. `drawWall` draws art/rooms/cellar.png and mirrors its edges to fill the 640 view, and writes Cole's demand on the painted sign. `plank` draws ledges, also used by src/obstacles.js for crumbling and boss shelves when `level.dark`. `drawCellarProps` draws the lift, steam and falling coal (`skin:'coal'`). `drawCellarDark` is a canvas of darkness with holes for Santa, the painted lamps, the boiler, lit lamp posts and Cole.
+- **Cole** (src/boss-art.js): `coleFrame` maps fight states to the sheet rows. The sheet faces right, unlike the drawn bosses.
+- **Intro and exit**: the `fall` scene ends on fall.png. `exit.painted` hides the drawn doorway because the stairs are painted, and `exit.scene` makes src/passage.js play `cellar()`: Santa follows Kevin across Cole's den, up the painted stairs and out of the red door, with the view climbing along (about 4 s). Manny disliked the earlier still picture (art/cellar/exit.png, now unused) and wanted a live walk like the living room's exit that clearly shows Santa leaving the cellar. All exits now wait 1.5 s after the boss is bagged so the bagging animation finishes.
+- **Living room** (src/rooms.js `wall`): seven new paintings. The fireside (2) and Ned's hall (10) still use the older drawings. The games-room score is drawn as text on the blank board.
+- **UI** (end of src/game.css, `pic` and `tag` in src/scroll.js): CSS `border-image` with art/ui frames through `--frame` and a size factor `--k`. HUD words became icons with alt text. Small in-game labels are drawn in code to match. speech.png and art/cellar/map.png are not used yet.
+- Checks: all node and browser checks pass, and the cellar to chimney journey had no page errors.
+
+## Coal cellar, level 1 (Claude, 2026-12-18, committed as 7ea40b1)
 
 Manny said "yes start that level". The cellar is now the first level of the story and has a Practice button.
 
@@ -40,7 +53,7 @@ Manny said "yes start that level". The cellar is now the first level of the stor
 - Coal Cole (22 wraps, Hard 20): throws coal lumps (guarded while throwing), dives into his coal pile, burrows at Santa as a lump to jump over, pops out with a spray of coal and is dizzy for 2 s (worth 2 wraps). Angry, he throws more and coal falls from the ceiling. Shelves on his floor are brittle.
 - Shop sells the boomerang here too. Exit is stairs to the living room.
 - Checks: boss-check Cole wins 40/38/23 of 40 on Easy/Normal/Hard for the nimble bot; level-check finishes on every difficulty with almost no cookies lost; all other checks pass; journey screenshots (cellar to chimney) had no page errors.
-- Art is placeholder. Manny asked for detailed notes for Codex: see “Codex task: art for the coal cellar” in ROADMAP.md.
+- Codex painted the art from the brief “Codex task: art for the coal cellar” in ROADMAP.md.
 
 ## Verification at handoff
 
@@ -308,6 +321,6 @@ The voice test checks clip selection and queueing. Inspect screenshot tests visu
 
 ## Next
 
-Follow ROADMAP.md. The next step is the buyable weapons, then the cellar.
+Follow ROADMAP.md. The next room is the toy workshop.
 
 Update this handoff and ROADMAP.md after major decisions, including what was tested and what remains unfinished.

@@ -4,7 +4,7 @@ import {Runner} from './runner.js'
 import {drawRoute,paint} from './route.js'
 import {drawRibbon,drawWrap,drawScoop} from './ribbons.js'
 import {kitchen,parlor,chimney,cellar} from './levels.js'
-import {drawCellar,drawCellarDark} from './cellar.js'
+import {drawCellar,drawCellarDark,drawCellarProps} from './cellar.js'
 import {drawKitchen,drawProps,drawTell} from './kitchen.js'
 import {drawChimney,drawClimb} from './chimney.js'
 import {crew} from './jobs.js'
@@ -110,10 +110,10 @@ function practice(){
 }
 // Walk out of one room, through the house and into the next without a break.
 function leave(){
- const {kind}=level.exit,held=[...keys]
+ const {kind,scene:picture}=level.exit,held=[...keys]
  trip.cleared.add(trip.stage);trip.stage=next()
- passage=new Passage(kind);pan(kind==='stairs')
- screen('passage',house(trip.stage,trip.cleared));held.forEach(k=>keys.add(k))
+ passage=new Passage(kind,picture);pan(kind==='stairs')
+ screen('passage',passage.scene?'':house(trip.stage,trip.cleared));held.forEach(k=>keys.add(k))
 }
 function arrive(){
  const held=[...keys]
@@ -136,7 +136,6 @@ function speech(){
 }
 function enterHouse(){
  const skipped=!intro?.done
- if(intro&&!skipped)mixer.play('thud')
  intro=null;action('enter',skipped)
 }
 const banner=()=>{const s=stages[trip.stage];return '<div class="banner"><b>'+(trip.stage+1)+' · '+s.room+'</b><span>'+s.style+' · Boss: '+s.boss+'</span></div>'}
@@ -296,8 +295,13 @@ function tag(text,x,y,paper=false){
  let w=c.measureText(text).width+10
  const left=shop?0:cam,up=shop?0:camY
  x=clamp(x,left+w/2+3,left+W-3-w/2);y=clamp(y,up+44,up+322)
- c.fillStyle='#24152c';c.fillRect(x-w/2-1,y-11,w+2,16)
- c.fillStyle=paper?'#fff4d2':'#24152c';c.fillRect(x-w/2,y-10,w,14)
+ // Small gingerbread labels: brown edge, icing line, cocoa middle. Spoken lines are cream.
+ const l=Math.round(x-w/2)
+ c.fillStyle='#24120f';c.fillRect(l-3,y-13,w+6,20)
+ c.fillStyle='#b8793f';c.fillRect(l-2,y-12,w+4,18)
+ c.fillStyle='#fff4d2';c.fillRect(l-1,y-11,w+2,16)
+ c.fillStyle=paper?'#fff4d2':'#2a1418';c.fillRect(l,y-10,w,14)
+ c.fillStyle='#eef6ff';for(let u=0;u<w+4;u+=7)c.fillRect(l-2+u,y-14+(u/7|0)%2,Math.min(7,w+4-u),3)
  c.fillStyle=paper?'#24152c':'#ffdb79';c.fillText(text,x,y)
 }
 function figure(x,y,k,fn){
@@ -312,13 +316,13 @@ function drawWay(t){
 function draw(){
  const {time:t,player:p}=run
  c.save();c.translate(-cam,-Math.round(camY*3)/3)
- if(level.id==='cellar'){drawCellar(c,Math.round(camY*3)/3,t);drawClimb(c,run)}
+ if(level.id==='cellar'){drawCellar(c,Math.round(camY*3)/3,t);drawCellarProps(c,run)}
  else if(level.tall){drawChimney(c,Math.round(camY*3)/3,t);drawClimb(c,run);drawProps(c,run)}
  else if(level.jobs){drawKitchen(c,cam,t);drawProps(c,run)}
  else drawRoute(c,cam,t)
  drawObstacles(c,run,cam,W);drawShelves(c,run);drawKevin(c,run,t);drawWay(t);drawDoor(c,run);drawSigns(c,run);drawChecks(c,run,t);drawCookie(c,run,t);drawGate(c,run);drawAmbush(c,run);drawExit(c,run,t)
  // The cellar is dark: the room fades out beyond Santa's circle of light, but every elf and shot stays visible.
- if(level.dark){drawCellarDark(c,run);drawSigns(c,run);drawDoor(c,run)}
+ if(level.dark){drawCellarDark(c,run,Math.round(camY*3)/3);drawSigns(c,run);drawDoor(c,run)}
  drawHazards(c,run)
  for(let item of run.items){
  figure(item.x,item.y,1.45,()=>gift(c,0,0))
@@ -382,6 +386,7 @@ function draw(){
  c.restore()
 }
 let lastHud=''
+const pic=(name,label)=>'<img class="pic" src="art/ui/'+name+'.png" alt="'+label+'" title="'+label+'">'
 const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')
 function hud(){
  const p=run.player
@@ -389,7 +394,7 @@ function hud(){
  const target=run.cleared?level.exit:missing||(run.fight?null:{x:level.tall?p.x:level.arena.x+40,y:level.arena.y})
  const gap=target?target.y-p.y:0
  const guide=target?(level.tall&&Math.abs(gap)>50?gap<0?'▲ ':'▼ ':target.x<p.x-40?'◀ ':target.x>p.x+40?'▶ ':target.y<p.y-37?'▲ ':'▼ ')+(run.cleared?'Next room':missing?'Stolen gift':stages[trip.stage].boss):''
- const text='<div><span class="health">'+'♥'.repeat(run.hp)+'<em>'+'♥'.repeat(Math.max(0,run.max-run.hp))+'</em></span></div><div>🍪 <b>'+trip.cookies+'</b></div><div>GIFTS <b>'+run.carried+'/9</b></div><div><span class="cane">CANDY</span> <b>'+trip.gear.candy+'</b></div>'+(['boomerang','snowball','gumdrop'].some(w=>trip.gear.perks.has(w))?'<div>'+({boomerang:'BOOMERANG',snowball:'SNOWBALLS',gumdrop:'GUMDROPS'}[trip.gear.weapon]||'RIBBONS')+(trip.gear.perks.has(trip.gear.weapon)?' <b>'+clock(trip.gear.clock?.[trip.gear.weapon]??30)+'</b>':'')+' <b>Q</b></div>':'')+'<div>ELVES <b>'+run.bagged+'</b></div><button data-go="pause">Ⅱ</button>'
+ const text='<div><span class="health" aria-label="'+run.hp+' hearts">'+'<i>♥</i>'.repeat(run.hp)+'<em>'+'<i>♥</i>'.repeat(Math.max(0,run.max-run.hp))+'</em></span></div><div>'+pic('cookie','Cookies')+'<b>'+trip.cookies+'</b></div><div>'+pic('gift','Gifts')+'<b>'+run.carried+'/9</b></div><div>'+pic('cane','Candy canes')+'<b>'+trip.gear.candy+'</b></div>'+(['boomerang','snowball','gumdrop'].some(w=>trip.gear.perks.has(w))?'<div>'+({boomerang:'BOOMERANG',snowball:'SNOWBALLS',gumdrop:'GUMDROPS'}[trip.gear.weapon]||'RIBBONS')+(trip.gear.perks.has(trip.gear.weapon)?' <b>'+clock(trip.gear.clock?.[trip.gear.weapon]??30)+'</b>':'')+' <b>Q</b></div>':'')+'<div>'+pic('elf','Elves bagged')+'<b>'+run.bagged+'</b></div><button data-go="pause" aria-label="Pause" title="Pause">'+pic('pause','')+'</button>'
  let bar=ui.firstChild
  if(lastHud!==text||!bar.innerHTML){bar.innerHTML=text;lastHud=text}
  const b=run.fight
@@ -413,7 +418,7 @@ function frame(now){
   const got=shop.update(dt,keys)
   if(got==='leave'){shop=null;action('resume')}
   else if(got){if(got==='cookie')trip.cookies++;if(got==='boots'&&run.player.ground)run.player.jumps=run.jumps;if(got==='heart'){run.max++;run.hp=hearts=run.max}if(['boomerang','snowball','gumdrop'].includes(got)){trip.gear.weapon=got;if(trip.gear.clock)delete trip.gear.clock[got]}mixer.play('coin')}
-  if(shop){ui.firstChild.innerHTML='<div>🍪 <b>'+trip.cookies+'</b></div><div>MRS. CLAUS’S CUPBOARD</div><div><span class="cane">CANDY</span> <b>'+trip.gear.candy+'</b></div>';ui.lastChild.textContent='A/D Browse · E Buy · Upgrades last all night · Esc Leave'}
+  if(shop){ui.firstChild.innerHTML='<div>'+pic('cookie','Cookies')+'<b>'+trip.cookies+'</b></div><div>MRS. CLAUS’S CUPBOARD</div><div>'+pic('cane','Candy canes')+'<b>'+trip.gear.candy+'</b></div>';ui.lastChild.textContent='A/D Browse · E Buy · Upgrades last all night · Esc Leave'}
  }
  if(mode==='play'){
  run.update(dt,keys)

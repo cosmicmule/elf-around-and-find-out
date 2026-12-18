@@ -84,9 +84,9 @@ export class Shop{
   figure(this.x,296,1.32,()=>santa(c,0,0,this.dx,0,this.moving,t,'blaster'))
   if(selected>=0){
    const g=goods[this.items[selected]]
-   tag(g.name,320,96)
+   tag(g.name,320,92)
    tag(g.text,320,114,true)
-   tag(this.gear.candy>=g.price?'E  BUY':'NEED '+(g.price-this.gear.candy)+' MORE',320,133)
+   tag(this.gear.candy>=g.price?'E  BUY':'NEED '+(g.price-this.gear.candy)+' MORE',320,137)
   }else{
    tag(this.say,320,114,true)
    if(this.x<100)tag('E  LEAVE',this.x+8,196)

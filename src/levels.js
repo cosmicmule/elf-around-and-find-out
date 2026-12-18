@@ -118,7 +118,7 @@ export const chimney={
 // The cellar is the first level (Manny, 2026-12-18). Santa crashes in at the top, from the chimney, and works down
 // through the dark to Coal Cole on the cellar floor. Heights run from -1100 at the top to the floor at 244.
 export const cellar={
- id:'cellar',name:'Coal Cellar',width:480,top:-1240,boss:'cole',weapon:'boomerang',arena:{x:60,y:floor,w:360},exit:{x:405,y:floor,kind:'stairs'},
+ id:'cellar',name:'Coal Cellar',width:480,top:-1240,boss:'cole',weapon:'boomerang',arena:{x:60,y:floor,w:360},exit:{x:310,y:floor,kind:'stairs',painted:true,scene:'cellar'},
  shop:{x:240,y:-500},cookie:{x:425,y:-626},inset:40,tall:true,down:true,dark:true,start:{x:110,y:-1100},
  platforms:[
   P(40,-1100,400),P(300,-1040,140),P(60,-980,150),P(220,-920,160),P(40,-860,120),P(330,-860,110),
@@ -136,7 +136,7 @@ export const cellar={
  ],
  lifts:[{x:200,w:64,low:-560,range:60,rate:.8,phase:0}],
  drafts:[{x:396,w:36,top:-560,bottom:-440,offset:1}],
- drops:[{x:260,y:-1010,period:3.4,offset:0},{x:110,y:-250,period:3,offset:.8}],
+ drops:[{skin:'coal',x:260,y:-1010,period:3.4,offset:0},{skin:'coal',x:110,y:-250,period:3,offset:.8}],
  signs:[
   {x:330,y:-1100,say:['A D  RUN','SPACE  JUMP TWICE']},
   {x:110,y:-980,say:['S  DROP DOWN','SHIFT  DASH']},

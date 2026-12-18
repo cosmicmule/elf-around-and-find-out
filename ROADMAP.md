@@ -43,6 +43,24 @@ Manny finds the plain dark boxes dull and chose gingerbread frames with white ic
 - **Icons, 16 × 16 game px:** heart (red glass ornament, full and empty), cookie, candy cane, gift, bagged elf, pause (a little present).
 - **Where they go:** the HUD and panels are HTML and CSS in src/scroll.js and src/game.css, so Claude can apply the frames with CSS `border-image`. The in-canvas boss bar and banners are drawn in src/scroll.js. Put files in art/ui/.
 
+### Delivered by Codex — UI
+
+Wired into the game by Claude on 2026-12-18.
+
+All 18 files in `art/ui/` are RGBA PNGs. Dimensions below are source pixels. Display at half size for 640 × 360. Each frame is a single 9-slice, including the cocoa center. Slice top/right/bottom/left at **30/28/26/28** source px. CSS example `border-image: url(...) 30 28 26 28 fill / 15px 14px 13px 14px / 0 round` at game scale. Keep corners fixed. For the usable interior allow 20 px left/right, 26 top and 18 bottom in source units, with extra clearance at the corner studs.
+
+| Frame | PNG size | Interior in game units |
+| --- | --- | --- |
+| hud.png | 160 × 80 | 60 × 18 |
+| banner.png | 500 × 136 | 230 × 46 |
+| speech.png | 280 × 76 | 120 × 16 |
+| boss.png | 710 × 76 | 335 × 16 |
+| button.png, button-hover.png, button-pressed.png | 212 × 92 each | 86 × 24 |
+| panel.png | 660 × 416 | 310 × 186 |
+| minimap.png | 316 × 184 | 138 × 70 |
+
+`boss-track.png` and `boss-fill.png` are 670 × 32 each. Draw at (20,26) inside boss.png. Clip the striped fill to progress from the left. Both are single strips, not frames. Icons are single 32 × 32 images, rendered at 16 × 16 each. Files are `heart.png`, `heart-empty.png`, `cookie.png`, `cane.png`, `gift.png`, `elf.png` (bagged) and `pause.png`. No runtime wiring in this pass.
+
 ## Codex task: art for the coal cellar, level 1 (Manny, 2026-12-18)
 
 Manny asked for detailed notes on what each cellar asset should look like. The cellar is playable now with code placeholders in src/cellar.js and src/boss-art.js. Do these after the living-room paintings unless Manny says otherwise. Keep everything original, in the approved warm, richly detailed cartoon pixel art (see art/reference/living-room.png, art/parlor.png and the chimney paintings) and at the same camera scale as art/concepts/net.png. Santa is about 46 px tall in game, elves about 30 px.
@@ -79,6 +97,31 @@ Manny asked for detailed notes on what each cellar asset should look like. The c
 
 When finished, tell Claude which files exist so `drawCellar`, `ledge`, `cole` and the intro can load them, keeping the code drawings as loading fallbacks.
 
+### Delivered by Codex — cellar
+
+Wired into the game by Claude on 2026-12-18.
+
+The full RGB wall `art/rooms/cellar.png` is 960 × 2968. Draw at (0,−1240), 480 × 1484 game px, behind gameplay. Keep the darkness pass, moving platforms, signs and collision geometry in code. The wall has a blank sign for the demand text. The painted boiler is decorative and sits lower than the vent. Anchor steam to the draft coordinates, independently of the artwork.
+
+All rows and columns below are zero-based. All remaining files are in `art/cellar/`. Sizes are source pixels. Use nearest-neighbor at half size with no gutters. Sprite files are transparent RGBA.
+
+| File | Size | Frame layout |
+| --- | --- | --- |
+| cole.png | 768 × 1280 | 4 columns × 8 rows of 192 × 160. Rows in order ready, throw, dive, burrow, pop, dizzy, tied, shout. Play each left to right. Use shout for the demand. Right-facing, mirror around foot anchor (96,154) within each frame. Draw the full cell at 96 × 80 game px offset (−48,−77) from feet. Extra space is for shovel, debris and stars. Retain the current hitbox. Dive and pop include the sink motion, so avoid doubling it. |
+| ledges.png | 128 × 192 | 4 columns × 6 rows of 32 × 32. Columns left end, repeatable middle, right end, bracket. Rows sound, crumble, then boss wear 0–3 (intact, cracked, splitting, fragments). All three boss shelves share the four stages. Draw bracket below planks. |
+| pile.png | 100 × 40 | Single heap, bottom center. Skip the extra heap when baked into Cole's burrow. |
+| lumps.png | 60 × 16 | Three 20 × 16 projectile variants across. |
+| warning.png | 192 × 32 | Four 48 × 32 ceiling dust frames across. |
+| lift.png | 128 × 36 | Single bucket, top edge at lift surface. |
+| chain.png | 12 × 24 | Single repeating vertical chain tile. |
+| grate.png | 72 × 16 | Single grate, centered on vent. |
+| steam.png | 288 × 128 | Four 72 × 128 translucent wisp frames across. Bottom align to grate. |
+| map.png | 32 × 32 | One coal icon for the house map. |
+| fall.png | 1280 × 720 RGB | Single intro ending. Draw the THUMP caption separately. |
+| exit.png | 1280 × 720 RGB | Single departure keyframe after Cole is bagged. Santa climbs the right stairs through the red door toward the living room. Use after the cellar animation, before entering the parlor. |
+
+These are art files only. Claude handles loading, animation timing and transitions with the current drawings as fallbacks.
+
 ## Codex task: paint the rest of the living room (Manny, 2026-12-18)
 
 Manny says level 1 looks uneven. Only the front hall and library are full paintings (art/rooms/hall.png, library.png), and the fireside room uses crops of art/parlor.png. The seven stretches after it are drawn in code and look flat beside them. Manny chose Codex to paint them, because Codex made the existing paintings. Claude has not started this, and no file is reserved.
@@ -100,6 +143,22 @@ Optional, if Manny agrees: 10, parade.png, for Ned’s arena. Its right half is 
 **How to fit them.** Game y runs from -90 at the top of the painting to 244 at the floor, so the image maps 1536 px across to 480 and 1024 px down to 334. A game height y sits at about `(y + 90) × 3.07` px from the top of the image, and x at `x × 3.2` px. So y187 is about 850 px down, y137 about 700 and y222 about 960. The ledges are drawn as wooden shelves on top. Do not paint furniture tops, mantels or sills at other heights that look like something to stand on. Keep the middle of the picture, where Santa and the elves run, a little darker and calmer than the edges.
 
 **Code.** In src/rooms.js, add the names to the preload list (`for(const name of ['hall','library','pantry'])`) and to `wall()`: for parlorRooms, `['hall','library',null,'music','dining','garden','gallery','games','wrapping','barracks'][i]`. The drawn rooms stay as the fallback while loading. Then check that the level looks right with `node tools/level-map.cjs <folder>` and in play, run the checks in CLAUDE.md, and show Manny before committing.
+
+### Delivered by Codex — living-room walls
+
+Wired into the game by Claude on 2026-12-18.
+
+Seven single-frame RGB PNGs, all 1536 × 1024. In index order these are `art/rooms/music.png` (3), `art/rooms/dining.png` (4), `art/rooms/garden.png` (5), `art/rooms/gallery.png` (6), `art/rooms/games.png` (7), `art/rooms/wrapping.png` (8) and `art/rooms/barracks.png` (9). Each source rectangle is (0,0,1536,1024). Draw at (480 × index,−90) with destination size 480 × 334. Use the same mapping as hall and library.
+
+No lettering is baked in. Use source rectangle (610,250,335,135) in games.png for the score, approximately (191,−8,105,44) in room-local game units. The gallery portraits are part of the wallpaper. Leave floor, ledges and hazards to the renderer. Claude still needs to wire the preload list and wall mapping above and check the playable overlays. No gameplay code changed.
+
+### Level 2 wall update — Ribbon Run, December 18
+
+Two single-frame RGB paintings are ready for Claude to connect in src/rooms.js. Retain the existing procedural fallbacks, shading, tree, floor and shelves.
+
+- Preload `art/rooms/fireside.png` (1536 × 1024) and map parlorRooms index 2 to fireside. Draw the full image at local (0, −90), 480 × 334. The game adds the tree at local x432.
+- Preload `art/rooms/parade.png` (2048 × 1024) once. Return that same image from wall() for parlorRooms indices 10 and 11 so both caches refresh. In room(), draw source (0, 0, 1536, 1024) to local (0, −90, 480, 334) for 10 and (1536, 0, 512, 1024) to (0, −90, 160, 334) for 11. This covers world x4800–5440. Check the join at x5280 and soldier visibility behind Ned in play.
+- Next background candidates in Kitchen Caper are the great range, breakfast corner, scullery, cold store, chocolate works, cookie factory, tea room and Crumble’s arena. The pantry already has a painting.
 
 ## Harder fights (December 18, committed)
 

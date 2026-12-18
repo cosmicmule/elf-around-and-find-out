@@ -23,7 +23,7 @@ Read [CLAUDE.md](CLAUDE.md) first. It is the single handoff for every agent (Cla
 Claude committed everything and has no work in progress, so every file is free. Manny may have Codex carry on until Claude is available again.
 
 - Start a branch from `claude/boss-levels`, such as `codex/weapons`. Main is several milestones behind.
-- First, for Manny (2026-12-18): paint the seven flat living-room stretches. The full brief is “Codex task: paint the rest of the living room” in ROADMAP.md.
+- Done 2026-12-18: living-room walls, cellar art and gingerbread UI. Claude has wired them in. New art requests go in ROADMAP.md.
 - Next up: the buyable weapons, then the cellar. Ask Manny how the longer levels feel before changing the difficulty.
 - Not approved: any new recording, merging into main, or publishing the game online.
 - When you stop, remove your row above, update ROADMAP.md, and tell Manny what is and is not committed.

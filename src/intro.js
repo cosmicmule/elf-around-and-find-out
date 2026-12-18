@@ -4,6 +4,7 @@ import {paint,house,parlor,ready,drawTrees} from './route.js'
 import {santa,elf,gift,cap,sack,flap} from './sprites.js'
 import {stages} from './stages.js'
 import {W,H} from './view.js'
+import {sprite} from './cellar.js'
 const ink='#1d1022',wood='#7a4427',lit='#d99a55',FLOOR=290
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ease=u=>{u=clamp(u);return u*u*(3-2*u)}
 export const figure=(c,x,y,k,fn)=>{c.save();c.translate(Math.round(x),Math.round(y));c.scale(k,k);fn();c.restore()}
@@ -94,7 +95,7 @@ export function roofTop(c,t){
 }
 const gifts=[[60,284],[112,287],[150,283],[196,288],[250,284],[292,287],[338,283],[384,288],[430,285]]
 export const scenes=[
- {id:'pole',len:6.4},{id:'straw',len:6.4},{id:'walkout',len:8.6},{id:'stow',len:5.6},{id:'roof',len:5.8},{id:'sleep',len:5},{id:'lights',len:3.6},{id:'home',len:7.4},{id:'fall',len:3.4}
+ {id:'pole',len:6.4},{id:'straw',len:6.4},{id:'walkout',len:8.6},{id:'stow',len:5.6},{id:'roof',len:5.8},{id:'sleep',len:5},{id:'lights',len:3.6},{id:'home',len:7.4},{id:'fall',len:4.6}
 ]
 const art={
  pole(c,t){
@@ -272,6 +273,13 @@ const art={
   // Past the fireplace and all the way down the coal chute into the cellar (Manny, 2026-12-18).
   if(t>2.2){
    const u=clamp((t-2.2)/.5)
+   const im=sprite('fall')
+   if(im){
+    // The landing shakes the picture, then settles.
+    const k=(1-u)*5;c.save();c.imageSmoothingEnabled=true;c.translate(Math.sin(t*70)*k,Math.cos(t*83)*k);c.drawImage(im,-6,-4,W+12,H+8);c.restore()
+    c.globalAlpha=(1-u)*.8;rect(0,0,W,H,'#fff');c.globalAlpha=1
+    caption(c,'THUMP. Straight down the coal chute, into the cellar.');return
+   }
    rect(0,0,W,H,'#120e16')
    for(let i=0;i<46;i++){const x=i*14,h=30+Math.abs(Math.sin(i*1.7))*40;rect(x,H-h,13,h,i%2?'#2c2838':'#3d3650')}
    c.save();c.translate(320,H-58);c.scale(2.3,2.3);santa(c,0,20,1,-1,true,t,'blaster',3);c.restore()
@@ -296,7 +304,7 @@ export class Intro{
   if(id==='roof'){this.at(.1,'dash');this.at(1.7,'thud');for(let n=0;n<6;n++)this.at(2.2+n*.38,'boing')}
   if(id==='lights')for(let n=0;n<4;n++)this.at(.5+n*.62,'clank')
   if(id==='home'){this.at(1.5,'paper');this.at(2.2,'paper');this.at(2.9,'santa');this.at(6.1,'dash')}
-  if(id==='fall')this.at(.05,'theft')
+  if(id==='fall'){this.at(.05,'theft');this.at(2.2,'thud')}
  }
  // `s` carries who is speaking: {talk, words}.
  draw(c,s){

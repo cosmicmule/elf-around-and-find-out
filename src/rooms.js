@@ -318,6 +318,8 @@ export function room(list,i,c,p,art){
  const image=wall(list,i)
  if(image){
   c.drawImage(image,0,CEILING,480,F-CEILING)
+  // The games-room blackboard is painted blank so the score stays real text.
+  if(list===parlorRooms&&i===7){c.font='bold 9px monospace';c.textAlign='center';c.fillStyle='#f7ebc8';c.fillText('ELVES  364',243,5);c.fillText('SANTA    1',243,16);c.fillStyle='#ffd24a';c.fillText('DAYS WORKED',243,28)}
   const shadow=c.createLinearGradient(0,CEILING,0,F)
   shadow.addColorStop(0,'#180d2510')
   shadow.addColorStop(.65,'#1a0c2750')
@@ -347,13 +349,13 @@ export function room(list,i,c,p,art){
 // scenery remains available while loading or if the file is unavailable.
 const walls={}
 if(typeof Image!=='undefined'){
- for(const name of ['hall','library','pantry']){
+ for(const name of ['hall','library','pantry','music','dining','garden','gallery','games','wrapping','barracks']){
   const im=walls[name]=new Image()
   im.src='./art/rooms/'+name+'.png'
  }
 }
 export function wall(list,i){
- const name=list===parlorRooms?['hall','library'][i]:i===0?'pantry':null
+ const name=list===parlorRooms?['hall','library',null,'music','dining','garden','gallery','games','wrapping','barracks'][i]:i===0?'pantry':null
  const im=walls[name]
  return im?.complete&&im.naturalWidth?im:null
 }

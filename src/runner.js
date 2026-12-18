@@ -326,7 +326,7 @@ export class Runner{
       this.hp=this.max
       this.check={x:level.tall?p.x:level.arena.x+40,y:level.arena.y};startBoss(this)
     }
-    if(this.cleared&&Math.abs(p.x-level.exit.x)<16&&p.y>level.exit.y-30){this.status='won';return}
+    if(this.cleared&&this.time-this.clearedAt>1.5&&Math.abs(p.x-level.exit.x)<16&&p.y>level.exit.y-30){this.status='won';return}
     brittle(this,dt)
     if(this.fight){boss(this,dt,hurt);rallies(this,dt);if(this.status!=='play')return}
     else rallies(this,dt)
@@ -379,7 +379,7 @@ export class Runner{
         this.gear.candy+=10
         // In a journey the way to the next room opens. Otherwise the level ends here.
         this.gear.gifts=this.carried
-        if(this.linked&&level.exit){this.cleared=true;this.event('cleared',this.fight);this.fight=null;this.bolts=[]}
+        if(this.linked&&level.exit){this.cleared=true;this.clearedAt=this.time;this.event('cleared',this.fight);this.fight=null;this.bolts=[]}
         else{this.status='won';this.event('level')}
       }
       else if(pressed('KeyE')&&this.nearShop()&&!this.nearElf())this.event('shop')

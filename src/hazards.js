@@ -50,7 +50,7 @@ export function hazards(g,dt){
   if(!shot&&!touch)continue
   d.broken=s.cycle;g.pops.push({x:d.x,y:s.y-9,tint:1,start:g.time})
   if(shot)g.event('snow')
-  else hurt(g,({book:'Heavy reading!',frame:'Art attack!',icicle:'An icicle! Ice try!',plate:'Plate on the pate!'})[d.skin]||'Snow on the noggin!')
+  else hurt(g,({book:'Heavy reading!',frame:'Art attack!',icicle:'An icicle! Ice try!',plate:'Plate on the pate!',coal:'Coal on the noggin!'})[d.skin]||'Snow on the noggin!')
  }
  g.throwDelay=Math.max(0,g.throwDelay-dt)
  for(const e of g.enemies){

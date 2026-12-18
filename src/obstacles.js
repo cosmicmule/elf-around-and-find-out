@@ -3,6 +3,7 @@
 import {paint} from './route.js'
 import {CEILING} from './view.js'
 import {floor} from './surfaces.js'
+import {plank} from './cellar.js'
 const ink='#1d1022'
 const cycle=(o,t)=>{const s=(t+(o.offset||0))/o.period,n=Math.floor(s);return {n,age:(s-n)*o.period}}
 // A giant ornament on a chain.
@@ -116,6 +117,8 @@ export function drawObstacles(c,g,cam=-Infinity,width=Infinity){
   const since=g.crumbs.get(l),age=since===undefined?0:t-since,fall=Math.max(0,age-.55),back=age>2.9
   c.save();c.globalAlpha=back?(age-2.9)/.6:Math.max(0,1-fall*1.6)
   const shake=age&&!fall?Math.round(Math.sin(t*70)*1.5):0
+  // The cellar has its own cracked planks. They drop as one piece.
+  if(level.dark&&plank(c,{...l,y:l.y+(back?0:Math.round(fall*fall*300))},1,shake)){c.restore();continue}
   for(let u=0;u<l.w;u+=16){const w=Math.min(15,l.w-u),y=l.y+(back?0:fall*fall*300+fall*(u*7%30));box(l.x+u+shake,y,w,9,'#d99a55','#ffe0a0');rect(l.x+u+3+shake,y+4,3,2,'#a0643a');rect(l.x+u+9+shake,y+5,3,2,'#a0643a')}
   if(!age){rect(l.x+l.w*.35,l.y+1,1,7,ink);rect(l.x+l.w*.35+1,l.y+4,3,1,ink);rect(l.x+l.w*.7,l.y+2,1,6,ink)}
   c.restore()
@@ -205,7 +208,7 @@ export function drawShelves(c,g){
   const since=l.down?t-l.down:0,grow=l.down&&since>SHELF.back-.6
   if(l.down&&!grow){
    // Pieces tumble for a moment after the break.
-   if(since<.8)for(let u=0;u<l.w;u+=14){const f=since,y=l.y+f*f*420+f*(u*7%40),x=l.x+u+(u-l.w/2)*f*.6;rect(x-1,y-1,15,9,ink);rect(x,y,13,7,'#b9773e')}
+   if(since<.8&&!(g.level.dark&&plank(c,{...l,y:Math.round(l.y+since*since*420)},5)))for(let u=0;u<l.w;u+=14){const f=since,y=l.y+f*f*420+f*(u*7%40),x=l.x+u+(u-l.w/2)*f*.6;rect(x-1,y-1,15,9,ink);rect(x,y,13,7,'#b9773e')}
    // A faint outline shows where it will come back.
    c.save();c.globalAlpha=.25+.1*Math.sin(t*6);rect(l.x+3,l.y+4,l.w-6,2,'#ffe0a0');c.restore()
    continue
@@ -213,6 +216,7 @@ export function drawShelves(c,g){
   c.save()
   if(grow)c.globalAlpha=Math.min(1,(since-(SHELF.back-.6))/.6)
   const k=(l.wear||0)/SHELF.wear,shake=k>.75?Math.round(Math.sin(t*60)*1.5):0,x=l.x+shake
+  if(g.level.dark&&plank(c,l,k>.7?4:k>.3?3:2,shake)){c.restore();continue}
   rect(x+3,l.y+4-4,l.w-6,12,ink);rect(x+5,l.y+2,l.w-10,8,'#b9773e');rect(x+5,l.y+2,l.w-10,2,'#f0b866');rect(x+5,l.y+9,l.w-10,1,'#7a4424')
   for(let u=x+12;u<x+l.w-10;u+=22)rect(u,l.y+5,2,2,'#7a4424')
   // Cracks spread as the shelf wears out.

@@ -77,7 +77,7 @@ function bake(i){
  // Soft shadows keep action sprites brighter than the backdrop.
  rect(0,CEILING,480,244-CEILING,'#1509242e')
  for(const x of [0,480])glow(x,230,92,'#2b10294a')
- const ledges=platforms.filter(l=>!l.crumble&&l.x>=i*480&&l.x<i*480+480).map(l=>[l.x-i*480,l.y,l.w])
+ const ledges=platforms.filter(l=>!l.crumble&&!l.brittle&&l.x>=i*480&&l.x<i*480+480).map(l=>[l.x-i*480,l.y,l.w])
  for(const [x,y,w] of ledges){
    rect(x+3,y+4,w-6,10,ink)
    rect(x+5,y+6,w-10,6,wood)
@@ -105,7 +105,7 @@ export function drawRoute(c,cameraX,time,treesState=trees){
      if(Math.sin(time*3+x)>.1){rect(x,y-1,2,2,'#fff9ad');glow(x+1,y,6,'#ffc040b8')}
    }
    if(i===2){glow(240,223,46+Math.round(3*Math.sin(time*10)),'#ff922c60');for(let j=0;j<11;j++)glow(211+j*6,226-8*Math.sin(j+time*8),7,'#ffbc434b')}
-   for(const [x,y,w] of platforms.filter(l=>!l.crumble&&!l.secret&&l.x>=i*480&&l.x<i*480+480).map(l=>[l.x-i*480,l.y,l.w])){
+   for(const [x,y,w] of platforms.filter(l=>!l.crumble&&!l.brittle&&!l.secret&&l.x>=i*480&&l.x<i*480+480).map(l=>[l.x-i*480,l.y,l.w])){
      for(let j=0;j<w;j+=7)glow(x+4+j,y,6,'#ffb52b70')
      const p=x+4+((time*26+x)%(w-8))
      rect(p,y-2,1,6,'#fffbaf');rect(p-2,y,5,1,'#fffad8')

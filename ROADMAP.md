@@ -20,6 +20,10 @@ Patrol counts exclude gate reinforcements. A rush recruits up to two eligible ne
 
 **Shop today.** Start with 20 candy and earn 10 per ordinary capture. The Ribbon Fan, Magic Sack and Rocket Boots cost 30 each. Warm Scarf costs 40 and Fresh Cookie costs 50. Purchases carry between rooms for the night. Test whether the first shop offers a meaningful choice on each route.
 
+## Harder fights (December 18, built, not committed)
+
+Manny asked for exploding ornaments with area damage, boss special moves, smarter bosses and elves, and that tied elves get freed by others. Built as described in CLAUDE.md. Open: whether candy drops should fall to about 3 per elf, and how the new fights feel in person.
+
 ## Build order (Manny)
 
 1. ~~Intro, no pop-ups, new level goal, longer and harder levels.~~ Done.

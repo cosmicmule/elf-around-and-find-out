@@ -1,16 +1,16 @@
 // Picked on the title screen and fixed for the whole night.
+// wits: how quickly bosses and elves react to Santa. fuse: how long an ornament bomb fizzes.
 // pace: elf speed. throws: time between ornaments. wraps: ribbon a boss needs. grace: safe time after a hit. short: ambushes skip their last wave.
 export const modes={
- easy:{name:'Easy',rushInterval:0,text:'6 hearts, 5 cookies and slower elves',hearts:6,cookies:5,pace:.82,throws:1.6,wraps:.75,grace:1.4,short:true},
- normal:{name:'Normal',rushInterval:8,text:'4 hearts and 3 cookies',hearts:4,cookies:3,pace:1,throws:1,wraps:1,grace:1},
- hard:{name:'Hard',rushInterval:4,text:'3 hearts, 2 cookies and faster elves',hearts:3,cookies:2,pace:1.18,throws:.7,wraps:1,grace:1.1}
+ easy:{name:'Easy',rushInterval:0,text:'6 hearts, 5 cookies and slower elves',hearts:6,cookies:5,fuse:1.3,wits:.6,pace:.82,throws:1.6,wraps:.75,grace:1.4,short:true},
+ normal:{name:'Normal',rushInterval:8,text:'4 hearts and 3 cookies',hearts:4,cookies:3,fuse:1,wits:1,pace:1,throws:1,wraps:1,grace:1},
+ hard:{name:'Hard',rushInterval:4,text:'3 hearts, 2 cookies and faster elves',hearts:3,cookies:2,fuse:.85,wits:1.4,pace:1.18,throws:.7,wraps:1,grace:1.1}
 }
-// Reduce patrol speed, throw frequency and boss resistance together.
+// Reduce patrol speed and throw frequency together. Bosses keep their full wrap counts, since Manny asked for longer, harder fights.
 const pressure=.75
 for(const mode of Object.values(modes)){
  mode.pace*=pressure
  mode.throws/=pressure
- mode.wraps*=pressure
 }
 const KEY='seasons-beatings-difficulty'
 export function load(){try{const id=localStorage.getItem(KEY);return Object.hasOwn(modes,id)?id:'normal'}catch{return 'normal'}}

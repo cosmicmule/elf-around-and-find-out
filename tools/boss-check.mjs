@@ -19,6 +19,11 @@ function fight(level,clumsy,gear){
    next=time+(clumsy?.12+Math.random()*.25:.03+Math.random()*.06);held=new Set()
    const b=g.fight,p=g.player,d=b.x-p.x,side=Math.sign(d)||1
    if(b.tied){held.add(d>0?'KeyD':'KeyA');if(Math.abs(d)<40){held.clear();held.add(p.ground&&p.y<b.y-50?'KeyS':'KeyE')}}
+   else if(b.flood&&!(p.ground&&p.y<a.y-20)){
+    // Icing is coming: get up on the nearest shelf.
+    const shelf=level.platforms.filter(l=>!l.down&&l.y<a.y&&l.y>a.y-110&&l.x+l.w>a.x&&l.x<a.x+a.w).sort((l,m)=>Math.abs(l.x+l.w/2-p.x)-Math.abs(m.x+m.w/2-p.x))[0]
+    if(shelf){const mid=shelf.x+shelf.w/2;if(Math.abs(mid-p.x)>shelf.w/2-12)held.add(mid>p.x?'KeyD':'KeyA');if(Math.abs(mid-p.x)<shelf.w/2+30&&(p.ground||p.vy>-30&&p.jumps))held.add('Space')}
+   }
    else{
     const reach=clumsy?42:62
     const low=g.bolts.some(o=>Math.abs(o.x-p.x)<reach&&(o.x-p.x)*o.vx<0&&o.y>p.y-40)||['slide','dive'].includes(b.state)&&Math.abs(d)<(clumsy?85:115)&&b.y>p.y-60
@@ -122,4 +127,25 @@ import {modes} from '../src/difficulty.js'
   const odds=[parlor,kitchen,chimney].map(l=>{let n=0;for(let i=0;i<40;i++)n+=fight(l,false,gear(id)).status==='won';return l.boss+' '+n});console.log(id,'boss wins of 40:',odds.join(', '))
   for(const o of odds)assert.ok(+o.split(' ')[1]>3,id+' '+o)
  }
+}
+{ // Crumble's icing floods the floor: on a shelf Santa is safe, on the floor he is hurt.
+ for(const up of [true,false]){
+  const g=arena(kitchen),b=g.fight;b.state='flood';b.t=1.2;b.flood=1;g.hit=0
+  const shelf=kitchen.platforms.find(l=>l.y<244&&l.x>kitchen.arena.x)
+  Object.assign(g.player,up?{x:shelf.x+20,y:shelf.y,ground:true,vy:0}:{x:kitchen.arena.x+200,y:244})
+  const hp=g.hp;b.x=kitchen.arena.x+600;step(g,30)
+  assert.equal(g.hp,up?hp:hp-1,up?'safe on the shelf':'hurt on the floor')
+ }
+ console.log('Icing flood: shelves are safe')
+}
+{ // Arena shelves wear out under Santa, break, and grow back.
+ const g=arena(parlor),b=g.fight;b.state='ready';b.t=0
+ const shelf=parlor.platforms.find(l=>l.brittle)
+ Object.assign(g.player,{x:shelf.x+30,y:shelf.y,ground:true,vy:0});g.hit=99
+ let t=0;while(!shelf.down&&t<10){b.state='ready';b.t=0;step(g,1);t+=1/60}
+ assert.ok(shelf.down&&t>2&&t<3,'breaks after '+t.toFixed(1)+' s')
+ step(g,40);assert.ok(g.player.y>shelf.y+20,'Santa falls through')
+ const back=g.time+6;while(shelf.down&&g.time<back+1){b.state='ready';b.t=0;step(g,10)}
+ assert.equal(shelf.down,0,'grows back');assert.ok(parlor.platforms.filter(l=>l.brittle).length===4&&kitchen.platforms.filter(l=>l.brittle).length===2)
+ console.log('Arena shelves break after',t.toFixed(1),'s and grow back')
 }

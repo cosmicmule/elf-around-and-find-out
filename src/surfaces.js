@@ -2,7 +2,7 @@ export const floor=244
 export function surfaceBelow(level,x,y){
  let found=null
  for(const l of level.platforms)
-  if(!l.crumble&&x>=l.x-4&&x<=l.x+l.w+4&&l.y>=y-1&&(!found||l.y<found.y))found=l
+  if(!l.crumble&&!l.down&&x>=l.x-4&&x<=l.x+l.w+4&&l.y>=y-1&&(!found||l.y<found.y))found=l
  return found||{x:0,y:floor,w:level.width,ground:true}
 }
 // How far an elf on the floor may wander before a wall or a spill stops it.

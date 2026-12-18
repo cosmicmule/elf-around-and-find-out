@@ -51,3 +51,23 @@ for(const weapon of ['bow','snow']){
  }
 }
 console.log('Archers and pitchers: warnings, hits, dodges, blocks and interruptions passed')
+{ // Ornament bombs land, fizz, then burst. Leaving the ring or tying the bomb avoids the blast, and elves nearby get dazed.
+ const {BOMB}=await import('../src/hazards.js')
+ for(const response of ['stay','leave','defuse','elf']){
+  const g=new Runner(()=>{},{...parlor,boss:null})
+  g.enemies=[];g.toys=[];g.traps=[];g.player.x=300;g.hit=0
+  const play=(n,...keys)=>{while(n--)g.update(1/60,new Set(keys))}
+  g.baubles.push({x:325,y:200,vx:0,vy:0,gravity:396,tint:0,age:0,floor:244})
+  play(34);const b=g.baubles[0];assert.ok(b&&b.lit>0,'lands and lights')
+  if(response==='elf'){const e={voice:2,x:315,y:244,home:244,dx:-1,stun:0,carrying:false,left:250,right:350,vy:0,speed:0};g.enemies=[e];g.player.x=60}
+  if(response==='leave')play(30,'KeyA')
+  if(response==='defuse')g.shots.push({x:b.x,y:b.y,vx:0,vy:0,age:0,trail:[],color:0})
+  play(90)
+  assert.equal(g.baubles.length,0)
+  if(response==='stay')assert.equal(g.hp,g.max-1)
+  if(response==='leave'||response==='defuse')assert.equal(g.hp,g.max)
+  if(response==='elf'){assert.equal(g.hp,g.max);assert.ok(g.enemies[0].stun>0)}
+  assert.ok(BOMB.radius>20)
+ }
+ console.log('Ornament bombs: fuse, blast, escape, defuse and dazed elves passed')
+}

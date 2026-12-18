@@ -54,9 +54,14 @@ export function tactics(g,dt){
   const cry=target.panic==='HELP ME!'
   if(target.stun<1.1||target.stun>3.8||target.vy||g.enemies.filter(h=>h.help===target).length>=1)continue
   const dist=e=>Math.abs(e.x-target.x)
-  const h=g.enemies.filter(e=>available(e)&&(!jobs||cry||e.voice===4)&&reachable(e,target)&&dist(e)<(cry?Math.min(340,(target.stun-.9)*170):jobs?Math.min(320,(target.stun-.8)*150):Math.min(210,(target.stun-.95)*103))).sort((a,b)=>dist(a)-dist(b))[0]
+  // Any free elf comes to untie a friend. Ivy and anyone answering a cry for help come from further away.
+  const wits=g.mode.wits??1,far=e=>cry?Math.min(340,(target.stun-.9)*170):e.voice===4?Math.min(320,(target.stun-.8)*150):Math.min(220,(target.stun-.95)*110*wits)
+  if(!cry&&target.stun>4-.25/wits)continue
+  const h=g.enemies.filter(e=>available(e)&&reachable(e,target)&&dist(e)<far(e)).sort((a,b)=>dist(a)-dist(b))[0]
   if(!h)continue
-  h.help=target;h.progress=0;h.wind=0
+  h.help=target;h.progress=0;h.wind=0;h.rushAt=0
+  // Untying takes about a second and a half, quicker for Ivy and on Hard.
+  h.need=1.5/wits*(h.voice===4?.7:1)
   if(target.home===244)ground(g,h)
   if(dist(p)<250)g.event('rescue',h)
  }
@@ -66,6 +71,30 @@ export function tactics(g,dt){
  }
  if(jobs)command(g,dt)
  rushes(g)
+ dodge(g)
+ keepAway(g)
+}
+// Some elves hop over a ribbon coming at them. More of them on Hard, hardly any on Easy.
+function dodge(g){
+ const chance=.2*(g.mode.wits??1)**2
+ for(const s of g.shots){
+  if(s.read||Math.abs(s.vy)>Math.abs(s.vx)*.6)continue
+  const e=g.enemies.find(e=>available(e)&&!e.vy&&!e.rushAt&&e.y===e.home&&(e.x-s.x)*Math.sign(s.vx)>24&&(e.x-s.x)*Math.sign(s.vx)<70&&Math.abs(s.y-e.y+15)<19)
+  if(!e)continue
+  s.read=true
+  if(g.time<(e.hopped??-9)+1.6||Math.random()>chance)continue
+  e.hopped=g.time;e.vy=-230
+ }
+}
+// Archers, pitchers and Pip back away when Santa gets close, so they can keep throwing.
+function keepAway(g){
+ const p=g.player
+ for(const e of g.enemies){
+  if(!available(e)||e.rushAt||e.wind||!(e.weapon||e.voice===1)||Math.abs(e.y-p.y)>30)continue
+  const d=e.x-p.x
+  const away=Math.sign(d)||1
+  if(Math.abs(d)<95&&(away<0?e.x>e.left+6:e.x<e.right-6))e.dx=away
+ }
 }
 export function cooperate(g,e,dt){
  if(e.rushAt){
@@ -85,8 +114,8 @@ export function cooperate(g,e,dt){
   e.dx=Math.sign(d)||1
   if(Math.abs(d)>26)e.x+=e.dx*dt*(target.panic==='HELP ME!'?175:g.level.jobs?150:110)
   else if(Math.abs(e.y-target.y)<10){
-   e.progress+=dt*(g.level.jobs?1.25:1)
-   if(e.progress>=.88){
+   e.progress+=dt
+   if(e.progress>=(e.need||1.5)){
     target.stun=0;e.help=null;e.progress=0
     g.event('freed',target)
    }

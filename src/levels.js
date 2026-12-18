@@ -113,3 +113,9 @@ export const chimney={
   K(3,375,64,'bow'),K(1,380,-392,'snow'),K(3,235,-676,'bow')],
  toys:()=>[]
 }
+
+// Shelves in a boss arena wear out under Santa, break and grow back, so nobody can hide up there (Manny, 2026-12-18).
+for(const level of [parlor,kitchen]){
+ const a=level.arena
+ for(const l of level.platforms)if(l.y<a.y&&l.x+l.w>a.x&&l.x<a.x+a.w)l.brittle=true
+}

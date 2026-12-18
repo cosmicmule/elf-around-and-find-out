@@ -57,7 +57,7 @@ function bake(i){
   rect(x,l.y+8,1,49,ink);rect(x+l.w-1,l.y+8,1,49,ink)
  }
   if(i===1){cut(122,122,71,75,164,187);glow(192,222,34,'#ff9a3a66')}
- for(const l of kitchen.platforms.filter(l=>!l.crumble&&l.x<left+480&&l.x+l.w>left))ledge(rect,l,l.x-left)
+ for(const l of kitchen.platforms.filter(l=>!l.crumble&&!l.brittle&&l.x<left+480&&l.x+l.w>left))ledge(rect,l,l.x-left)
  for(const [a,b] of kitchen.ice)if(a<left+480&&b>left){puddle(rect,a-left,b-a)}
  return cv
 }

@@ -26,17 +26,13 @@ const step=(g,n,...k)=>{const keys=new Set(k);while(n--)g.update(1/60,keys)}
  const g=quiet(d.x,end);step(g,200);assert.equal(g.hp,g.max-1)
  assert.ok([...Array(40)].some((_,i)=>dropAt(chimney,d,i/10).warn))
 }
-{ // Holly's crew leaps to Santa's ledge and Ivy climbs to a tied friend.
- const g=quiet(90,-128),e=g.sample
- g.enemies=[{...e,voice:3,x:140,y:-128,home:-128,left:48,right:152,cool:0,speed:0},{...e,voice:2,x:90,y:-58,home:-58,left:48,right:122,hop:99,speed:0}]
- g.taunted=true;let landed=false
- for(let i=0;i<130;i++){step(g,1);if(g.enemies[1].y===-128)landed=true}
- assert.ok(landed)
+{ // Ivy climbs to a tied friend. Holly's crew no longer leaps in, since Manny removed swarms.
+ const e=quiet(90,-128).sample
  const h=quiet(420,244)
  h.enemies=[{...e,voice:6,x:80,y:-58,home:-58,left:48,right:122,speed:0},{...e,voice:4,x:100,y:-128,home:-128,left:48,right:152,cool:0,speed:0}]
  h.wrap(h.enemies[0],0);step(h,200);assert.equal(h.enemies[0].stun,0)
 }
-console.log('Baskets, warm air, snow, leaping crew and climbing rescue passed')
+console.log('Baskets, warm air, snow and climbing rescue passed')
 // The simulated player plans a route between ledges, then jumps it.
 const nodes=[...chimney.platforms.map(p=>({...p})),{x:40,y:floor,w:400,ground:true}]
 const at=o=>nodes.reduce((best,n)=>o.x>=n.x-5&&o.x<=n.x+n.w+5&&n.y>=o.y-2&&(!best||n.y<best.y)?n:best,null)

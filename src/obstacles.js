@@ -36,6 +36,7 @@ export function gone(g,l){
 export const spillAt=(level,x)=>level.spills?.find(s=>x>s.x&&x<s.x+s.w)
 export function setUp(g){
  g.crumbs=new Map()
+ for(const l of g.level.platforms)if(l.brittle){l.wear=0;l.down=0}
  g.traps=(g.level.traps||[]).map(o=>({...o,y:o.y??floor}))
 }
 export function obstacles(g,dt,hurt){
@@ -177,4 +178,47 @@ function drawDrop(c,d,t,level,g,rect,box){
  }
  if(s.y===null){look(d.x+(s.warn?Math.round(Math.sin(t*55)*2):0),d.y);if(s.warn){rect(d.x-2,d.y+4,4,7,'#ffe374');rect(d.x-2,d.y+13,4,3,'#ffe374')}}
  else if(d.broken!==s.cycle)look(d.x,s.y)
+}
+
+// Boss-arena shelves: standing wears them down, then they break and grow back.
+export const SHELF={wear:2.4,heal:.2,back:6}
+export function brittle(g,dt){
+ const p=g.player,b=g.fight,wits=g.mode.wits??1
+ for(const l of g.level.platforms){
+  if(!l.brittle)continue
+  if(!b){l.wear=0;l.down=0;continue}
+  if(l.down){
+   // Icing on the way? Crumble's flood brings the shelves back so there is always somewhere to stand.
+   if(g.time-l.down>SHELF.back||b.flood<0){l.down=0;l.wear=0;g.event('boing')}
+   continue
+  }
+  const on=p.ground&&p.y===l.y&&p.x>=l.x-4&&p.x<=l.x+l.w+4
+  if(on&&!b.flood&&!b.tied)l.wear+=dt*wits
+  else l.wear=Math.max(0,l.wear-dt*SHELF.heal)
+  if(l.wear>=SHELF.wear){l.down=g.time;l.wear=0;g.event('clank');if(on){p.ground=false}}
+ }
+}
+export function drawShelves(c,g){
+ const {rect}=paint(c),t=g.time
+ for(const l of g.level.platforms){
+  if(!l.brittle)continue
+  const since=l.down?t-l.down:0,grow=l.down&&since>SHELF.back-.6
+  if(l.down&&!grow){
+   // Pieces tumble for a moment after the break.
+   if(since<.8)for(let u=0;u<l.w;u+=14){const f=since,y=l.y+f*f*420+f*(u*7%40),x=l.x+u+(u-l.w/2)*f*.6;rect(x-1,y-1,15,9,ink);rect(x,y,13,7,'#b9773e')}
+   // A faint outline shows where it will come back.
+   c.save();c.globalAlpha=.25+.1*Math.sin(t*6);rect(l.x+3,l.y+4,l.w-6,2,'#ffe0a0');c.restore()
+   continue
+  }
+  c.save()
+  if(grow)c.globalAlpha=Math.min(1,(since-(SHELF.back-.6))/.6)
+  const k=(l.wear||0)/SHELF.wear,shake=k>.75?Math.round(Math.sin(t*60)*1.5):0,x=l.x+shake
+  rect(x+3,l.y+4-4,l.w-6,12,ink);rect(x+5,l.y+2,l.w-10,8,'#b9773e');rect(x+5,l.y+2,l.w-10,2,'#f0b866');rect(x+5,l.y+9,l.w-10,1,'#7a4424')
+  for(let u=x+12;u<x+l.w-10;u+=22)rect(u,l.y+5,2,2,'#7a4424')
+  // Cracks spread as the shelf wears out.
+  const n=Math.floor(k*6)
+  for(let i=0;i<n;i++){const cx=x+10+((i*37)%(l.w-20));rect(cx,l.y+2,1,4,ink);rect(cx+1,l.y+5,1,4,ink);rect(cx-2,l.y+6,2,1,ink)}
+  if(k>.75)for(let i=0;i<3;i++)rect(x+8+((t*40+i*29)%(l.w-16)),l.y+11+((t*30+i*7)%8),2,2,'#d9a56b')
+  c.restore()
+ }
 }

@@ -6,7 +6,7 @@ import {boss,startBoss} from './boss.js'
 import {modes,layout} from './difficulty.js'
 import {checkpoints} from './checks.js'
 import {ambushes,bounds,callOff} from './ambush.js'
-import {obstacles,setUp,gone,spillAt} from './obstacles.js'
+import {obstacles,setUp,gone,spillAt,brittle} from './obstacles.js'
 import {work,fakes,slide,settle,interrupt} from './jobs.js'
 
 // Voice doubles as the outfit. Alternate so every room mixes the cast.
@@ -167,7 +167,7 @@ export class Runner{
     p.ground=false;p.on=null
     let surface=floor
     for(const l of platforms){
-      if(l.crumble&&gone(this,l))continue
+      if(l.crumble&&gone(this,l)||l.down)continue
       if(old<=l.y&&p.y>=l.y&&p.x>=l.x-4&&p.x<=l.x+l.w+4)surface=Math.min(surface,l.y)
     }
     for(const l of this.lifts){
@@ -220,6 +220,7 @@ export class Runner{
       this.check={x:level.tall?p.x:level.arena.x+40,y:level.arena.y};startBoss(this)
     }
     if(this.cleared&&Math.abs(p.x-level.exit.x)<16&&p.y>level.exit.y-30){this.status='won';return}
+    brittle(this,dt)
     if(this.fight){boss(this,dt,hurt);rallies(this,dt);if(this.status!=='play')return}
     else rallies(this,dt)
     tactics(this,dt)

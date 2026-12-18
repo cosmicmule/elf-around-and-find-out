@@ -14,11 +14,11 @@ import {Intro} from './intro.js'
 import {drawCave,drawBagged} from './scenes.js'
 import {drawChecks,drawSigns} from './checks.js'
 import {drawAmbush,bounds} from './ambush.js'
-import {drawObstacles} from './obstacles.js'
+import {drawObstacles,drawShelves} from './obstacles.js'
 import {Mixer} from './audio.js'
 import {drawKevin,beat} from './kevin.js'
 import {W,H,CEILING} from './view.js'
-import {drawBoss,drawGate,shouting} from './boss-art.js'
+import {drawBoss,drawGate,drawDark,shouting} from './boss-art.js'
 import {Shop,stock,drawDoor,drawCookie} from './shop.js'
 import {stages,house,caveIn} from './stages.js'
 import {modes,load,save} from './difficulty.js'
@@ -312,7 +312,7 @@ function draw(){
  if(level.tall){drawChimney(c,Math.round(camY*3)/3,t);drawClimb(c,run);drawProps(c,run)}
  else if(level.jobs){drawKitchen(c,cam,t);drawProps(c,run)}
  else drawRoute(c,cam,t)
- drawObstacles(c,run,cam,W);drawKevin(c,run,t);drawWay(t);drawDoor(c,run);drawSigns(c,run);drawChecks(c,run,t);drawCookie(c,run,t);drawGate(c,run);drawAmbush(c,run);drawExit(c,run,t)
+ drawObstacles(c,run,cam,W);drawShelves(c,run);drawKevin(c,run,t);drawWay(t);drawDoor(c,run);drawSigns(c,run);drawChecks(c,run,t);drawCookie(c,run,t);drawGate(c,run);drawAmbush(c,run);drawExit(c,run,t)
  drawHazards(c,run)
  for(let item of run.items){
  figure(item.x,item.y,1.45,()=>gift(c,0,0))
@@ -335,7 +335,7 @@ function draw(){
  if(e.help&&!e.stun){
   const x=e.x-19,y=e.y-49
   c.fillStyle='#24152c';c.fillRect(x,y,38,6)
-  c.fillStyle='#ffcb4a';c.fillRect(x+1,y+1,36*e.progress/.88,4)
+  c.fillStyle='#ffcb4a';c.fillRect(x+1,y+1,36*Math.min(1,e.progress/(e.need||1.5)),4)
   tag('UNTYING!',e.x,e.y-53)
  }
  if(readyRush)tag('RUSH!',e.x,e.y-54)
@@ -346,6 +346,8 @@ function draw(){
  }
  for(const f of run.fakes)if(Math.abs(f.x-run.player.x)<120&&Math.abs(f.y-run.player.y)<90)tag('GIFT?',f.x,f.y-26)
  for(let s of run.shots)drawRibbon(c,s,t)
+ // The soot cloud hides the room, but Sooty and his soot stay visible so every shot can be dodged.
+ drawDark(c,run)
  drawBoss(c,run)
  if(run.hit&&Math.floor(t*12)%2)c.globalAlpha=.5
  figure(p.x,p.y,1.32,()=>santa(c,0,0,p.dx,p.dy,p.moving||!p.ground,t,'blaster',flap(captures.santaTalks)))
@@ -449,8 +451,10 @@ if(mixer.ctx){
  mixer.ctx.onstatechange=musicIcon
  // Autoplay may be suspended until the first user gesture.
  const unlock=e=>{
-  if(mode==='title'&&!e.target.closest?.('[data-go=theme]')&&mixer.ctx.state==='suspended')mixer.ctx.resume()
+  // Any key or click wakes the sound again, in any screen. Browsers can suspend it on load, after full screen or after the tab sleeps.
+  if(!e.target.closest?.('[data-go=theme]')&&mixer.ctx.state!=='running'&&mixer.ctx.state!=='closed')mixer.ctx.resume()
  }
  for(const type of ['pointerdown','click','keydown'])window.addEventListener(type,unlock,true)
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&navigator.userActivation?.hasBeenActive&&mixer.ctx.state!=='running')mixer.ctx.resume()})
 }
 menu();requestAnimationFrame(frame)

@@ -80,11 +80,38 @@ export function drawBoss(c,g){
   if(o.kind==='wave'){for(let i=0;i<3;i++){const h=13-i*4;rect(-Math.sign(o.vx)*i*7-3,-h,6,h,i?'#bcd0ff':'#fff')}}
   else if(o.kind==='walnut'){blob(rect,0,0,5,5,'#a8632f','#dc9450');rect(0,-5,1,10,'#6b3a25')}
   else if(o.kind==='soot'){blob(rect,0,0,5+Math.sin(o.age*20),5,'#34283d','#ff9b3d')}
+  else if(o.kind==='ember'){
+   if(o.wait>0){c.globalAlpha=.5+.5*Math.sin(o.age*30);rows(rect,0,0,6,3,'#ff9b3d');rect(-1,4,2,200,'#ff6a2a33');c.globalAlpha=1}
+   else{blob(rect,0,0,4,5,'#ff6a2a','#ffe374');rect(-1,-12,2,7,'#ff9b3d88')}
+  }
+  else if(o.kind==='pin'){c.rotate(o.age*16);box(rect,-13,-3,26,6,'#d9a56b','#f4cf98');box(rect,-19,-2,6,4,'#a8632f');box(rect,13,-2,6,4,'#a8632f')}
+  else if(o.kind==='soldier'){
+   const step=Math.floor(o.age*8)%2,f=Math.sign(o.vx)||1
+   c.scale(f,1)
+   box(rect,-4,-6,3,6-step*2,'#1d2d6b');box(rect,1,-6,3,4+step*2,'#1d2d6b')
+   box(rect,-5,-16,10,10,'#d6213d','#ff6a7a');rect(-5,-12,10,2,'#ffd548')
+   box(rect,-4,-22,8,6,'#f3c79a');rect(1,-20,2,2,ink)
+   box(rect,-4,-31,8,9,'#1d1022','#433057');rect(-4,-24,8,2,'#ffd548')
+   box(rect,5,-20,2,10,'#c0c4d6')
+   if(o.hp<2){c.globalAlpha=.8;rect(-6,-14,12,2,'#ff61ae');c.globalAlpha=1}
+  }
   else{c.rotate(o.age*13);blob(rect,0,0,8,8,'#4a4458','#8d86a4');rows(rect,0,0,5,5,'#2c2838');box(rect,9,-2,12,4,'#a8632f')}
   c.restore()
  }
+ const a=g.level.arena
+ // Crumble's icing flood: a shimmer warns, then the whole floor is frosted.
+ if(b.flood){
+  const k=b.flood<0?.35+.3*Math.sin(t*20):1
+  c.save();c.globalAlpha=k
+  for(let x=a.x;x<a.x+a.w;x+=6){const h=b.flood<0?2:4+Math.round(2*Math.sin(x*.7+t*3));rect(x,a.y-h,6,h+2,'#fff3f6');rect(x,a.y-h,6,1,'#ff9cc0')}
+  if(b.flood>0)for(let x=a.x+11;x<a.x+a.w;x+=29)rect(x,a.y-9-((t*7+x)%5),3,3,['#ff4f7b','#51d6c0','#ffd548'][x%3])
+  c.restore()
+ }
+ if(b.twin?.hp>0){c.save();c.translate(Math.round(b.twin.x),Math.round(b.twin.y));c.scale(.6,.6);sooty(c,rect,{...b,state:'drift',shots:0,dx:p0(g,b.twin)},t);c.restore()}
  c.save();c.translate(Math.round(b.x),Math.round(b.y))
  c.globalAlpha=.35;rows(rect,0,g.level.arena.y-b.y,b.w+6,2,ink);c.globalAlpha=1
+ if(b.state==='drum')c.translate(Math.sin(t*60)*1.5,0)
+ if(b.state==='charge'){c.rotate(b.dx*.5);c.translate(0,8)}
  if(b.dx>0&&b.kind!=='sooty')c.scale(-1,1)
  if(b.flash){c.globalAlpha=.6;c.translate(Math.sin(t*90)*2,0)}
  art[b.kind](c,rect,b,t);c.globalAlpha=1
@@ -95,7 +122,8 @@ export function drawBoss(c,g){
  }
  c.restore()
  if(b.tied){c.save();c.translate(b.x,b.y-b.h*.1);c.scale(2,2);drawWrap(c,0,0,b.color??0,t);c.restore()}
- if(b.state==='dizzy'||b.tied)for(let i=0;i<5;i++){const a=t*5+i*1.26;rect(b.x+Math.cos(a)*25,b.y-b.h-13+Math.sin(a)*5,4,4,'#ffe374')}
+ if(b.state==='drum')for(let i=0;i<3;i++)rect(b.x-10+i*9,b.y-b.h-14-((t*12+i*3)%6),3,3,'#ffe374')
+ if(b.state==='dizzy'||b.state==='dazed'||b.tied)for(let i=0;i<5;i++){const a=t*5+i*1.26;rect(b.x+Math.cos(a)*25,b.y-b.h-13+Math.sin(a)*5,4,4,'#ffe374')}
 }
 // The candy-cane gate at the end of a level leads to the boss.
 export function drawGate(c,g){
@@ -108,5 +136,17 @@ export function drawGate(c,g){
  c.save();c.beginPath();c.rect(x-4,127,22,118);c.clip()
  rect(x-2,127-lift,18,118,ink)
  for(let y=127-lift;y<245-lift;y+=12){rect(x-1,y,7,6,'#e8324a');rect(x-1,y+6,7,6,'#fff6ec');rect(x+8,y+6,7,6,'#e8324a');rect(x+8,y,7,6,'#fff6ec')}
+ c.restore()
+}
+const p0=(g,w)=>g.player.x<w.x?-1:1
+// Sooty's soot cloud darkens everything but a small circle around Santa.
+export function drawDark(c,g){
+ const b=g.fight
+ if(!b?.dark)return
+ const p=g.player,x=p.x,y=p.y-24
+ c.save();c.globalAlpha=b.dark*.9
+ const fog=c.createRadialGradient(x,y,38,x,y,120)
+ fog.addColorStop(0,'rgba(15,8,20,0)');fog.addColorStop(1,'#0f0814')
+ c.fillStyle=fog;c.fillRect(x-700,y-500,1400,1000)
  c.restore()
 }

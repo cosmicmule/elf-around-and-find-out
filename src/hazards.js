@@ -76,13 +76,29 @@ export function hazards(g,dt){
   }else{
    const snow=kind==='snow',flight=snow?1.13:.91,y=e.y-48
    const gravity=snow?535:396,target=snow?e.aimY:p.y
-   g.baubles.push({kind,x,y,vx:(e.aim-x)/flight,vy:(target-18-y)/flight-gravity*flight/2,gravity,tint:snow?1:e.tint,age:0})
+   g.baubles.push({kind,x,y,vx:(e.aim-x)/flight,vy:(target-18-y)/flight-gravity*flight/2,gravity,tint:snow?1:e.tint,age:0,floor:target})
   }
   if(jobs&&!pip)e.lob=5.5
   g.event('dash')
  }
  g.baubles=g.baubles.filter(b=>{
   b.age+=dt
+  // Ornaments are bombs: they land, fizz and burst. A ribbon wraps one up before it goes off.
+  if(!b.kind){
+   if(b.lit===undefined){
+    const old=b.y
+    b.x+=b.vx*dt;b.vy+=(b.gravity??396)*dt;b.y+=b.vy*dt
+    // It only settles on the ledge Santa stood on, never on one it passes over.
+    const s=surfaceBelow(g.level,b.x,Math.max(old,(b.floor??old)-1)-1)
+    if(b.vy>0&&b.y>=s.y){b.y=s.y-6;b.lit=BOMB.fuse*(g.mode.fuse??1);b.fuse=b.lit;g.event('dash')}
+   }
+   const ribbon=g.shots.find(s=>Math.hypot(s.x-b.x,s.y-b.y)<(b.lit===undefined?12:15))
+   if(ribbon){g.event('paper');g.pops.push({...b,start:g.time,bow:true});return false}
+   const touch=b.lit===undefined&&Math.abs(p.x-b.x)<17&&b.y>p.y-48&&b.y<p.y+3
+   if(b.lit!==undefined)b.fuse-=dt
+   if(!touch&&(b.lit===undefined||b.fuse>0))return b.age<4&&b.y<floorOf(g)+40
+   blast(g,b);return false
+  }
   b.x+=b.vx*dt;b.vy+=(b.gravity??396)*dt;b.y+=b.vy*dt
   const touch=Math.abs(p.x-b.x)<17&&b.y>p.y-48&&b.y<p.y+3
   const ribbon=g.shots.find(s=>Math.hypot(s.x-b.x,s.y-b.y)<12)
@@ -92,7 +108,17 @@ export function hazards(g,dt){
   g.pops.push({...b,start:g.time})
   return false
  })
- g.pops=g.pops.filter(b=>g.time-b.start<.32)
+ g.pops=g.pops.filter(b=>g.time-b.start<(b.boom?.5:.32))
+}
+export const BOMB={fuse:1,radius:36}
+const floorOf=g=>g.level.tall?g.player.y+300:244
+// Everyone inside the ring gets it: Santa loses a heart, elves are left dazed and ready to bag.
+function blast(g,b){
+ const p=g.player,r=BOMB.radius
+ g.pops.push({x:b.x,y:b.y,tint:b.tint,start:g.time,boom:true})
+ g.event('thud')
+ if(Math.hypot(p.x-b.x,p.y-20-b.y)<r+14){const before=g.hp;hurt(g,'Ka-boom! Tinsel everywhere!');if(g.hp<before){p.vy=-170;p.ground=false;p.vx=Math.sign(p.x-b.x||1)*120}}
+ for(const e of g.enemies)if(!e.stun&&Math.hypot(e.x-b.x,e.y-15-b.y)<r+10)g.wrap(e,b.tint,Math.sign(e.x-b.x)*40)
 }
 const colors=['#ff3157','#2fe2bc','#ffab18','#d571ff']
 function orb(c,x,y,tint){
@@ -186,15 +212,63 @@ export function drawHazards(c,g){
   c.restore()
  }
  for(const b of g.baubles){
+  if(!b.kind&&b.lit!==undefined){fizz(c,b,t);continue}
   if(b.kind==='bow')dart(c,b.x,b.y,b.vx)
   else if(b.kind==='snow')snowball(c,b.x,b.y)
   else orb(c,b.x,b.y,b.tint)
  }
  for(const b of g.pops){
   const age=t-b.start
+  if(b.boom){boom(c,b,age);continue}
+  if(b.bow){bowPop(c,b,age);continue}
   for(let i=0;i<9;i++){
    c.fillStyle=i%2?'#fff38d':colors[b.tint]
    c.fillRect(b.x+age*85*Math.cos(i*7),b.y+age*85*Math.sin(i*7)+165*age*age,2,2)
   }
  }
+}
+
+// A lit ornament sits on the floor with a spitting fuse. The ring shows how far the blast reaches and flashes faster near the end.
+function fizz(c,b,t){
+ const left=Math.max(0,b.fuse/b.lit),rate=4+18*(1-left),on=Math.sin(t*rate*Math.PI)>0
+ c.save()
+ c.strokeStyle=on?'#ff3157':'#ffde6d';c.globalAlpha=.55+.35*(1-left);c.lineWidth=1.5
+ c.setLineDash([4,3]);c.lineDashOffset=-t*20
+ c.beginPath();c.ellipse(b.x,b.y+5,BOMB.radius,BOMB.radius*.28,0,0,7);c.stroke()
+ c.globalAlpha=.12+.2*(1-left);c.fillStyle='#ff3157';c.fill()
+ c.restore()
+ orb(c,b.x+Math.sin(t*60)*(1-left)*1.5,b.y,b.tint)
+ // Sparks from the cap.
+ for(let i=0;i<4;i++){
+  const a=t*17+i*1.7
+  c.fillStyle=i%2?'#fff38d':'#ff9d37'
+  c.fillRect(b.x+Math.cos(a)*4,b.y-12+Math.sin(a)*3-((t*9+i)%1)*5,1.5,1.5)
+ }
+}
+function boom(c,b,age){
+ const k=age/.5,r=BOMB.radius*(.4+.8*k)
+ c.save()
+ c.globalAlpha=1-k
+ c.fillStyle='#ff8a1f';c.beginPath();c.arc(b.x,b.y-4,r*.95*(1-k*.4),0,7);c.fill()
+ c.fillStyle='#ffd552';c.beginPath();c.arc(b.x,b.y-4,r*.7*(1-k*.5),0,7);c.fill()
+ c.fillStyle='#fffbe6';c.beginPath();c.arc(b.x,b.y-4,r*.4*(1-k),0,7);c.fill()
+ c.strokeStyle='#fff3b0';c.lineWidth=2
+ for(let i=0;i<10;i++){const a=i*.63+1;c.beginPath();c.moveTo(b.x+Math.cos(a)*r*.6,b.y-4+Math.sin(a)*r*.6);c.lineTo(b.x+Math.cos(a)*r*1.3,b.y-4+Math.sin(a)*r*1.3);c.stroke()}
+ c.strokeStyle=colors[b.tint];c.lineWidth=3*(1-k)+1;c.beginPath();c.arc(b.x,b.y-4,r,0,7);c.stroke()
+ for(let i=0;i<16;i++){
+  const a=i*.39+b.tint
+  c.fillStyle=i%2?'#ffe57f':colors[(i+b.tint)%4]
+  c.fillRect(b.x+Math.cos(a)*r*1.1,b.y-4+Math.sin(a)*r*.9+60*age*age,2.5,2.5)
+ }
+ c.restore()
+}
+// A defused ornament wraps up in a bow.
+function bowPop(c,b,age){
+ const k=age/.32
+ c.save();c.globalAlpha=1-k;c.translate(b.x,b.y-4-k*8)
+ c.fillStyle='#ff3157'
+ c.beginPath();c.moveTo(0,0);c.lineTo(-8,-5);c.lineTo(-8,5);c.closePath();c.fill()
+ c.beginPath();c.moveTo(0,0);c.lineTo(8,-5);c.lineTo(8,5);c.closePath();c.fill()
+ c.fillStyle='#ffe57f';c.fillRect(-2,-2,4,4)
+ c.restore()
 }

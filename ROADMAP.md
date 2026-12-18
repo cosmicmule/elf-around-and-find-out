@@ -20,6 +20,65 @@ Patrol counts exclude gate reinforcements. A rush recruits up to two eligible ne
 
 **Shop today.** Start with 20 candy and earn 10 per ordinary capture. The Ribbon Fan, Magic Sack and Rocket Boots cost 30 each. Warm Scarf costs 40 and Fresh Cookie costs 50. Purchases carry between rooms for the night. Test whether the first shop offers a meaningful choice on each route.
 
+## Art requests for Codex (Manny, 2026-12-18: Codex makes new art, Claude uses placeholders)
+
+Claude draws placeholders in code so features can ship. Codex replaces them with finished art in the approved style. Add each request here as it comes up.
+
+| For | Placeholder now | What Codex should make | Where it is drawn |
+| --- | --- | --- | --- |
+| Candy-cane boomerang | A small striped hook drawn pixel by pixel (`cane()` in src/shop.js), spinning in flight | A spinning candy-cane boomerang sprite (about 8 frames, roughly 16 px across at game scale) and a matching shop icon | `cane()` in src/shop.js, used by src/scroll.js and the shop |
+| Breaking arena shelves | Plain wooden planks with drawn cracks (`drawShelves` in src/obstacles.js) | Shelves that match Ned's parade hall and Crumble's bakery, in four wear stages plus falling pieces | `drawShelves` in src/obstacles.js |
+| Snowball launcher | A white pixel snowball (`snow()` in src/shop.js) and a frost ring in src/hazards.js | A snowball sprite, a burst-and-frost effect and a shop icon of a little launcher | `snow()` in src/shop.js, the `frost` pop in src/hazards.js |
+| Gumdrop popper | Coloured pixel gumdrops (`gum()` in src/shop.js) | Gumdrop sprites in four colours with a squash on each bounce, and a shop icon | `gum()` in src/shop.js |
+| Festive UI frames | Plain dark navy boxes with gold borders | Gingerbread frames with icing and snow, see “Codex task: gingerbread UI frames” | src/game.css, src/scroll.js |
+| Coal cellar (level 1) | Code drawings in src/cellar.js and `cole()` in src/boss-art.js | See “Codex task: art for the coal cellar” below for the full brief | src/cellar.js, src/boss-art.js, src/intro.js |
+| Ned, Crumble and Sooty's new moves | Drawn in code in src/boss-art.js | Optional polish: toy soldier, rolling pin, embers, icing flood, soot cloud and little Sooty | src/boss-art.js |
+
+## Codex task: gingerbread UI frames (Manny, 2026-12-18)
+
+Manny finds the plain dark boxes dull and chose gingerbread frames with white icing piping, topped with snow, for the whole UI. Manny may bring Midjourney images as reference. Keep it original and in the game's warm cartoon pixel art.
+
+- **Look.** Warm gingerbread (#b8793f with darker #8d5130 edges), thick white icing piping along the border with little loops at the corners, a lumpy snow cap on top with two or three short icicles, an occasional red or green gumdrop or holly berry stud. The inside of each frame is a dark cocoa brown (about #2a1418) so cream and gold text stays readable.
+- **Pieces, as 9-slice PNGs at 2× game scale** (game is 640 × 360): a small HUD counter frame (inner area about 60 × 18 game px), a wide banner frame for the level title card (about 230 × 46), a subtitle and speech frame (stretches sideways, 16 px tall inside), the boss-bar frame (about 335 × 16 inside, with a candy-cane stripe fill and a dark empty track), a button in normal, hover and pressed states, a pause and settings panel frame, and the minimap frame. Each 9-slice needs corners that do not stretch and edges that repeat cleanly.
+- **Icons, 16 × 16 game px:** heart (red glass ornament, full and empty), cookie, candy cane, gift, bagged elf, pause (a little present).
+- **Where they go:** the HUD and panels are HTML and CSS in src/scroll.js and src/game.css, so Claude can apply the frames with CSS `border-image`. The in-canvas boss bar and banners are drawn in src/scroll.js. Put files in art/ui/.
+
+## Codex task: art for the coal cellar, level 1 (Manny, 2026-12-18)
+
+Manny asked for detailed notes on what each cellar asset should look like. The cellar is playable now with code placeholders in src/cellar.js and src/boss-art.js. Do these after the living-room paintings unless Manny says otherwise. Keep everything original, in the approved warm, richly detailed cartoon pixel art (see art/reference/living-room.png, art/parlor.png and the chimney paintings) and at the same camera scale as art/concepts/net.png. Santa is about 46 px tall in game, elves about 30 px.
+
+**Mood.** A cosy-spooky Christmas cellar at midnight, not a horror cellar. Cold blue-violet stone, warm amber pools from lamp posts and the boiler, coal dust hanging in the air, old pickle jars, a forgotten sled and tangled fairy lights nobody has used in years. It should feel like the first step into the house: a little scary, a little funny. The game draws its own darkness on top (a circle of light around Santa), so paint the room fairly bright and readable. The game darkens it.
+
+**1. Cellar shaft painting** (replaces `drawCellar` in src/cellar.js)
+- One tall painting, 960 × 2968 px (2× the 480 × 1484 game area, from y = -1240 at the top to the floor at 244). Name it art/rooms/cellar.png. If one file is too big, split it into four stacked 960 × 742 pieces, cellar-1.png (top) to cellar-4.png (floor).
+- Top quarter: the coal chute Santa crashed down (left, around x 60 to 130 in game units) with a heap of soot under it, a dusty storage loft with crates, an old wooden sled and a box of tangled Christmas lights.
+- Second quarter: pantry shelves of pickle and jam jars, cobwebs with tiny frost on them, a hanging bare bulb (unlit), barrels.
+- Third quarter: the boiler room. A big riveted iron boiler on the right (about x 380 to 470, y -600 to -440) with a glowing fire door, pipes and gauges, and the steam vent that pushes Santa up (x 396 to 432, y -560 to -440). A rope-and-pulley coal lift basket hangs around x 200 to 264, y -620 to -500.
+- Bottom quarter: Coal Cole's den. Heaps of coal against both walls, a scuffed workbench far too tall for an elf with a sad little stool beside it (the joke behind his demand, "stools tall enough to reach the workbench"), a hand-painted sign reading "COLE'S COAL. NO SANTAS", and the cellar stairs up on the right (x about 380 to 430) that lead to the toy workshop.
+- Leave the ledge rows plain, because the game draws the wooden ledges itself. The ledge positions are the `platforms` list of `cellar` in src/levels.js. Keep the area just above each ledge clear of busy detail so elves read well.
+- Side walls: rough brick pillars at the edges (x 10 to 28 and 452 to 470), stone blocks in between, a few arches.
+
+**2. Cellar ledges** (replaces `ledge()` in src/cellar.js)
+- Old wooden planks on iron brackets, dark oak with a warm top edge. Three kinds: sound (normal), crumbling (cracked, coal dust leaking, used for `crumble` ledges) and the three boss-floor shelves, which wear out in four stages (fine, cracked, splitting, broken pieces), same rules as the other arenas.
+- Tile pieces 16 px high at game scale (32 px at 2×): left end, middle (repeatable), right end, bracket.
+
+**3. Coal Cole, the boss** (replaces `cole()` in src/boss-art.js)
+- A grumpy, round lump of coal elf, about 40 px wide and 62 px tall in game (80 × 124 px at 2×). Coal body with faceted shiny highlights, glowing ember-orange eyes, a soot moustache, stubby legs, a dented yellow miner's helmet with a working headlamp, and a coal shovel nearly as tall as he is. Short and stubborn. Funny, not frightening.
+- Poses, each 2 to 4 frames: `ready` (shovel on shoulder, glaring), `throw` (scoops and flings coal), `dive` (jumps into his coal pile), `burrow` (only a moving lump of coal with the helmet lamp poking out, about 16 px tall), `pop` (bursts out of the pile, coal flying), `dizzy` (eyes spinning, helmet crooked), `tied` (wrapped in ribbons like the other bosses) and a shouting mouth for his demand.
+- His coal pile: a heap about 50 px wide that he sinks into and rises from.
+- Coal lump projectile: 10 × 8 px, three variations, with one tiny ember fleck. A falling-coal warning: a dusty shimmer on the ceiling.
+
+**4. Coal lift and steam vent** (now drawn by `drawClimb` in src/chimney.js, which the chimney also uses)
+- A cellar version of the basket lift: a riveted iron coal bucket on chains, 64 × 18 px. A floor grate for the steam vent, 36 px wide, with steam wisps (4 frames).
+
+**5. Intro ending** (the `fall` scene in src/intro.js, now a flat coal heap)
+- One 640 × 360 frame (1280 × 720 at 2×): Santa lands bottom-first in a coal heap at the foot of the chute, a big puff of soot, his hat askew, the sack landing beside him, the dark cellar behind lit only by the light from the chute. Caption: "THUMP. Straight down the coal chute, into the cellar."
+
+**6. Title card and house map**
+- The level banner already says "1 · CELLAR". Optional: a small coal-cellar icon for the house map box.
+
+When finished, tell Claude which files exist so `drawCellar`, `ledge`, `cole` and the intro can load them, keeping the code drawings as loading fallbacks.
+
 ## Codex task: paint the rest of the living room (Manny, 2026-12-18)
 
 Manny says level 1 looks uneven. Only the front hall and library are full paintings (art/rooms/hall.png, library.png), and the fireside room uses crops of art/parlor.png. The seven stretches after it are drawn in code and look flat beside them. Manny chose Codex to paint them, because Codex made the existing paintings. Claude has not started this, and no file is reserved.
@@ -50,15 +109,21 @@ Manny asked for exploding ornaments with area damage, boss special moves, smarte
 
 1. ~~Intro, no pop-ups, new level goal, longer and harder levels.~~ Done.
 2. **Buyable weapons — in progress.** The Ribbon Fan covers the three-way shot. Remaining weapon designs from the agreed list include
-   - a snowball launcher that freezes elves
-   - a candy-cane boomerang
-   - bouncing gumdrops
+   - ~~a snowball launcher that freezes elves~~ — built 2026-12-18
+   - ~~a candy-cane boomerang~~ — built 2026-12-18 (see below)
+   - ~~bouncing gumdrops~~ — built 2026-12-18
    - ~~a three-way tinsel blaster~~ — covered by the Ribbon Fan
 
    **Suggested first prototype.** Implement the candy-cane boomerang. It should return toward Santa, wrap on either leg, and drop a stolen gift just once. Test the return path around ledges and boss vulnerability windows. Preserve free ribbons and decide whether weapons replace or combine with the Fan before expanding the shop.
 
+   **Candy-cane boomerang, built 2026-12-18.** 45 candy in every shop (the shop now has six slots, `spots` in src/shop.js). Q swaps between it and the free ribbons, and the HUD shows which is held. It flies out about 140 px in the aimed direction, slows, then homes back to Santa (`BOOM` and `fly()` in src/runner.js). It ties every elf it touches on each leg. Against a boss (changed after Manny found it terrible, 2026-12-18): if the boss is open it latches on and spins round him for 0.6 s, wrapping every 0.1 s (about 6 wraps a throw). Manny then found it too slow, so it now flies out about 150 px and back in about 0.7 s; if he is guarded it bounces off and comes straight home without wasting anything. One in the air at a time. It does not shoot down ornaments, bombs or arrows; that stays the ribbon's job. The Fan only affects ribbons. Tested in power-check and boss-check. Defaults Claude chose that Manny may want to change: the Q key, the price and that it passes through walls.
+
+   **Timed weapons (Manny, 2026-12-18).** Every bought weapon lasts 30 seconds of holding it (Manny cut it from three minutes the same night) (`WEAPON_TIME` in src/runner.js, `gear.clock`), shown in the HUD, then it is gone and Santa is back to ribbons. The clock only runs while that weapon is in hand, which is Claude's reading. It can be bought again.
+
+   **Snowball launcher and gumdrop popper, built 2026-12-18.** Each room's shop sells one weapon (`weapon` in src/levels.js: living room boomerang, kitchen snowballs, chimney gumdrops), so the cupboard keeps six slots. All cost 45, and Q cycles through ribbons and every weapon owned. The snowball lobs in an arc and bursts on the floor, an elf or a boss, freezing every elf within about 30 px. The gumdrop bounces four times along floors and shelves and ties every elf it touches. Both count once against a boss. Code: `launch`, `lobbed`, `LOB` in src/runner.js. Tests in power-check. Next on the build order: the cellar.
+
    Start in `goods` in src/shop.js and the firing block in `step` in src/runner.js. Keep the ribbon blaster as the free weapon. Anything that stops an elf must go through `wrap`, so stolen gifts drop. Decide how Santa switches weapons (a key, shown on a wooden sign) and how each one counts against a boss (`open` in src/boss.js). Weapons live in `trip.gear`, so they last for the night.
-3. **The cellar, as the new first level.** Santa falls into it at the end of the intro. Dark, going down, boss Coal Cole, demand “taller stools”. The story starts at the first entry in src/stages.js that has a `level`, so giving the cellar one makes it the opening. Its controls signs must then teach the basics, which the living room does today.
+3. **The cellar, built 2026-12-18 as the new first level (placeholder art).** Santa crashes down the coal chute at the end of the intro and works down through the dark to Coal Cole on the floor. Level data `cellar` in src/levels.js (`tall`, `down`, `dark`, `start`), scenery and darkness in src/cellar.js, Cole in src/boss.js and src/boss-art.js. The control signs moved here from the living room. It is short (about 11 to 27 seconds for the simulated player against 40 to 60 for the living room), so it may want more height after Manny plays it. Art brief: “Codex task: art for the coal cellar”.
 4. **The other missing rooms**: toy workshop, grand staircase, bathroom, kids’ bedroom, attic. Table and links between rooms are in CLAUDE.md.
 5. **Rooftop and Kevin.** The only time Santa faces Kevin directly. Five recorded Kevin lines wait for it (the last five in `kevinLines`).
 6. **The delivery ending.** Catching Kevin cuts to Santa putting the gifts he kept (`gear.gifts`) under the family’s tree. Then Kevin wriggles free and runs to the next, harder house. Finish one whole house before starting a second.
@@ -145,6 +210,50 @@ Manny requested more weapon types for elves. Ornament throwers, candy-cane arche
 
 **Proof of play.** Each new attack should have a readable warning, a dodge or ribbon counter, and a test covering interruption, capture and stolen-gift accounting. Avoid adding more simultaneous attacks to gates. Keep the current voice bank until Manny authorizes new recordings.
 
+## Later houses (Manny, 2026-12-18, future plan, not for building now)
+
+Finish and playtest the ten levels of this first house before adding more. Manny agreed that about ten levels per house is right before it feels stale, which is roughly an hour to an hour and a half of play. After that, Kevin escapes to a new house, and each house is its own theme, such as a beach house or a mansion. Every house gets its own:
+
+- power-ups and shop stock, so weapons and upgrades are house-specific
+- Santa outfit, and new looks for the elves where it fits
+- music and sound effects
+- hazards, rooms and possibly new elf types
+
+Choosing houses (Manny's idea, 2026-12-18): an overhead neighbourhood map where the player picks which house to enter next. Hovering over a house shows what it rewards. Clearing a house could unlock an ability tied to its design that helps in the others, for example a beach house giving a swim or surf move.
+
+Manny's answers (2026-12-18):
+- Houses can be played in any order. An ability earned in house X makes house Y easier, so a player who skips X faces Y without that help. The order the player picks is the difficulty curve, with no separate scaling.
+- Each house should test something different, not just tougher elves and bosses. For example, one house could be about harder jumps.
+
+Planned houses after this one (Manny liked all seven, 2026-12-18). Each has its own challenge, and clearing it unlocks an ability that helps in the others:
+
+| House | Challenge | Ability unlocked |
+| --- | --- | --- |
+| Treehouse mansion | Precise jumps on swaying branches, rope swings, collapsing bridges | Double jump (Santa already has one, so this needs to become a triple jump or something else) |
+| Ice palace | Slippery floors, sliding puzzles, cracking ice | Ice boots for grip |
+| Haunted Victorian | Darkness where Santa's lantern lights only a small circle, fake walls | Lantern that reveals secrets |
+| Clockwork tower | Gears and platforms that move on a beat | Slow time for a few seconds |
+| Beach house | Rising tides, floating platforms, a water timer | Swimming |
+| Skyscraper penthouse | Vertical climbs, elevators, wind gusts, window-washer platforms | Glide with Santa's coat, which helps on the treehouse jumps |
+| Toy factory home | Conveyor belts and machines that turn obstacles into platforms | Ribbon grapple |
+
+Level counts (Manny agreed, 2026-12-18): this first house keeps its ten levels, because it teaches the game and tells the main story. Each later house has 4 or 5 levels: introduce its challenge, build on it, twist it, then a boss. That is about 40 levels in all.
+
+Story (Manny, 2026-12-18): each house is a standalone chapter of the Christmas story about one thing that makes Christmas magic possible. Claude's proposal, not yet approved: in each house Kevin's crew has stolen or jammed that piece of magic, and bagging the boss puts it back.
+
+| House | Christmas magic (proposed) | Chapter idea |
+| --- | --- | --- |
+| This house | The gifts under the tree | The walkout itself. Santa saves the presents and stands up to the demands |
+| Treehouse mansion | The Christmas tree and its star | The elves have pinched the star, and every tree in town has gone dark |
+| Ice palace | The first snowfall | The snow machine is frozen solid, so there is no white Christmas |
+| Haunted Victorian | Believing | Kids are starting to stop believing, and the house's spooks feed on the doubt |
+| Clockwork tower | Time, Santa's one long night | The elves wound the clock wrong, so the night will end before the sleigh is done |
+| Beach house | Letters to Santa | The letters have washed out to sea in bottles and must be fished back |
+| Skyscraper penthouse | The reindeer's flight | The reindeer are grounded by a strike-sympathy sit-in on the roof |
+| Toy factory home | The toys, made with care | The machines are churning out joke toys, and the real ones are locked away |
+
+Town map progress (Manny's idea, 2026-12-18): the overhead map shows progress. The town starts dark, with a big unlit tree in the square. Each finished house lights its windows and adds its piece of magic to the tree as a new string of lights or ornament (snow on its branches after the ice palace, the star on top after the treehouse). When every house is done, the whole tree shines, which could lead into the final ending.
+
 ## Ideas not yet chosen
 
 Offered to Manny on 2026-12-17. Manny answered by asking for an updated roadmap and has not picked any. Claude suggested power-ups and secret rooms first.
@@ -171,4 +280,4 @@ Kids’ bedroom (idea): moonlit room, children in bunk beds with little Zs. Sque
 5. Add Kevin’s chants to `rallies`. A line without a recording in `kevinLines` needs credits. Replies that start with `+` are text only.
 6. Add the level to tools/level-check.mjs, tools/level-map.cjs and tools/boss-check.mjs.
 
-src/runner.js and src/obstacles.js assume the floor is at 244 and that tall levels climb. A level that goes down, such as the cellar, needs work in the gate and camera code.
+src/runner.js and src/obstacles.js assume the floor is at 244. A tall level climbs to an arena at the top unless it has `down:true`, like the cellar, where the arena is the floor at 244, `start` places Santa at the top and a low ceiling keeps him on the floor during the boss.

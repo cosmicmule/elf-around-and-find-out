@@ -94,7 +94,7 @@ export function roofTop(c,t){
 }
 const gifts=[[60,284],[112,287],[150,283],[196,288],[250,284],[292,287],[338,283],[384,288],[430,285]]
 export const scenes=[
- {id:'pole',len:6.4},{id:'straw',len:6.4},{id:'walkout',len:8.6},{id:'stow',len:5.6},{id:'roof',len:5.8},{id:'sleep',len:5},{id:'lights',len:3.6},{id:'home',len:7.4},{id:'fall',len:2.2}
+ {id:'pole',len:6.4},{id:'straw',len:6.4},{id:'walkout',len:8.6},{id:'stow',len:5.6},{id:'roof',len:5.8},{id:'sleep',len:5},{id:'lights',len:3.6},{id:'home',len:7.4},{id:'fall',len:3.4}
 ]
 const art={
  pole(c,t){
@@ -269,6 +269,16 @@ const art={
   for(let i=0;i<22;i++)rect(180+i*53%280,(i*71-y*1.6)%H+((i*71-y*1.6)%H<0?H:0),2,26,'#ffffff44')
   c.save();c.translate(320+Math.sin(t*9)*18,168);c.rotate(Math.sin(t*7)*.45);c.scale(2.3,2.3);santa(c,0,20,1,-1,true,t,'blaster',3);c.restore()
   write(c,'HO HO... WHOOOOA!',320,62+Math.sin(t*30)*2,18,'#ffe374')
+  // Past the fireplace and all the way down the coal chute into the cellar (Manny, 2026-12-18).
+  if(t>2.2){
+   const u=clamp((t-2.2)/.5)
+   rect(0,0,W,H,'#120e16')
+   for(let i=0;i<46;i++){const x=i*14,h=30+Math.abs(Math.sin(i*1.7))*40;rect(x,H-h,13,h,i%2?'#2c2838':'#3d3650')}
+   c.save();c.translate(320,H-58);c.scale(2.3,2.3);santa(c,0,20,1,-1,true,t,'blaster',3);c.restore()
+   c.globalAlpha=1-u;rect(0,0,W,H,'#fff');c.globalAlpha=1
+   for(let i=0;i<14;i++){const a=i*.45,r=40+u*90;c.globalAlpha=.6*(1-u*.7);rect(320+Math.cos(a)*r,H-70-Math.abs(Math.sin(a))*r*.6,10,10,'#4a4458');c.globalAlpha=1}
+   caption(c,'THUMP. Straight down the coal chute, into the cellar.')
+  }
  }
 }
 export class Intro{

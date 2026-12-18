@@ -1,7 +1,7 @@
 // A player that looks ahead walks every level from start to gate, so each obstacle is known to be beatable.
 // Usage: node tools/level-check.mjs [runs] [level] [easy, normal or hard]. The second player makes a mistake in a third of its choices.
 import {Runner} from '../src/runner.js'
-import {parlor,kitchen,chimney} from '../src/levels.js'
+import {parlor,kitchen,chimney,cellar} from '../src/levels.js'
 import assert from 'node:assert/strict'
 const flat=o=>({...o})
 // A copy that can be played forward without touching the real run.
@@ -23,7 +23,7 @@ function play(level,{sloppy=0,empty=false,limit=400,mode='normal'}={}){
  let cookies=0,hurts=0,best=-1e9,stall=0,where=[]
  const tall=level.tall,value=(f,foe)=>{
   const p=f.player,fight=f.ambush&&f.enemies.filter(e=>e.gang)
-  let v=tall?-p.y*1.2:p.x
+  let v=level.down?p.y*1.2:tall?-p.y*1.2:p.x
   if(tall)v-=Math.min(60,Math.abs(p.x-240)*.05)
   // Score entry at the gate position, independent of earlier captures.
   if(fight?.length)v=f.ambush.x+300-Math.min(...fight.map(e=>Math.abs(e.x-p.x)+Math.abs(e.y-p.y)*.6-(e.stun>0?160:0)))+(f.bagged-g.bagged)*150
@@ -46,16 +46,16 @@ function play(level,{sloppy=0,empty=false,limit=400,mode='normal'}={}){
   if(prey&&stall%3!==2){const d=prey.x-g.player.x;pick=prey.stun||Math.abs(d)>110?[d>0?'KeyD':'KeyA']:Math.abs(d)<46?[d>0?'KeyA':'KeyD']:[];if(Math.abs(d)<14&&prey.stun)pick=[];if(prey.y<g.player.y-40&&Math.abs(d)<60)pick.push('Space');if(prey.y>g.player.y+20&&Math.abs(d)<60)pick.push('KeyS')}
   const keys=new Set([...pick,'KeyE',...shoot]),hp=g.hp
   for(let i=0;i<6&&g.status==='play';i++)g.update(1/30,i<4?keys:new Set([...keys].filter(k=>k!=='Space')))
-  if(g.hp<hp){hurts++;where.push(Math.round(tall?g.player.y:g.player.x))}
+  if(g.hp<hp){hurts++;where.push(Math.round(tall||level.down?g.player.y:g.player.x))}
   assert.ok(Number.isFinite(g.player.x+g.player.y));assert.equal(total(g),9,'gifts')
-  const far=tall?-g.player.y:g.player.x;if(far>best+4){best=far;stall=0}else stall++
+  const far=level.down?g.player.y:tall?-g.player.y:g.player.x;if(far>best+4){best=far;stall=0}else stall++
   if(g.status==='lost'){cookies++;g.revive();if(cookies>25)break}
  }
  if(g.status==='play')console.log('stuck at',Math.round(g.player.x),Math.round(g.player.y),g.ambush&&JSON.stringify(g.enemies.filter(e=>e.gang).map(e=>({v:e.voice,x:Math.round(e.x),y:Math.round(e.y),home:e.home,l:e.left,r:e.right,stun:e.stun,c:e.carrying,s:e.speed}))),JSON.stringify(g.items))
  return {done:g.status==='won',time:Math.round(g.time),hurts,cookies,bagged:g.bagged,best:Math.round(best),candy:g.gear.candy,where}
 }
 const N=+process.argv[2]||3
-for(const level of [parlor,kitchen,chimney].filter(l=>!process.argv[3]||l.id===process.argv[3])){
+for(const level of [cellar,parlor,kitchen,chimney].filter(l=>!process.argv[3]||l.id===process.argv[3])){
  // Each 240-wide stretch must be crossed unhurt in at least one of several tries.
  const tries=Array.from({length:5},()=>play(level,{empty:true})),spots=tries.map(r=>new Set(r.where.map(x=>Math.round(x/240))))
  console.log(level.id,'obstacles only, hits per try',tries.map(r=>r.hurts).join(' '),'seconds',tries.map(r=>r.time).join(' '))

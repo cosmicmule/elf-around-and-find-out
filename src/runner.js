@@ -1,8 +1,8 @@
 import {tactics,cooperate} from './elf-team.js'
 import {blockMovement,hazards,hurt} from './hazards.js'
-import {parlor,floor,icy,blowing,roam} from './levels.js'
+import {parlor,floor,icy,blowing,roam,surfaceBelow} from './levels.js'
 import {rallies} from './kevin.js'
-import {boss,startBoss} from './boss.js'
+import {boss,startBoss,open} from './boss.js'
 import {modes,layout} from './difficulty.js'
 import {checkpoints} from './checks.js'
 import {ambushes,bounds,callOff} from './ambush.js'
@@ -15,9 +15,100 @@ export const yells=['NOOOOO!','HELP ME!','STAY THE COURSE!']
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
 const near=(a,b,w,h)=>Math.abs(a.x-b.x)<=w&&Math.abs(a.y-b.y)<=h
 
+// The candy-cane boomerang (Claude, 2026-12-18). It goes out, slows, turns and homes back to Santa.
+// It ties every elf it touches on each leg, and counts once per leg against a boss.
+// Bought weapons last 30 seconds of holding them, then Santa is back to ribbons (Manny, 2026-12-18; first 3 minutes).
+export const WEAPON_TIME=30
+export const BOOM={speed:680,out:.42,back:720,life:2.4,grind:.6,tick:.1}
+// The snowball launcher lobs a snowball that bursts and freezes every elf nearby.
+// The gumdrop popper fires a gumdrop that bounces along the floor and ties every elf it hits.
+export const LOB={snowball:{cool:.6,radius:30},gumdrop:{cool:.42,bounces:4}}
+function launch(g,weapon){
+ const p=g.player,o={x:p.x+p.dx*13,y:p.y-19+p.dy*13,age:0,hit:new Set(),color:g.serial++%5,spin:0,kind:weapon}
+ if(weapon==='boomerang'){
+  // One boomerang in the air at a time. It flies out, slows, then homes back to Santa.
+  if(g.booms.some(o=>o.kind==='boomerang'))return
+  Object.assign(o,{dir:{x:p.dx,y:p.dy},back:false});g.event('dash')
+ }else if(weapon==='snowball'){
+  g.cool=LOB.snowball.cool;Object.assign(o,{vx:p.dx*250,vy:p.dy*250-130});g.event('snow')
+ }else{
+  g.cool=LOB.gumdrop.cool;Object.assign(o,{vx:(p.dx||p.facing)*230,vy:Math.min(0,p.dy*230)-90,bounces:LOB.gumdrop.bounces,tint:['#ff4f7b','#48e9a1','#ffd548','#b67bff'][o.color%4]});g.event('boing')
+ }
+ g.booms.push(o)
+}
+function bossHit(g,o){
+ const b=g.fight
+ if(b&&!b.tied&&!o.hit.has(b)&&Math.abs(o.x-b.x)<b.w+6+(o.r||0)&&o.y<b.y+4+(o.r||0)&&o.y>b.y-b.h-4-(o.r||0)){o.hit.add(b);g.shots.push({x:b.x,y:b.y-b.h/2,vx:0,vy:0,color:o.color,trail:[],age:0,boom:true});return true}
+}
+function lobbed(g,o,dt){
+ const old=o.y
+ o.vy+=(o.kind==='snowball'?480:620)*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;o.spin+=dt*12
+ const s=surfaceBelow(g.level,o.x,old-1),edge=g.level.inset||14
+ if(o.x<edge||o.x>(g.level.end||g.level.width)-edge){o.vx*=-1;o.x=Math.max(edge,Math.min((g.level.end||g.level.width)-edge,o.x))}
+ const landed=o.vy>0&&o.y>=s.y
+ if(o.kind==='snowball'){
+  const touch=g.enemies.some(e=>e.stun<3.4&&Math.abs(o.x-e.x)<14&&Math.abs(o.y-e.y+15)<18)
+  const boss=g.fight&&!g.fight.tied&&Math.abs(o.x-g.fight.x)<g.fight.w+4&&o.y<g.fight.y+4&&o.y>g.fight.y-g.fight.h
+  if(!landed&&!touch&&!boss)return o.age<3
+  // Burst: freeze everything in the ring.
+  const r=LOB.snowball.radius
+  for(const e of g.enemies)if(e.stun<3.4&&Math.abs(e.x-o.x)<r+8&&Math.abs(e.y-15-o.y)<r+10)g.wrap(e,o.color,0)
+  o.r=r;bossHit(g,o)
+  g.pops.push({x:o.x,y:Math.min(o.y,s.y),start:g.time,frost:true});g.event('paper')
+  return false
+ }
+ if(landed){
+  o.y=s.y;if(--o.bounces<0)return false
+  o.vy=-Math.max(150,Math.abs(o.vy)*.72);g.event('boing')
+ }
+ for(const e of g.enemies){
+  if(o.hit.has(e)||e.stun>=3.4||Math.abs(o.x-e.x)>13||Math.abs(o.y-e.y+15)>19)continue
+  o.hit.add(e);g.wrap(e,o.color,Math.sign(o.vx)*90)
+ }
+ bossHit(g,o)
+ return o.age<3
+}
+function fly(g,dt){
+ const p=g.player
+ g.booms=g.booms.filter(o=>{
+  if(o.kind&&o.kind!=='boomerang'){o.age+=dt;return lobbed(g,o,dt)}
+  o.age+=dt;o.spin+=dt*22
+  // On a boss it latches on and spins round him, wrapping again and again while he is open.
+  const b=g.fight
+  if(o.grind>0){
+   o.grind-=dt;o.tick-=dt;o.spin+=dt*20
+   o.x=b.x+Math.cos(o.age*14)*(b.w+4);o.y=b.y-b.h*.55+Math.sin(o.age*14)*12
+   if(!open(b)||b.tied)o.grind=0
+   else if(o.tick<=0){o.tick=BOOM.tick;g.shots.push({x:b.x,y:b.y-b.h/2,vx:0,vy:0,color:o.color,trail:[],age:0,boom:true})}
+   if(o.grind<=0){o.back=true;o.hit=new Set([b])}
+   return true
+  }
+  if(b&&!b.tied&&b.state!=='enter'&&!o.hit.has(b)&&Math.abs(o.x-b.x)<b.w+8&&o.y<b.y+4&&o.y>b.y-b.h-6){
+   o.hit.add(b)
+   if(open(b)){o.grind=BOOM.grind;o.tick=0;g.event('paper')}
+   // Bounced off a guarded boss: no wasted wrap, it just comes straight home.
+   else{g.event('clank');g.pops.push({x:o.x,y:o.y,tint:2,start:g.time});o.back=true;o.age=Math.max(o.age,BOOM.out)}
+  }
+  if(!o.back){
+   const k=Math.max(0,1-o.age/BOOM.out)
+   o.x+=o.dir.x*BOOM.speed*k*dt;o.y+=o.dir.y*BOOM.speed*k*dt
+   if(o.age>=BOOM.out){o.back=true;o.hit=new Set()}
+  }else{
+   const dx=p.x-o.x,dy=p.y-19-o.y,d=Math.hypot(dx,dy)
+   if(d<16)return false
+   const v=Math.min(BOOM.back,260+(o.age-BOOM.out)*1400)
+   o.x+=dx/d*v*dt;o.y+=dy/d*v*dt
+  }
+  for(const e of g.enemies){
+   if(o.hit.has(e)||e.stun>=3.4||Math.abs(o.x-e.x)>17||Math.abs(o.y-e.y+15)>20)continue
+   o.hit.add(e);g.wrap(e,o.color,(o.back?-1:1)*Math.sign(o.dir.x||1)*120)
+  }
+  return o.age<BOOM.life+BOOM.grind
+ })
+}
 export class Runner{
   constructor(event=()=>{},level=parlor,gear={candy:0,perks:new Set()}){
-    this.gear=gear;this.mode=modes[gear.mode]||modes.normal;this.max=this.mode.hearts+gear.perks.has('heart');this.bolts=[];this.check={x:62,y:floor}
+    this.gear=gear;this.mode=modes[gear.mode]||modes.normal;this.max=this.mode.hearts+gear.perks.has('heart');this.bolts=[];this.check={...(level.start||{x:62,y:floor})}
     level=layout(level,this.mode)
     this.panics=.22;this.nextPanic=0
     this.sprung=new Set();this.ambush=null;this.gang=0
@@ -36,9 +127,9 @@ export class Runner{
     this.toys=level.toys()
     this.lifts=(level.lifts||[]).map(l=>({...l,home:l.x,y:l.low}));setUp(this)
     for(const d of level.drops||[])delete d.broken;this.baubles=[];this.pops=[];this.throwDelay=2.5;this.tosses=0
-    this.player={x:62,y:floor,dx:1,dy:0,moving:false,vx:0,sticky:0,vy:0,ground:true,jumps:this.jumps,facing:1}
+    this.player={x:62,y:floor,...level.start,dx:1,dy:0,moving:false,vx:0,sticky:0,vy:0,ground:true,jumps:this.jumps,facing:1}
     this.enemies=[]
-    this.shots=[]
+    this.shots=[];this.booms=[]
     this.items=[]
     this.last=new Set()
     const add=(x,y,left,right)=>this.enemies.push({voice:cast[this.enemies.length%cast.length],x,y,dx:-1,stun:0,carrying:false,left,right,home:y,vy:0,speed:(44+Math.random()*18)*this.mode.pace})
@@ -164,6 +255,8 @@ export class Runner{
     }
     const old=p.y
     p.y+=dt*p.vy;if(p.y<top+78){p.y=top+78;p.vy=0}
+    // Once Coal Cole is up, a low ceiling keeps Santa on the cellar floor.
+    if(level.down&&this.fight&&p.y<level.arena.y-150){p.y=level.arena.y-150;p.vy=Math.max(0,p.vy)}
     p.ground=false;p.on=null
     let surface=floor
     for(const l of platforms){
@@ -184,7 +277,19 @@ export class Runner{
     const reached=p.x
     blockMovement(this,oldX,old)
     if(p.x!==reached)p.vx=0
-    if(aim&&!this.cool){
+    // Q swaps between the free ribbon blaster and the boomerang, once it is bought.
+    if(pressed('KeyQ')){
+      const owned=['ribbon',...['boomerang','snowball','gumdrop'].filter(w=>perks.has(w))]
+      if(owned.length>1){this.gear.weapon=owned[(owned.indexOf(this.gear.weapon||'ribbon')+1)%owned.length];this.event('weapon',this.gear.weapon)}
+    }
+    let weapon=perks.has(this.gear.weapon)?this.gear.weapon:'ribbon'
+    if(weapon!=='ribbon'){
+      const left=this.gear.clock??={}
+      left[weapon]=(left[weapon]??WEAPON_TIME)-dt
+      if(left[weapon]<=0){perks.delete(weapon);delete left[weapon];this.gear.weapon='ribbon';weapon='ribbon';this.event('expired')}
+    }
+    if(aim&&!this.cool&&weapon!=='ribbon')launch(this,weapon)
+    else if(aim&&!this.cool){
       this.cool=.245
       const angle=Math.atan2(p.dy,p.dx)
       for(const offset of perks.has('fan')?[0,-.28,.28]:[0]){
@@ -193,6 +298,7 @@ export class Runner{
       }
       this.event('blaster')
     }
+    fly(this,dt)
     this.shots=this.shots.filter(s=>{
       s.trail.push({x:s.x,y:s.y})
       if(s.trail.length>21)s.trail.shift()
@@ -210,9 +316,10 @@ export class Runner{
 
     if(this.cookie&&!this.cookie.taken&&near(this.cookie,p,22,26)){this.cookie.taken=true;this.event('life')}
     checkpoints(this);ambushes(this)
-    const there=level.tall?p.y<=level.arena.y+2:p.x>(level.boss?level.arena.x+26:level.width-40)
+    // The cellar goes down: Santa reaches the boss on the floor. The chimney goes up to the roof.
+    const there=level.down?p.ground&&p.y>=level.arena.y-1:level.tall?p.y<=level.arena.y+2:p.x>(level.boss?level.arena.x+26:level.width-40)
     if(there&&!level.boss){this.status='won';this.event('level');return}
-    if(!this.warned&&!this.fight&&(level.tall?p.y<level.arena.y+190:p.x>level.arena.x-330)){this.warned=true;this.event('ready')}
+    if(!this.warned&&!this.fight&&(level.down?p.y>level.arena.y-190:level.tall?p.y<level.arena.y+190:p.x>level.arena.x-330)){this.warned=true;this.event('ready')}
     if(there&&!this.fight&&!this.cleared){
       // Gifts that elves still hold when the gate shuts are gone.
       this.lost=this.gifts-this.carried;this.items=[]

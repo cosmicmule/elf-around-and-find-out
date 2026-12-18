@@ -221,6 +221,13 @@ export function drawHazards(c,g){
   const age=t-b.start
   if(b.boom){boom(c,b,age);continue}
   if(b.bow){bowPop(c,b,age);continue}
+  if(b.frost){ // A snowball burst: a white puff and a ring of flakes.
+   const k=Math.min(1,age/.32),r=6+k*28
+   c.save();c.globalAlpha=1-k*.8;c.fillStyle='#eaf6ff'
+   c.beginPath();c.ellipse(b.x,b.y-8,r,r*.55,0,0,7);c.fill()
+   c.fillStyle='#a9d8ff';for(let i=0;i<12;i++)c.fillRect(Math.round(b.x+Math.cos(i*.52)*r*1.1),Math.round(b.y-8+Math.sin(i*.52)*r*.7),2,2)
+   c.restore();continue
+  }
   for(let i=0;i<9;i++){
    c.fillStyle=i%2?'#fff38d':colors[b.tint]
    c.fillRect(b.x+age*85*Math.cos(i*7),b.y+age*85*Math.sin(i*7)+165*age*age,2,2)

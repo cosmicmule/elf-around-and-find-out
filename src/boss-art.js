@@ -68,7 +68,29 @@ function sooty(c,rect,b,t){
  for(let i=0;i<7;i++){const f=(t*.9+i/7)%1;c.globalAlpha=1-f;rect(Math.sin(i*9+t)*24,y-20-f*26,3,3,i%2?'#6d5c78':'#ff9b3d')}
  c.globalAlpha=1
 }
-const art={ned,crumble,sooty}
+// Coal Cole: a grumpy lump of coal in a miner's helmet, with a shovel. Placeholder art for Codex to replace.
+function cole(c,rect,b,t){
+ const sink=(b.sink||0)*b.h,hop=b.state==='throw'&&b.shots?Math.abs(Math.sin(t*10))*2:0
+ c.save();c.beginPath();c.rect(-60,-120,120,120);c.clip();c.translate(0,sink-hop)
+ for(const x of [-8,4])box(rect,x,-9,6,9,'#2b2433','#4a4058')
+ rows(rect,0,-30,19,22,ink);rows(rect,0,-30,17,20,'#2c2838')
+ for(const [x,y] of [[-9,-40],[6,-22],[-4,-18],[10,-36],[-12,-26]])rect(x,y,3,2,'#6d6684')
+ rows(rect,-6,-38,6,5,'#4a4458')
+ // Helmet and lamp.
+ rows(rect,0,-50,15,7,ink);rows(rect,0,-50,13,6,'#e0a43a');rect(-16,-47,32,3,'#b8792a');box(rect,-4,-58,8,6,'#fff3a0','#ffffff')
+ // Ember eyes, a scowl and a moustache of soot.
+ const dizzy=b.state==='dizzy'
+ for(const x of [-7,5]){if(dizzy){rect(x,-35,5,1,'#ffb13d');rect(x+2,-37,1,5,'#ffb13d')}else{rect(x,-37,5,4,'#ff9b3d');rect(x+1,-36,2,2,'#ffe374')}rect(x-1,-40,7,2,'#141018')}
+ const m=2+flap(shouting(b,t))*2
+ rect(-8,-27,16,3,'#141018');rect(-4,-24,8,m,ink);rect(-3,-23,6,Math.max(1,m-1),'#ff6a2a')
+ // Shovel.
+ box(rect,17,-44,3,30,'#a8632f');box(rect,13,-16,11,8,'#8d93a8','#c0c4d6')
+ c.restore()
+ // The coal pile he hides in.
+ if(b.sink>0){for(let i=0;i<9;i++){const x=-24+i*6,h=6+Math.abs(Math.sin(i*1.7))*8+b.sink*6;rect(x,-h,7,h,ink);rect(x+1,-h+1,5,h-1,i%2?'#2c2838':'#3d3650')}}
+ if(b.state==='burrow')for(let i=0;i<4;i++)rect(-16+i*10,-14-((t*30+i*7)%10),3,3,'#4a4458')
+}
+const art={ned,crumble,sooty,cole}
 // The demand shows as he lands and every few seconds after that.
 export const shouting=(b,t)=>!b.tied&&(b.state==='enter'||t%8<2.2)
 export function drawBoss(c,g){
@@ -83,6 +105,10 @@ export function drawBoss(c,g){
   else if(o.kind==='ember'){
    if(o.wait>0){c.globalAlpha=.5+.5*Math.sin(o.age*30);rows(rect,0,0,6,3,'#ff9b3d');rect(-1,4,2,200,'#ff6a2a33');c.globalAlpha=1}
    else{blob(rect,0,0,4,5,'#ff6a2a','#ffe374');rect(-1,-12,2,7,'#ff9b3d88')}
+  }
+  else if(o.kind==='coal'){
+   if(o.wait>0){c.globalAlpha=.5+.5*Math.sin(o.age*30);rows(rect,0,0,6,2,'#4a4458');for(let i=0;i<4;i++)rect(-4+i*3,3+((o.age*60+i*7)%14),2,2,'#6d6684');c.globalAlpha=1}
+   else{c.rotate(o.age*9);blob(rect,0,0,5,4,'#2c2838','#6d6684');rect(1,-1,2,2,'#ff9b3d')}
   }
   else if(o.kind==='pin'){c.rotate(o.age*16);box(rect,-13,-3,26,6,'#d9a56b','#f4cf98');box(rect,-19,-2,6,4,'#a8632f');box(rect,13,-2,6,4,'#a8632f')}
   else if(o.kind==='soldier'){

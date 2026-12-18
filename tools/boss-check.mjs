@@ -1,6 +1,6 @@
 // Fights each boss with simple players and checks gates, revives, shops and Kevin's chants.
 import {Runner} from '../src/runner.js'
-import {parlor,kitchen,chimney} from '../src/levels.js'
+import {parlor,kitchen,chimney,cellar} from '../src/levels.js'
 import {open} from '../src/boss.js'
 import {Shop,stock} from '../src/shop.js'
 import assert from 'node:assert/strict'
@@ -26,7 +26,7 @@ function fight(level,clumsy,gear){
    }
    else{
     const reach=clumsy?42:62
-    const low=g.bolts.some(o=>Math.abs(o.x-p.x)<reach&&(o.x-p.x)*o.vx<0&&o.y>p.y-40)||['slide','dive'].includes(b.state)&&Math.abs(d)<(clumsy?85:115)&&b.y>p.y-60
+    const low=g.bolts.some(o=>Math.abs(o.x-p.x)<reach&&(o.x-p.x)*o.vx<0&&o.y>p.y-40)||['slide','dive','burrow'].includes(b.state)&&Math.abs(d)<(clumsy?85:115)&&b.y>p.y-60
     if(low&&p.ground)held.add('Space')
     if(low&&!p.ground&&p.vy>-40&&p.jumps)held.add('Space')
     const away=b.state==='slide'?0:120
@@ -43,7 +43,7 @@ function fight(level,clumsy,gear){
  }
  return {status:g.status,hp:g.hp,time,left:g.fight.max-g.fight.wrapped}
 }
-for(const level of [parlor,kitchen,chimney]){
+for(const level of [cellar,parlor,kitchen,chimney]){
  { // Armour holds during the entrance.
   const g=arena(level);const b=g.fight
   g.shots.push({x:b.x,y:b.y-20,vx:0,vy:0,color:0,trail:[],age:0});step(g,1);assert.equal(b.wrapped,0)
@@ -77,7 +77,7 @@ for(const level of [parlor,kitchen]){ // In a journey the next room opens and th
  const g=new Runner(()=>{},parlor);g.enemies=[];g.toys=[];const t=g.checks[0]
  Object.assign(g.player,{x:t.x,y:t.y});step(g,3);assert.ok(t.lit);g.player.x=1500;g.status='lost';g.revive();assert.equal(g.player.x,t.x)
 }
-for(const level of [parlor,kitchen,chimney]){ // Shop doors and secret cookies are reachable places.
+for(const level of [cellar,parlor,kitchen,chimney]){ // Shop doors and secret cookies are reachable places.
  const log=[],g=new Runner(id=>log.push(id),level);g.enemies=[];g.toys=[];for(const a of level.ambushes||[])g.sprung.add(a)
  Object.assign(g.player,level.shop);step(g,2);assert.ok(g.player.ground,'shop on a floor '+level.id);step(g,2,'KeyE');assert.ok(log.includes('shop'))
  if(level.cookie)Object.assign(g.player,level.cookie,{vy:0});else continue
@@ -89,14 +89,14 @@ for(const level of [parlor,kitchen,chimney]){ // Shop doors and secret cookies a
  for(let i=0;i<900&&!got;i++)got=shop.update(1/60,new Set(i%4<2?['KeyD']:['KeyD','KeyE']))
  assert.ok(got,'bought something');console.log('shop sold',got,'candy left',gear.candy);assert.ok(gear.candy<100)
 }
-for(const level of [parlor,kitchen,chimney]){ // Kevin leads every chant but is never in the level as a catchable elf.
+for(const level of [cellar,parlor,kitchen,chimney]){ // Kevin leads every chant but is never in the level as a catchable elf.
  const log=[],g=new Runner(id=>log.push(id),level)
  assert.ok(g.enemies.every(e=>e.voice!==0))
  for(const r of level.rallies.filter(r=>!r.boss)){Object.assign(g.player,{x:Math.max(45,Math.min(level.width-45,r.x)),y:r.y+60,vy:0});for(let i=0;i<900;i++){g.hp=5;g.hit=1;step(g,1)}}
  assert.ok(log.filter(x=>x==='megaphone').length>=2,level.id);assert.ok(log.filter(x=>x==='chant').length>=4)
 }
 console.log('Gate, revive, checkpoint, shop, cookie and Kevin checks passed')
-for(const level of [parlor,kitchen,chimney]){ // Lamp posts stand on real ledges.
+for(const level of [cellar,parlor,kitchen,chimney]){ // Lamp posts stand on real ledges.
  for(const k of level.checks){const g=new Runner(()=>{},level);g.enemies=[];g.toys=[];g.lifts=[];Object.assign(g.player,{x:k.x,y:k.y-1,vy:0});step(g,20);assert.equal(g.player.y,k.y,level.id+' lamp '+k.x)}
 }
 { // No E press needed for ordinary captures. Three captures buy the cheapest upgrade.
@@ -124,7 +124,7 @@ import {modes} from '../src/difficulty.js'
   const a=parlor.ambushes[0];let waves=1;const h=new Runner(x=>{if(x==='wave')waves++},parlor,gear(id));h.enemies=[];h.toys=[];h.traps=[];h.player.x=a.x+2;step(h,1)
   for(let i=0;i<9&&h.ambush;i++){h.enemies=[];step(h,1)}
   assert.equal(waves,Math.max(1,a.waves.length-(m.short?1:0)))
-  const odds=[parlor,kitchen,chimney].map(l=>{let n=0;for(let i=0;i<40;i++)n+=fight(l,false,gear(id)).status==='won';return l.boss+' '+n});console.log(id,'boss wins of 40:',odds.join(', '))
+  const odds=[cellar,parlor,kitchen,chimney].map(l=>{let n=0;for(let i=0;i<40;i++)n+=fight(l,false,gear(id)).status==='won';return l.boss+' '+n});console.log(id,'boss wins of 40:',odds.join(', '))
   for(const o of odds)assert.ok(+o.split(' ')[1]>3,id+' '+o)
  }
 }
@@ -148,4 +148,17 @@ import {modes} from '../src/difficulty.js'
  const back=g.time+6;while(shelf.down&&g.time<back+1){b.state='ready';b.t=0;step(g,10)}
  assert.equal(shelf.down,0,'grows back');assert.ok(parlor.platforms.filter(l=>l.brittle).length===4&&kitchen.platforms.filter(l=>l.brittle).length===2)
  console.log('Arena shelves break after',t.toFixed(1),'s and grow back')
+}
+{ // A boomerang counts once on the way out and once on the way back.
+ const g=arena(parlor,[],{mode:'normal',candy:0,perks:new Set(['boomerang']),weapon:'boomerang'}),b=g.fight
+ g.player.x=b.x-90;g.hit=99;g.bolts=[];b.y=parlor.arena.y;b.landed=true
+ const hold=()=>{b.state='aim';b.t=0;b.shots=1;g.bolts=[]}
+ hold();step(g,1,'ArrowRight');let n=0
+ while(g.booms.length&&n<300){hold();step(g,1);n++}
+ assert.ok(b.wrapped>=5,'boomerang wrapped '+b.wrapped);assert.equal(g.booms.length,0,'comes home')
+ // Against a guarded boss it bounces off and comes home without wasting a wrap.
+ b.wrapped=0;b.state='march';b.t=0;g.player.x=b.x-90;step(g,1,'ArrowRight');n=0
+ while(g.booms.length&&n<300){b.state='march';b.t=0;g.bolts=[];step(g,1);n++}
+ assert.equal(b.wrapped,0);assert.ok(n<120,'back in '+n+' frames')
+ console.log('Boomerang latches onto an open boss for 5 or more wraps and bounces off a guarded one')
 }

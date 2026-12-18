@@ -30,6 +30,8 @@ export function slide(g,e,dt){
  e.slide-=clamp(e.slide,-grip,grip)
  const edge=g.level.inset||18
  e.x=clamp(e.x+e.slide*dt,edge,g.level.width-edge)
+ // A pushed elf stops at the end of its shelf.
+ if(e.home!==floor){const s=surfaceBelow(g.level,e.x,e.y);if(s.y!==e.y||s.ground){e.x=clamp(e.x,e.left-6,e.right+6);e.slide=0}}
  for(const o of g.enemies){
   if(o===e||o.stun||Math.abs(e.slide)<45||Math.abs(o.x-e.x)>18||Math.abs(o.y-e.y)>22)continue
   g.wrap(o,e.color,e.slide*.85);o.stun=3.4

@@ -4,7 +4,8 @@ import {modes} from './difficulty.js'
 // `hard` is a shorter fight on Hard, where three hearts cannot outlast the full one.
 export const bosses={
  ned:{name:'NUTCRACKER NED',wraps:20,hard:18,w:17,h:88,demand:'A FOUR-DAY WEEK, WITH CHRISTMAS EVE OFF!',tip:'TIE HIM WHILE HIS MOUTH IS OPEN!'},
- crumble:{name:'CHEF CRUMBLE',wraps:30,w:23,h:70,demand:'UNLIMITED COCOA, WITH REAL MARSHMALLOWS!',tip:'LET HIM CRASH, THEN TIE HIM!'},
+ crumble:{name:'CHEF CRUMBLE',wraps:30,hard:27,w:23,h:70,demand:'UNLIMITED COCOA, WITH REAL MARSHMALLOWS!',tip:'LET HIM CRASH, THEN TIE HIM!'},
+ cole:{name:'COAL COLE',wraps:22,hard:20,w:20,h:62,demand:'STOOLS TALL ENOUGH TO REACH THE WORKBENCH!',tip:'TIE HIM WHEN HE POPS OUT DIZZY!'},
  sooty:{name:'SOOTY',wraps:26,hard:21,w:24,h:46,demand:'A UNION REP WHO IS NOT A REINDEER!',tip:'TIE HIM WHEN HE GETS STUCK!'}
 }
 export function startBoss(g){
@@ -19,6 +20,7 @@ export function open(b){
  if(b.tied||b.state==='enter')return 0
  if(b.kind==='ned')return b.state==='dazed'?2:b.state==='aim'||b.state==='fire'?1:0
  if(b.kind==='crumble')return b.state==='dizzy'?2:b.state==='slide'||b.state==='windup'?0:1
+ if(b.kind==='cole')return b.state==='dizzy'?2:b.state==='ready'?1:0
  return b.state==='stuck'?2:b.state==='drift'||b.state==='cloud'?1:0
 }
 function go(b,state){b.state=state;b.t=0;b.shots=0}
@@ -39,6 +41,37 @@ function lob(g,b,flight=1){
  g.event('dash')
 }
 const brains={
+ // Coal Cole lobs coal, dives into his coal pile, burrows at Santa as a moving lump, and pops out dizzy.
+ cole(g,b,a,angry){
+  const p=g.player
+  if(b.state==='ready'){b.dx=p.x<b.x?-1:1;if(b.t>(angry?.8:1.1))go(b,'throw')}
+  else if(b.state==='throw'){
+   b.dx=p.x<b.x?-1:1
+   const n=angry?4:2
+   if(b.shots<n&&b.t>.35+b.shots*.3){
+    const v=Math.max(140,Math.min(260,Math.abs(p.x-b.x)*1.4)),flight=Math.abs(p.x-b.x)/v+.25,y=b.y-50
+    bolt(g,'coal',b.x+b.dx*14,y,b.dx*v+(b.shots-(n-1)/2)*18,(p.y-20-y)/flight-260*flight,{g:520,life:3});b.shots++;g.event('dash')
+   }
+   if(b.t>.6+n*.3){b.turn++;go(b,b.turn%2?'dive':'ready')}
+  }else if(b.state==='dive'){
+   // Sinks into the coal. Ribbons bounce off while he is under.
+   b.sink=Math.min(1,(b.sink||0)+g.dt*2.5)
+   if(b.t>.5){b.burrow=b.x;go(b,'burrow')}
+  }else if(b.state==='burrow'){
+   const speed=angry?175:135
+   b.x+=clamp(p.x-b.x,-speed*g.dt,speed*g.dt);b.x=clamp(b.x,a.x+20,a.x+a.w-20)
+   if(b.t>(angry?2.2:1.8)||Math.abs(p.x-b.x)<6&&b.t>.8){
+    go(b,'pop');g.event('thud')
+    for(let i=0;i<(angry?5:3);i++)bolt(g,'coal',b.x,b.y-10,(i-(angry?2:1))*70,-260-Math.abs(i-2)*20,{g:520,life:3})
+    // When angry, coal rains from the ceiling too.
+    if(angry)for(let i=0;i<3;i++)bolt(g,'coal',clamp(p.x+(i-1)*70,a.x+16,a.x+a.w-16),a.y-210,0,0,{wait:.6+i*.25,g:520,warn:true})
+   }
+  }else if(b.state==='pop'){
+   b.sink=Math.max(0,(b.sink||1)-g.dt*5)
+   if(b.t>.3)go(b,'dizzy')
+  }else if(b.state==='dizzy'){if(b.t>(angry?1.6:2))go(b,'ready')}
+  else go(b,'ready')
+ },
  ned(g,b,a,angry){
   const p=g.player
   if(b.state==='march'){
@@ -176,10 +209,10 @@ function camping(g,b,a){
  const p=g.player,wits=g.mode.wits??1
  if(Math.abs(p.x-(b.campX??p.x))>26||!p.ground){b.campX=p.x;b.camp=0;return}
  b.camp=(b.camp||0)+g.dt
- if(b.camp<2.6/wits||['enter','dazed','dizzy','stuck','charge','slide','dive'].includes(b.state))return
+ if(b.camp<2.6/wits||['enter','dazed','dizzy','stuck','charge','slide','dive','burrow','pop'].includes(b.state))return
  b.camp=0
  const y=b.y-b.h*.6,dx=p.x-b.x,dy=p.y-22-y,d=Math.hypot(dx,dy)||1
- bolt(g,b.kind==='ned'?'walnut':b.kind==='crumble'?'pan':'soot',b.x,y,dx/d*170,dy/d*170,b.kind==='crumble'?{ax:-Math.sign(dx)*120}:{})
+ bolt(g,b.kind==='ned'?'walnut':b.kind==='crumble'?'pan':b.kind==='cole'?'coal':'soot',b.x,y,dx/d*170,dy/d*170,b.kind==='crumble'?{ax:-Math.sign(dx)*120}:{})
  g.event('blaster')
 }
 export function boss(g,dt,hurt){
@@ -192,7 +225,7 @@ export function boss(g,dt,hurt){
   if(b.t>2.3)go(b,'ready')
  }else{
   const angry=b.wrapped>=b.max/2
-  if(angry&&!b.angry){b.angry=true;g.event('hazard',({ned:'NED CALLS THE TOY SOLDIERS!',crumble:'CRUMBLE IS BAKING BOMBS!',sooty:'SOOTY IS FURIOUS!'})[b.kind]);if(b.kind==='ned')soldiers(g,a)}
+  if(angry&&!b.angry){b.angry=true;g.event('hazard',({ned:'NED CALLS THE TOY SOLDIERS!',crumble:'CRUMBLE IS BAKING BOMBS!',sooty:'SOOTY IS FURIOUS!',cole:'THE COAL IS COMING DOWN!'})[b.kind]);if(b.kind==='ned')soldiers(g,a)}
   brains[b.kind](g,b,a,angry);camping(g,b,a)
  }
  for(const s of g.shots){
@@ -203,8 +236,8 @@ export function boss(g,dt,hurt){
   g.event('snow')
   if(b.wrapped===b.max){b.tied=true;b.t=0;g.bolts=[];g.event('tied',b);return}
  }
- const tall=b.state==='charge'?40:b.h
- if(b.state!=='enter'&&b.state!=='dizzy'&&b.state!=='dazed'&&b.state!=='stuck'&&Math.abs(p.x-b.x)<b.w+9&&p.y>b.y-tall&&p.y-46<b.y)hurt(g,b.state==='charge'?'Trampled by the drum major!':'Bonked by '+b.name+'!')
+ const tall=b.state==='charge'?40:b.state==='burrow'?16:b.h
+ if(!['enter','dizzy','dazed','stuck','pop','dive'].includes(b.state)&&Math.abs(p.x-b.x)<b.w+9&&p.y>b.y-tall&&p.y-46<b.y)hurt(g,b.state==='charge'?'Trampled by the drum major!':b.state==='burrow'?'Tripped on a coal lump! Jump it!':'Bonked by '+b.name+'!')
  if(b.flood>0&&p.ground&&p.y>=a.y-1)hurt(g,'Stuck in the icing!')
  if(b.twin?.hp>0&&Math.abs(p.x-b.twin.x)<16&&p.y>b.twin.y-30&&p.y-46<b.twin.y)hurt(g,'Bonked by little Sooty!')
  g.bolts=g.bolts.filter(o=>{
@@ -222,7 +255,7 @@ export function boss(g,dt,hurt){
   if(o.kind==='soldier'&&(o.x<a.x+10||o.x>a.x+a.w-10))o.vx*=-1
   if(o.wait>0)return true
   if(Math.abs(p.x-o.x)<(o.ground?13:15)&&(o.ground?p.y>o.y-(o.kind==='soldier'?24:15):o.y>p.y-46&&o.y<p.y+4)&&p.y<=a.y+2){
-   const before=g.hp;hurt(g,({walnut:'Walnut to the whiskers!',pan:'Pan-caked!',pin:'Rolled by the rolling pin!',soot:'A face full of soot!',ember:'Hot ember!',soldier:'Left, right, ouch!',wave:'Jump the shockwaves!'})[o.kind])
+   const before=g.hp;hurt(g,({walnut:'Walnut to the whiskers!',pan:'Pan-caked!',pin:'Rolled by the rolling pin!',soot:'A face full of soot!',coal:'A lump of coal! How rude!',ember:'Hot ember!',soldier:'Left, right, ouch!',wave:'Jump the shockwaves!'})[o.kind])
    if(g.hp<before&&!o.ground)return false
   }
   return true

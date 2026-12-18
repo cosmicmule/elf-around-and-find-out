@@ -6,15 +6,21 @@ let house=null
 if(typeof Image!=='undefined'){house=new Image();house.src='./art/concepts/house.png'}
 export const goods={
  fan:{name:'RIBBON FAN',text:'Fire three ribbons in a spread',price:30},
+ boomerang:{name:'CANDY-CANE BOOMERANG',text:'Lasts 30 seconds. Q swaps. Ties every elf it passes and grinds on bosses',price:45},
+ snowball:{name:'SNOWBALL LAUNCHER',text:'Lasts 30 seconds. Q swaps. Freezes every elf where it bursts',price:45},
+ gumdrop:{name:'GUMDROP POPPER',text:'Lasts 30 seconds. Q swaps. Bouncing gumdrops tie every elf they hit',price:45},
  magnet:{name:'MAGIC SACK',text:'Scoop tied elves and gifts from afar',price:30},
  boots:{name:'ROCKET BOOTS',text:'Triple jump and grip slippery floors',price:30},
  heart:{name:'WARM SCARF',text:'Full heal and one extra heart',price:40},
  cookie:{name:'FRESH COOKIE',text:'One extra life',price:50}
 }
-export function stock(gear,cookies){
- return Object.keys(goods).map(id=>(id==='cookie'?cookies>=5:gear.perks.has(id))?null:id)
+// Each room's shop sells one weapon (its level's `weapon`), so the cupboard keeps six slots.
+export const weapons=['boomerang','snowball','gumdrop']
+export function stock(gear,cookies,weapon='boomerang'){
+ return Object.keys(goods).filter(id=>!weapons.includes(id)||id===weapon).map(id=>(id==='cookie'?cookies>=5:gear.perks.has(id))?null:id)
 }
-const ink='#1d1022',spots=[174,258,342,426,510]
+const ink='#1d1022'
+export const spots=[166,237,308,379,450,521]
 export class Shop{
  constructor(gear,items){this.gear=gear;this.items=items;this.x=70;this.dx=1;this.t=0;this.say='WELCOME, DEAR! CANDY CANES ONLY.';this.held=new Set(['KeyE'])}
  near(){return this.items.findIndex((id,i)=>id&&Math.abs(this.x-spots[i])<34)}
@@ -58,17 +64,17 @@ export class Shop{
   const selected=this.near()
   rect(128,159,428,78,ink);rect(130,161,424,74,'#733b2d')
   rect(130,161,424,2,'#ec9a4a')
-  const labels=['FAN','SACK','BOOTS','SCARF','COOKIE']
+  const labels={fan:'FAN',boomerang:'BOOMERANG',snowball:'SNOWBALL',gumdrop:'GUMDROPS',magnet:'SACK',boots:'BOOTS',heart:'SCARF',cookie:'COOKIE'}
   this.items.forEach((id,i)=>{
    const x=spots[i]
    const active=i===selected
-   rect(x-40,164,80,68,active?'#ffce58':ink)
-   rect(x-38,166,76,64,active?'#572039':'#1a162e')
+   rect(x-34,164,68,68,active?'#ffce58':ink)
+   rect(x-32,166,64,64,active?'#572039':'#1a162e')
    if(!id){tag('SOLD OUT',x,201);return}
    glow(x,198,30,active?'#ffd06aaa':'#ffd06a44')
    icon(rect,id,x,208+Math.round(Math.sin(t*3+i)*2))
    c.textAlign='center';c.font='bold 10px monospace'
-   c.fillStyle='#fff1cc';c.fillText(labels[i],x,179)
+   c.fillStyle='#fff1cc';c.fillText(labels[id],x,179)
    c.fillStyle=this.gear.candy>=goods[id].price?'#92ffd2':'#ffce72'
    c.fillText(goods[id].price+' CANDY',x,224)
   })
@@ -93,6 +99,9 @@ export function icon(rect,id,x,y){
  if(id==='fan')for(const d of [-1,0,1]){
   for(let i=0;i<6;i++)r(d*i*2-2,-5-i*3,4,4,['#ff475a','#ffde65','#48e9a1'][d+1])
  }
+ if(id==='boomerang')cane(rect,x,y-10,.6)
+ if(id==='snowball'){r(-11,-12,14,7,'#6c7a9a');r(1,-14,8,11,'#8fd3ff');snow(rect,x-4,y-20,1)}
+ if(id==='gumdrop')for(const [i,k] of [[-1,'#ff4f7b'],[0,'#48e9a1'],[1,'#ffd548']].map((v,j)=>v))gum(rect,x+i*8,y-8+Math.abs(i)*2,k)
  if(id==='magnet'){r(-9,-14,18,12,'#d6214b');r(-6,-21,12,6,'#b31837');r(-7,-16,14,3,'#ffcf42');r(-2,-12,4,8,'#fff491');r(-4,-10,8,4,'#fff491')}
  if(id==='boots')for(const d of [-11,2]){r(d,-16,6,10,'#a82036');r(d,-7,10,6,'#a82036');r(d-1,-18,8,4,'#fff6ec');rect(x+d+7,y-9,3,3,'#ffe374')}
  if(id==='heart'){r(-10,-16,20,6,'#17907a');r(-9,-10,7,10,'#17907a');for(let j=0;j<4;j++)rect(x-9+j*5,y-16,2,6,'#ffe374');rect(x+2,y-8,3,3,'#ff4f7b');rect(x+6,y-8,3,3,'#ff4f7b');rect(x+2,y-5,7,2,'#ff4f7b');rect(x+4,y-3,3,2,'#ff4f7b')}
@@ -114,4 +123,22 @@ export function drawCookie(c,g,t){
  if(!k||k.taken)return
  const {rect,glow}=paint(c),y=k.y-4+Math.round(Math.sin(t*4)*2)
  glow(k.x,y-9,22+Math.sin(t*5)*3,'#ffe07a88');icon(rect,'cookie',k.x,y)
+}
+
+// The candy-cane boomerang: a hooked cane with red and white stripes.
+export function cane(rect,x,y,turn){
+ const pts=[[0,8],[0,5],[0,2],[0,-1],[0,-4],[1,-7],[3,-9],[6,-9],[8,-7],[9,-4]]
+ const c=Math.cos(turn),s=Math.sin(turn)
+ pts.forEach(([u,v],i)=>{const px=x+Math.round(u*c-v*s)-2,py=y+Math.round(u*s+v*c)-2;rect(px-1,py-1,6,6,ink)})
+ pts.forEach(([u,v],i)=>{const px=x+Math.round(u*c-v*s)-2,py=y+Math.round(u*s+v*c)-2;rect(px,py,4,4,i%2?'#fff6ec':'#e8324a')})
+}
+export function snow(rect,x,y,big){
+ const r=big?4:3
+ for(let j=-r;j<=r;j++){const w=Math.round(Math.sqrt(r*r-j*j));rect(x-w-1,y+j,w*2+3,1,ink)}
+ for(let j=-r+1;j<r;j++){const w=Math.round(Math.sqrt((r-1)*(r-1)-j*j));rect(x-w,y+j,w*2+1,1,'#f4fbff')}
+ rect(x-1,y-r+1,2,1,'#ffffff');rect(x+1,y+1,2,1,'#a9d8ff')
+}
+export function gum(rect,x,y,k){
+ rect(x-4,y-5,8,8,ink);rect(x-5,y-2,10,5,ink);rect(x-3,y-4,6,7,k);rect(x-4,y-1,8,3,k);rect(x-2,y-3,2,1,'#ffffffaa')
+ for(const [a,b] of [[-2,0],[1,-2],[2,1]])rect(x+a,y+b,1,1,'#ffffff99')
 }

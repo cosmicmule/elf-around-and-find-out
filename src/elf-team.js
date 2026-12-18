@@ -112,7 +112,8 @@ export function cooperate(g,e,dt){
   const target=e.help,d=target.x-e.x
   if(!target.stun){e.help=null;return false}
   e.dx=Math.sign(d)||1
-  if(Math.abs(d)>26)e.x+=e.dx*dt*(target.panic==='HELP ME!'?175:g.level.jobs?150:110)
+  // A rescuer never runs off the end of its own shelf.
+  if(Math.abs(d)>26)e.x=Math.max(e.left-6,Math.min(e.right+6,e.x+e.dx*dt*(target.panic==='HELP ME!'?175:g.level.jobs?150:110)))
   else if(Math.abs(e.y-target.y)<10){
    e.progress+=dt
    if(e.progress>=(e.need||1.5)){

@@ -5,13 +5,14 @@ export {floor,surfaceBelow,icy,blowing,roam}
 
 const K=(voice,x,y=floor,weapon)=>({voice,x,y,weapon})
 // Ten rooms, then the boss. The first five teach, and the last five test.
-export const parlor={id:'parlor',name:'Ribbon Run',width:4800,top:-90,end:5440,boss:'ned',arena:{x:4800,y:floor,w:640},exit:{x:5400,y:floor,kind:'hall'},shop:{x:3465,y:floor},cookie:{x:1200,y:70},platforms,toys,
+export const parlor={id:'parlor',name:'Ribbon Run',width:4800,top:-90,end:5440,boss:'ned',weapon:'boomerang',arena:{x:4800,y:floor,w:640},exit:{x:5400,y:floor,kind:'hall'},shop:{x:3465,y:floor},cookie:{x:1200,y:70},platforms,toys,
  spawns:[K(6,249),K(3,366,187),K(4,580,187),K(5,1326,187),K(4,1640),K(2,1960),K(5,2320),K(3,2605,150),K(4,2829,187),K(3,3720),K(5,3935,187),K(1,4210),K(6,4570),
   K(3,478,floor,'bow'),K(1,1540,187,'snow'),K(3,2160,137,'snow'),
   K(3,3510,floor,'bow'),K(1,4405,187,'snow')],
  checks:[{x:760,y:floor},{x:1330,y:floor},{x:2270,y:floor},{x:2845,y:floor},{x:3410,y:floor},{x:4140,y:floor}],
  ambushes:[{x:1000,waves:[[3,1]]},{x:3180,waves:[[6,4]]}],
- signs:[{x:130,say:['A  D   RUN','SPACE  JUMP TWICE']},{x:330,say:['HOLD ARROWS TO TIE','WALK UP TO BAG']},{x:545,say:['JUMP!']},{x:1060,say:['S  DROP DOWN','SHIFT  DASH']},{x:1445,say:['COCOA BURNS!']},{x:2440,say:['MIND THE ICE WATER']},{x:4745,say:['BOSS AHEAD ▶']}],
+ // The control signs moved to the cellar, now the first level (Manny, 2026-12-18).
+ signs:[{x:130,say:['ELVES ROB THE SACK','TIE THEM, GET IT BACK']},{x:545,say:['JUMP!']},{x:1445,say:['COCOA BURNS!']},{x:2440,say:['MIND THE ICE WATER']},{x:4745,say:['BOSS AHEAD ▶']}],
  spills:[{x:1490,w:84,skin:'cocoa'},{x:2488,w:292,skin:'pond'},{x:4000,w:112,skin:'glue'}],
  drops:[
   {x:700,y:-14,period:3.4,offset:0,skin:'book'},
@@ -32,7 +33,7 @@ export const parlor={id:'parlor',name:'Ribbon Run',width:4800,top:-90,end:5440,b
 
 // Counters at 187 line up with the cupboards painted by kitchen.js.
 export const kitchen={
- id:'kitchen',name:'Kitchen Caper',width:3840,top:-90,end:4480,boss:'crumble',arena:{x:3840,y:floor,w:640},exit:{x:4440,y:floor,kind:'stairs'},shop:{x:1080,y:132},jobs:true,
+ id:'kitchen',name:'Kitchen Caper',width:3840,top:-90,end:4480,boss:'crumble',weapon:'snowball',arena:{x:3840,y:floor,w:640},exit:{x:4440,y:floor,kind:'stairs'},shop:{x:1080,y:132},jobs:true,
  platforms:[
   {x:3930,y:150,w:90},{x:4300,y:150,w:90},
   // Cold store.
@@ -80,7 +81,7 @@ export const kitchen={
 const P=(x,y,w,more)=>({x,y,w,...more})
 // Heights run upward from the hearth at 244 to the rooftop at -712.
 export const chimney={
- id:'chimney',name:'Chimney Climb',width:480,top:-1360,boss:'sooty',arena:{x:60,y:-1192,w:360},shop:{x:215,y:-806},cookie:{x:425,y:-58},inset:40,jobs:true,tall:true,
+ id:'chimney',name:'Chimney Climb',width:480,top:-1360,boss:'sooty',weapon:'gumdrop',arena:{x:60,y:-1192,w:360},shop:{x:215,y:-806},cookie:{x:425,y:-58},inset:40,jobs:true,tall:true,
  platforms:[
   P(40,184,130),P(310,184,130),P(170,124,140),P(40,64,110),P(330,64,110),
   P(150,4,180),P(40,-58,90),P(350,-58,90),P(40,-128,120),P(320,-128,120),
@@ -113,6 +114,46 @@ export const chimney={
   K(3,375,64,'bow'),K(1,380,-392,'snow'),K(3,235,-676,'bow')],
  toys:()=>[]
 }
+
+// The cellar is the first level (Manny, 2026-12-18). Santa crashes in at the top, from the chimney, and works down
+// through the dark to Coal Cole on the cellar floor. Heights run from -1100 at the top to the floor at 244.
+export const cellar={
+ id:'cellar',name:'Coal Cellar',width:480,top:-1240,boss:'cole',weapon:'boomerang',arena:{x:60,y:floor,w:360},exit:{x:405,y:floor,kind:'stairs'},
+ shop:{x:240,y:-500},cookie:{x:425,y:-626},inset:40,tall:true,down:true,dark:true,start:{x:110,y:-1100},
+ platforms:[
+  P(40,-1100,400),P(300,-1040,140),P(60,-980,150),P(220,-920,160),P(40,-860,120),P(330,-860,110),
+  P(170,-800,150),P(40,-740,130),P(320,-740,120),
+  P(40,-620,110,{crumble:true}),P(330,-620,110,{crumble:true}),P(40,-560,120),P(320,-560,120),P(160,-500,160),
+  P(40,-440,130),P(310,-440,130),P(180,-380,120,{crumble:true}),P(40,-320,140),P(300,-320,140),
+  P(150,-260,180),P(40,-200,110),P(330,-200,110),P(170,-140,140),P(40,-80,130),P(310,-80,130),P(160,-20,160),
+  P(40,40,120),P(320,40,120),
+  // Coal Cole's floor, with two low shelves and one high one that wear out.
+  P(80,187,90),P(310,187,90),P(190,130,100)
+ ],
+ rallies:[
+  {x:520,y:-1040,say:['WHAT DO WE WANT?','+TALLER STOOLS!','WHEN DO WE WANT IT?','+WHEN WE CAN REACH IT!']},
+  {x:-40,y:-380,say:['SANTA WORKS ONE NIGHT A YEAR!','+ON A NORMAL CHAIR!','WE WORK THE OTHER 364!','+ON TIPTOE!']}
+ ],
+ lifts:[{x:200,w:64,low:-560,range:60,rate:.8,phase:0}],
+ drafts:[{x:396,w:36,top:-560,bottom:-440,offset:1}],
+ drops:[{x:260,y:-1010,period:3.4,offset:0},{x:110,y:-250,period:3,offset:.8}],
+ signs:[
+  {x:330,y:-1100,say:['A D  RUN','SPACE  JUMP TWICE']},
+  {x:110,y:-980,say:['S  DROP DOWN','SHIFT  DASH']},
+  {x:290,y:-920,say:['HOLD ARROWS TO TIE','WALK UP TO BAG']},
+  {x:90,y:-560,say:['RIDE THE COAL LIFT','STEAM PUSHES YOU UP']}
+ ],
+ checks:[{x:240,y:-800},{x:80,y:-440},{x:240,y:-140}],
+ traps:[
+  {kind:'swing',x:240,y:-290,len:96,arc:1,rate:2},
+  {kind:'jack',x:370,y:-560},
+  {kind:'cannon',x:60,y:-200,dir:1,range:300,period:3.2}
+ ],
+ spawns:[K(1,380,-1040),K(2,130,-980),K(4,300,-920),K(5,90,-860),K(6,240,-800),K(3,90,-740,'bow'),K(1,380,-560),
+  K(2,240,-500),K(4,90,-440),K(5,370,-320,'snow'),K(6,240,-260),K(3,90,-200),K(4,370,-80,'bow'),K(1,240,-20)],
+ toys:()=>[]
+}
+for(const l of cellar.platforms)if(l.y>100)l.brittle=true
 
 // Shelves in a boss arena wear out under Santa, break and grow back, so nobody can hide up there (Manny, 2026-12-18).
 for(const level of [parlor,kitchen]){

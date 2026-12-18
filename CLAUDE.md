@@ -17,7 +17,7 @@ Updated December 17, 2026. Manny is handing development back to Claude. Codex ha
 - The title uses `src/winter.js`, `src/aurora.js`, `art/moonlit.png`, `art/flight.png` and `art/wordmark.png`. A single sleigh alternates with the ground chase. The separate sky.js artwork experiment is inactive. Settings overrides reduced motion for the menu. [Enable animation](http://127.0.0.1:47251/scroll.html?motion=on) if needed. Music may require a gesture.
 - Intro and transitions use full-size bedroom, skyline, workshop and room art with pixel smoothing disabled. Preview [cutscenes](art/previews/cutscenes.png) and [shop](art/previews/shop.png).
 
-## Harder fights, December 18 (Claude, uncommitted)
+## Harder fights, December 18 (Claude, committed as 749853c)
 
 Manny asked for exploding ornaments, boss special moves, smarter bosses and elves, and for any elf to free a tied friend. Candy is unchanged at 10 per elf until Manny answers about making it rarer.
 

@@ -26,14 +26,31 @@ function moon(c,x,y,k=1){
  paint(c).glow(x,y,78*k,'#7fb2ff66');c.save();c.beginPath();c.arc(x,y,44*k,0,7);c.clip();cut(c,1500,14,94,94,x-47*k,y-47*k,k);c.restore()
 }
 // The workshop at the North Pole.
+function backdrop(file){
+ if(typeof Image==='undefined')return null
+ const image=new Image()
+ image.src='art/'+file+'.png'
+ return image
+}
+const skyline=backdrop('skyline'),bedroom=backdrop('bedroom')
+const poleArt=backdrop('pole'),shopArt=backdrop('workshop')
+function plate(c,image){
+ c.save()
+ c.imageSmoothingEnabled=false
+ c.drawImage(image,0,0,W,H)
+ c.restore()
+}
 export function workshop(c,t){
  const {rect,glow}=paint(c)
+ if(ready(shopArt))plate(c,shopArt)
+ else{
  rect(0,0,W,H,'#2a1c26')
  for(let y=0;y<150;y+=14)for(let x=-(y/14&1)*15;x<W;x+=30){rect(x+1,y+1,28,12,(x*7+y*3)%5<2?'#4a3038':'#3f2832');rect(x+1,y+1,28,1,'#6a4648')}
  cut(c,322,705,368,165,0,FLOOR-149,.905);cut(c,990,705,345,165,331,FLOOR-149,.905)
  for(const y of [0,136]){rect(0,y,W,11,ink);rect(0,y+1,W,9,wood);rect(0,y+1,W,2,lit)}
  rect(0,FLOOR,W,H-FLOOR,'#4a2a26');for(let j=0;j<5;j++)for(let x=-j%2*40;x<W;x+=80){rect(x+1,FLOOR+j*14,78,13,'#6e3c2c');rect(x+1,FLOOR+j*14,78,1,j?'#93563a':'#ffd27a')}
  for(const x of [166,501])glow(x,172,70+3*Math.sin(t*9+x),'#ffb04a44')
+ }
  // The sign nobody likes.
  rect(219,10,3,22,ink);rect(418,10,3,22,ink);rect(196,30,248,52,ink);rect(198,32,244,48,wood);rect(198,32,244,2,lit);rect(204,38,232,36,'#f4e3bd')
  write(c,'DAYS WITHOUT A BREAK',320,52,12,'#7a2532');write(c,'364',320,70,17,'#c31d33')
@@ -60,10 +77,13 @@ export function sleigh(c,x,y,k,a=0){
 }
 export function roofTop(c,t){
  const {rect,glow}=paint(c)
+ if(ready(skyline))plate(c,skyline)
+ else{
  night(c,t);moon(c,410,78,1.1)
  for(let i=0;i<13;i++){
   const x=i*56-40,h=34+i*37%44
   c.fillStyle='#303b7d';c.beginPath();c.moveTo(x,290);c.lineTo(x+32,262-h);c.lineTo(x+64,290);c.fill();c.fillStyle='#8fa4e8';c.beginPath();c.moveTo(x,276);c.lineTo(x+32,258-h);c.lineTo(x+64,276);c.lineTo(x+32,268-h);c.fill();rect(x+28,284-h,7,9,'#ffc55a')
+ }
  }
  for(let j=0;j<6;j++)for(let x=-j%2*18;x<W;x+=36){rect(x,FLOOR+12+j*12,35,11,j%2?'#7a2433':'#8a2c3a');rect(x,FLOOR+12+j*12,35,1,'#b34a50')}
  for(let x=0;x<W;x+=8){const h=8+4*Math.sin(x*.05);rect(x,FLOOR-h/2,8,h+12,'#dfe8ff');rect(x,FLOOR-h/2,8,3,'#fff');if(x%24===0)rect(x+2,FLOOR+h/2+9,3,5+x%9,'#bcd0ff')}
@@ -88,6 +108,8 @@ const art={
   // Outside: one warm workshop in a lot of snow.
   night(c,t);moon(c,520,78,1)
   c.save();c.translate(W/2,H/2+30);c.scale(1+t*.05,1+t*.05);c.translate(-W/2,-H/2-30)
+  if(ready(poleArt))plate(c,poleArt)
+  else{
   for(let i=0;i<16;i++){const x=i*46-20,h=50+i*29%46;if(x>190&&x<420)continue;for(let j=0;j<4;j++){c.fillStyle=j%2?'#27407f':'#1e3269';c.beginPath();c.moveTo(x+20,262-h+j*14);c.lineTo(x-4-j*4,262-h+32+j*18);c.lineTo(x+44+j*4,262-h+32+j*18);c.fill();c.fillStyle='#dfe8ff';c.fillRect(x+16-j*2,262-h+j*14+3,8+j*4,3)}}
   rect(-60,268,W+120,160,'#dfe8ff');rect(-60,268,W+120,4,'#fff');for(let i=0;i<24;i++)rect(i*31-20,284+i*17%70,26,2,'#b9c9f2')
   rect(212,186,216,86,ink);rect(214,188,212,82,'#7b382f');for(let y=190;y<268;y+=9)rect(214,y,212,1,'#a8553f')
@@ -97,12 +119,14 @@ const art={
   for(const x of [234,372]){glow(x+17,220,52,'#ffb04a77');rect(x-2,202,38,38,ink);rect(x,204,34,34,'#ffc95a');rect(x+16,204,2,34,ink);rect(x,220,34,2,ink);if(Math.sin(t*9+x)>0)rect(x+5,224,9,14,'#8a4526')}
   rect(300,206,40,64,ink);rect(302,208,36,62,'#17704a');rect(330,238,4,4,'#ffe374');rect(268,174,104,20,ink);rect(270,176,100,16,'#f4e3bd');write(c,'TOY WORKSHOP',320,188,11,'#7a2532')
   for(let x=200;x<440;x+=13){const k=['#ff4a56','#4ee06f','#57c8ff','#ffd24a'][(x/13|0)%4],y=196-Math.max(0,0);rect(x,y,4,5,k);if(Math.sin(t*4+x)>0)glow(x+2,y+2,9,k+'99')}
+  }
   c.restore();snow(c,t,150,34)
   if(t>.4)write(c,'THE NORTH POLE · CHRISTMAS EVE',W/2,336,15)
  },
  straw(c,t){
   const {rect,glow}=paint(c)
   rect(0,0,W,H,'#352029');for(let y=0;y<H;y+=24)for(let x=-(y/24&1)*26;x<W;x+=52){rect(x+1,y+1,50,22,(x*7+y*3)%5<2?'#4a3038':'#412a34');rect(x+1,y+1,50,1,'#65434a')}
+  if(ready(shopArt)){plate(c,shopArt);rect(0,0,W,H,'#180d2766')}
   glow(320,120,320,'#ffb04a33')
   if(t<3.3){ // A mug, a hopeful face and exactly one marshmallow.
    figure(c,236,330,7,()=>elf(c,0,0,1,false,0,false,1,t>1.5&&t<2?2:0))
@@ -147,6 +171,7 @@ const art={
   const {rect}=paint(c)
   night(c,t);moon(c,96,70,.9)
   rect(0,268,W,92,'#dfe8ff');rect(0,268,W,4,'#fff');for(let i=0;i<26;i++)rect(i*31-10,284+i*17%70,26,2,'#b9c9f2')
+  if(ready(poleArt))plate(c,poleArt)
   const busy=t>1.2,w=busy?Math.sin(t*26)*(Math.sin(t*3)>0?3:0):0,peek=ease((t-2.6)/.5)-ease((t-5)/.4)
   // Kevin rises out of the spare sack behind the sleigh.
   if(peek>0){c.save();c.beginPath();c.rect(0,0,W,250);c.clip();figure(c,462,290-peek*30,2.2,()=>elf(c,0,0,t<3.7?-1:1,false,0,false,0));c.restore()}
@@ -181,7 +206,7 @@ const art={
   const {rect,glow}=paint(c)
   if(t<2.9){ // The camera drifts across the children's room.
    const k=2.2
-   c.save();c.translate(-ease(t/2.3)*205,0);cut(c,172,275,390,165,0,0,k)
+   c.save();c.translate(-ease(t/2.3)*205,0);if(ready(bedroom))c.drawImage(bedroom,0,0,858,360);else cut(c,172,275,390,165,0,0,k)
    const child=(x,y,hair)=>{
     const q=3,disc=(r,k,dx=0,dy=0,from=-r,to=r)=>{for(let j=from;j<=to;j++){const w=Math.round(Math.sqrt(r*r+r*.8-j*j));rect(x+dx-w*q,y+dy+j*q,w*2*q,q,k)}}
     disc(7,ink);disc(6,'#ffb684');disc(6,'#f88a64',0,0,4,6)
@@ -189,9 +214,11 @@ const art={
     for(const e of [-6,7]){rect(x+e,y-1,8,2,ink);rect(x+e+1,y+1,6,1,ink)}rect(x+3,y+7,5+Math.round(Math.sin(t*2.4)+1),3,'#991631');rect(x-9,y+4,4,3,'#ff8871');rect(x+13,y+4,4,3,'#ff8871')
     for(let i=0;i<3;i++){const u=(t*.45+i/3)%1;c.globalAlpha=1-u;write(c,'Z',x+24+u*36,y-22-u*70,13+u*16,'#fff')}c.globalAlpha=1
    }
-   child(88,246,'#774039')
+   child(ready(bedroom)?80:88,ready(bedroom)?231:246,'#774039')
    // The little one curls up on the bench under a red blanket.
-   child(672,246,'#c98343');rect(704,228,84,10,ink);rect(706,230,80,9,'#b93046');rect(690,236,122,44,ink);rect(692,238,118,40,'#a32036');for(let x=700;x<806;x+=18){rect(x,238,3,40,'#cf3a4c');rect(x+8,250,6,6,'#fff4e6')}rect(692,238,118,3,'#ff7a7a')
+   if(ready(bedroom))child(604,237,'#c98343')
+   else{child(672,246,'#c98343');rect(704,228,84,10,ink);rect(706,230,80,9,'#b93046');rect(690,236,122,44,ink);rect(692,238,118,40,'#a32036');for(let x=700;x<806;x+=18){rect(x,238,3,40,'#cf3a4c');rect(x+8,250,6,6,'#fff4e6')}rect(692,238,118,3,'#ff7a7a')
+   }
    c.restore();rect(0,0,W,H,'#0a0f3c4d');glow(330,110,200,'#7fb2ff22')
    caption(c,'Shh. The children are fast asleep.');return
   }
@@ -264,7 +291,7 @@ export class Intro{
  // `s` carries who is speaking: {talk, words}.
  draw(c,s){
   const now=scenes[this.i],left=now.len-this.t
-  c.save();c.beginPath();c.rect(0,0,W,H);c.clip();c.imageSmoothingEnabled=true
+  c.save();c.beginPath();c.rect(0,0,W,H);c.clip();c.imageSmoothingEnabled=false
   art[now.id](c,this.t,s)
   const dark=Math.max(1-this.t/.3,1-left/.25)
   if(dark>0){c.globalAlpha=clamp(dark);c.fillStyle='#0b0718';c.fillRect(0,0,W,H);c.globalAlpha=1}

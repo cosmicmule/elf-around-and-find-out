@@ -10,9 +10,22 @@ function kit(c,p,art){
   if(path){c.beginPath();for(const [a,b] of path)c.lineTo(a*k,b*k);c.closePath();c.clip()}
   c.drawImage(art[im],sx,sy,sw,sh,0,0,sw*k,sh*k);c.restore()
  }
- const box=(x,y,w,h,k,top)=>{rect(x-1,y-1,w+2,h+2,ink);rect(x,y,w,h,k);if(top)rect(x,y,w,Math.min(2,h),top)}
+ const box=(x,y,w,h,k,top)=>{
+  if(w>9&&h>4)rect(x+1,y+2,w+2,h+2,'#170d2459')
+  rect(x-1,y-1,w+2,h+2,ink);rect(x,y,w,h,k)
+  if(w>4&&h>4){
+   rect(x,y,1,h-1,'#ffedd74a');rect(x+w-2,y,2,h,'#240c214a')
+   rect(x,y+h-2,w-1,2,'#190d2542');rect(x,y,w-1,1,'#ffe19d40')
+  }
+  if(top)rect(x,y,w,Math.min(2,h),top)
+ }
  const disc=(x,y,r,k)=>{c.fillStyle=k;for(let j=-r;j<=r;j++){const w=Math.round(Math.sqrt(r*r+r*.8-j*j));c.fillRect(x-w,y+j,w*2+1,1)}}
- const ball=(x,y,r,k)=>{disc(x,y,r+1,ink);disc(x,y,r,k);rect(x-r/2,y-r*.6,Math.max(1,r*.5),1,'#ffffffaa')}
+ const ball=(x,y,r,k)=>{
+  disc(x,y,r+1,ink);disc(x,y,r,k)
+  const shine=c.createRadialGradient(x-r*.4,y-r*.5,0,x,y,r)
+  shine.addColorStop(0,'#fff3c685');shine.addColorStop(.46,'#ffe4ba00');shine.addColorStop(1,'#240d287d')
+  disc(x,y,r,shine);rect(x-r/2,y-r*.6,Math.max(1,r*.5),1,'#ffffffcc')
+ }
  const frame=(im,sx,sy,sw,sh,x,y,k)=>{const w=sw*k,h=sh*k;rect(x-6,y-6,w+12,h+12,ink);rect(x-5,y-5,w+10,h+10,'#a8642f');rect(x-5,y-5,w+10,2,gold);rect(x-1,y-1,w+2,h+2,ink);crop(im,sx,sy,sw,sh,x,y,k)}
  const shelf=(x,y,w)=>{box(x,y,w,5,oak,lit);for(const u of [x+6,x+w-11])box(u,y+6,5,6,wood)}
  const books=(x,y,w,h,seed=0)=>{for(let u=0,n=seed;u<w-4;n++){const b=4+n*7%4,t=h-n*5%6;rect(x+u,y-t,b,t,ink);rect(x+u+1,y-t+1,b-1,t-1,['#a8283c','#2c5f86','#2f7a4c','#c98a34','#6a3b86','#8a4a2c'][n*5%6]);rect(x+u+1,y-t+4,b-1,1,'#ffe59888');u+=b+(n%9===8?4:0)}}
@@ -197,7 +210,13 @@ export const kitchenRooms=[
   planks(k,'#26352c','#14201d','#3a4d38',16);brick({...k,rect:(x,y,w,h,q)=>rect(x,Math.max(120,y),w,h-Math.max(0,120-y),q)},['#94542f','#a8653b','#8a4a2a'],120,186,18,9)
   box(150,-90,66,106,'#50455e');rect(156,-88,4,102,'#7c6d89');for(const y of [-50,0])box(146,y,74,5,'#7c6d89')
   c.fillStyle=ink;c.beginPath();c.moveTo(148,16);c.lineTo(218,16);c.lineTo(252,66);c.lineTo(252,80);c.lineTo(114,80);c.lineTo(114,66);c.fill();c.fillStyle='#6b5f7c';c.beginPath();c.moveTo(150,18);c.lineTo(216,18);c.lineTo(248,66);c.lineTo(118,66);c.fill();rect(117,68,133,9,'#8d7f9c');rect(117,68,133,2,'#c8bcd8')
-  for(const [x,f] of [[20,false],[286,true]])crop('house',152,478,104,94,x,20,1,{flip:f})
+  for(const x of [20,286]){
+   box(x,19,105,94,'#341c26',oak)
+   for(let j=0;j<3;j++){
+    jars(k,x+4,45+j*30,96,j+x)
+    k.shelf(x-2,45+j*30,109)
+   }
+  }
   box(400,-40,66,150,'#3a5236','#8fb06a');for(let y=-32,n=0;y<104;y+=45,n++){rect(406,y,54,38,'#16201a');jars(k,410,y+37,50,n)}
   rect(14,-28,366,3,ink);for(let x=24;x<376;x+=26){if(x>130&&x<236)continue;rect(x,-26,2,10+x%7,ink);k.disc(x+1,-6+x%7,9,ink);k.disc(x+1,-6+x%7,7,'#c9742e');k.disc(x-1,-9+x%7,2,'#ffc48a')}
  },
@@ -295,4 +314,46 @@ function bakery(k,left){
  rect(0,-34,700,9,ink);rect(0,-33,700,6,oak);rect(0,-33,700,2,gold);for(let x=40;x<700;x+=44){if(x/44%3<1){box(x,-56,26,22,'#fff4d2');rect(x+4,-48,18,6,'#e8324a')}else if(x/44%3<2){disc(x+13,-46,12,ink);disc(x+13,-46,10,'#c9742e');disc(x+10,-49,3,'#4a2420');disc(x+17,-43,2,'#4a2420')}else{box(x+2,-52,22,18,'#e8a0b4','#fff');rect(x+9,-60,8,8,'#e8324a')}}
  c.restore()
 }
-export function room(list,i,c,p,art){const k=kit(c,p,art);k.art=art;list[i](k)}
+export function room(list,i,c,p,art){
+ const image=wall(list,i)
+ if(image){
+  c.drawImage(image,0,CEILING,480,F-CEILING)
+  const shadow=c.createLinearGradient(0,CEILING,0,F)
+  shadow.addColorStop(0,'#180d2510')
+  shadow.addColorStop(.65,'#1a0c2750')
+  shadow.addColorStop(1,'#0d091c70')
+  p.rect(0,CEILING,480,F-CEILING,shadow)
+  return
+ }
+ const k=kit(c,p,art);k.art=art;list[i](k)
+ // Fixed grain and pools of light are baked before walkable ledges and hazards.
+ const shade=c.createLinearGradient(0,CEILING,0,F)
+ shade.addColorStop(0,'#11072180');shade.addColorStop(.3,'#17092100')
+ shade.addColorStop(.72,'#210d1c19');shade.addColorStop(1,'#13071e78')
+ p.rect(0,CEILING,480,F-CEILING,shade)
+ const lights=list===parlorRooms?[[240,65],[240,50],[240,194],[110,83],[240,94],[240,7],[216,20],[240,100],[315,104],[104,77],[304,120],[100,120]]:[[220,5],[187,144],[240,42],[307,86],[200,90],[240,74],[132,35],[360,76],[218,127],[297,111]]
+ const [x,y]=lights[i]||[240,90]
+ p.glow(x,y,164,'#ffbd5347')
+ let seed=1337+i
+ const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ for(let j=0;j<7300;j++){
+  const px=Math.floor(random()*480),py=CEILING+Math.floor(random()*(F-CEILING))
+  p.rect(px,py,j%4?1:3,1,j%2?'#24122c18':'#ffeac014')
+ }
+
+}
+
+// Bake a new wall when its full-size painting arrives. The original drawn
+// scenery remains available while loading or if the file is unavailable.
+const walls={}
+if(typeof Image!=='undefined'){
+ for(const name of ['hall','library','pantry']){
+  const im=walls[name]=new Image()
+  im.src='./art/rooms/'+name+'.png'
+ }
+}
+export function wall(list,i){
+ const name=list===parlorRooms?['hall','library'][i]:i===0?'pantry':null
+ const im=walls[name]
+ return im?.complete&&im.naturalWidth?im:null
+}

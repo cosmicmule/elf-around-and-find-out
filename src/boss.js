@@ -1,14 +1,16 @@
 // Boss fights. Ribbons fill the wrap bar, then Santa bags the tied boss with E.
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
+import {modes} from './difficulty.js'
+// `hard` is a shorter fight on Hard, where three hearts cannot outlast the full one.
 export const bosses={
- ned:{name:'NUTCRACKER NED',wraps:20,w:17,h:88,demand:'A FOUR-DAY WEEK, WITH CHRISTMAS EVE OFF!',tip:'TIE HIM WHILE HIS MOUTH IS OPEN!'},
+ ned:{name:'NUTCRACKER NED',wraps:20,hard:15,w:17,h:88,demand:'A FOUR-DAY WEEK, WITH CHRISTMAS EVE OFF!',tip:'TIE HIM WHILE HIS MOUTH IS OPEN!'},
  crumble:{name:'CHEF CRUMBLE',wraps:30,w:23,h:70,demand:'UNLIMITED COCOA, WITH REAL MARSHMALLOWS!',tip:'LET HIM CRASH, THEN TIE HIM!'},
  sooty:{name:'SOOTY',wraps:26,w:24,h:46,demand:'A UNION REP WHO IS NOT A REINDEER!',tip:'TIE HIM WHEN HE GETS STUCK!'}
 }
 export function startBoss(g){
  const kind=g.level.boss,a=g.level.arena,info=bosses[kind]
  g.enemies=[];g.baubles=[];g.fakes=[];g.bolts=[]
- g.fight={kind,...info,max:info.wraps,wrapped:0,x:a.x+a.w*.72,y:a.y-230,dx:-1,state:'enter',t:0,turn:0,flash:0,combo:0}
+ g.fight={kind,...info,max:Math.round((g.mode===modes.hard&&info.hard||info.wraps)*g.mode.wraps),wrapped:0,x:a.x+a.w*.72,y:a.y-230,dx:-1,state:'enter',t:0,turn:0,flash:0,combo:0}
  g.player.x=Math.max(g.player.x,a.x+34)
  g.event('boss',g.fight)
 }

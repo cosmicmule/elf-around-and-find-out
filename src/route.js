@@ -1,5 +1,5 @@
 import {W,CEILING} from './view.js'
-import {room,parlorRooms} from './rooms.js'
+import {wall,room,parlorRooms} from './rooms.js'
 const floors = [[50,187,100],[190,137,100],[320,187,92]]
 export const SECTIONS=10
 const at=(i,list)=>list.map(([x,y,w,more])=>({x:x+i*480,y,w,...more})),wafer={crumble:true}
@@ -45,8 +45,10 @@ export function paint(c){
 }
 function bake(i){
  const cv=document.createElement('canvas')
- cv.width=960;cv.height=(270-CEILING)*2
- const c=cv.getContext('2d');c.scale(2,2);c.translate(0,-CEILING)
+ cv.wall=wall(parlorRooms,i)
+ const scale=cv.wall?3:2
+ cv.width=480*scale;cv.height=(270-CEILING)*scale
+ const c=cv.getContext('2d');c.scale(scale,scale);c.translate(0,-CEILING)
  const {rect,glow,piece}=paint(c)
  const bright='#ffad4d',ink='#261027',wood='#753125'
  room(parlorRooms,i,c,{rect,glow},{net,parlor,house})
@@ -93,7 +95,7 @@ export function drawRoute(c,cameraX,time,treesState=trees){
  c.imageSmoothingEnabled=true
  for(let i=Math.max(0,Math.floor(cameraX/480));i<SECTIONS+2&&i*480<cameraX+W;i++){
    c.save();c.translate(i*480,0)
-   if(loaded&&typeof document!=='undefined')c.drawImage(cache[i]??=bake(i),0,CEILING,480,270-CEILING)
+   if(loaded&&typeof document!=='undefined')c.drawImage(cache[i]?.wall===wall(parlorRooms,i)?cache[i]:(cache[i]=bake(i)),0,CEILING,480,270-CEILING)
    else{
      rect(0,CEILING,480,270-CEILING,'#5b2631');rect(0,244,480,26,'#cd7252')
      for(const [x,y,w] of floors)rect(x,y,w,8,'#fbb94e')

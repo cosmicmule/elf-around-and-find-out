@@ -27,7 +27,7 @@ export class Mixer{
  }
  apply(){
  if(!this.ctx)return
- for(let k of ['music','effects','voices'])this[k].gain.setTargetAtTime(this.options[k]/100*(k==='music' && this.talking ? .3 : 1),this.ctx.currentTime,.06)
+ for(let k of ['music','effects','voices'])this[k].gain.setTargetAtTime(this.options[k]/100*(k==='music' && this.talking && this.options.voices ? .3 : 1),this.ctx.currentTime,.06)
  }
  theme(id){
  this.current=id
@@ -44,7 +44,7 @@ export class Mixer{
  g.connect(id==='voice'?this.voices:this.effects)
  g.gain.value=({blaster:.48,snow:.75,level:.7,dash:.5,boing:.4,clank:.35,thud:.8,coin:.6})[id]||1
  if(id==='voice'){
- if(!this.options.voices)return
+ // Keep silent playback for subtitle, mouth and scene timing.
  this.talking=true;this.apply();this.speech=s
  s.onended=()=>{if(this.speech===s){this.talking=false;this.apply()}}
  }

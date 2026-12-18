@@ -9,7 +9,7 @@ import {drawChimney,drawClimb} from './chimney.js'
 import {crew} from './jobs.js'
 import {santa,elf,gift,flail,flap} from './sprites.js'
 import {Passage,drawExit} from './passage.js'
-import {drawRoof} from './roof.js'
+import {winter,animated,toggleMotion} from './winter.js'
 import {Intro} from './intro.js'
 import {drawCave,drawBagged} from './scenes.js'
 import {drawChecks,drawSigns} from './checks.js'
@@ -21,10 +21,10 @@ import {W,H,CEILING} from './view.js'
 import {drawBoss,drawGate,shouting} from './boss-art.js'
 import {Shop,stock,drawDoor,drawCookie} from './shop.js'
 import {stages,house,caveIn} from './stages.js'
+import {modes,load,save} from './difficulty.js'
 const c=document.querySelector('canvas').getContext('2d'), ui=document.querySelector('#ui')
 c.scale(3,3);c.imageSmoothingEnabled=false
-const roof=new Image()
-roof.src='./art/concepts/roof.png'
+
 const mixer=new Mixer({music:30,effects:54,voices:100})
 mixer.externalVoices=true
 const captures=new Captures(mixer)
@@ -38,20 +38,74 @@ const snap=document.createElement('canvas');snap.width=c.canvas.width;snap.heigh
 let slide=0,slideUp=false
 function pan(up=false){snap.getContext('2d').drawImage(c.canvas,0,0);slide=1;slideUp=up}
 const first=stages.findIndex(s=>s.level)
-const fresh=(stage,story)=>({stage,story,cookies:3,cleared:new Set(),gear:{candy:0,gifts:9,perks:new Set()}})
+let difficulty=load()
+const fresh=(stage,story)=>({stage,story,cookies:modes[difficulty].cookies,cleared:new Set(),gear:{mode:difficulty,candy:20,gifts:9,perks:new Set()}})
 const next=()=>stages.findIndex((s,i)=>s.level&&!trip.cleared.has(i))
 const keys=new Set()
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x))
 function screen(id,content){
  keys.clear();mode=id;ui.innerHTML=content;ui.className=['play','shop','passage','intro','scene'].includes(id)?'hud':id==='title'?'':'dim'
 }
+const audioKey='seasons-beatings-volume'
+try{
+ const saved=JSON.parse(localStorage.getItem(audioKey))
+ for(const key of Object.keys(mixer.options)){
+  if(Number.isFinite(saved?.[key]))mixer.options[key]=clamp(saved[key],0,100)
+ }
+}catch{}
+function settings(){
+ const note=run?'Playing on '+modes[trip.gear.mode].name+'. Changes apply to your next run.':'Choose a difficulty for story and practice.'
+ const buttons=Object.entries(modes).map(([id,m])=>`
+ <button data-go="${id}" aria-pressed="${difficulty===id}">
+ <strong>${m.name}</strong><small>${m.hearts} hearts · ${m.cookies} cookies</small>
+ <small>${({easy:'No rushes',normal:'Rush every 8s',hard:'Rush every 4s'})[id]}</small></button>`).join('')
+ const audio=Object.entries(mixer.options).map(([key,value])=>`<label><span>${key}</span><input type="range" data-volume="${key}" aria-label="${key}" value="${value}" min="0" max="100"><output>${value}%</output></label>`).join('')
+ screen('settings',`<section class="panel settings"><h1>Settings</h1>
+ <h2>Difficulty</h2><p class="small">${note}</p>
+ <div class="row modes" role="group" aria-label="Difficulty">${buttons}</div>
+ <div class="sound">${audio}</div>
+ <div class="row"><button data-go="motion" aria-pressed="${animated()}">Menu animation · ${animated()?"On":"Off"}</button><button data-go="full">⛶ Full screen</button><button class="primary" data-go="return">Done</button></div></section>`)
+ ui.querySelector('[aria-pressed=true]').focus()
+}
+ui.oninput=e=>{
+ const key=e.target.dataset.volume
+ if(!key)return
+ mixer.options[key]=Number(e.target.value)
+ e.target.nextElementSibling.value=e.target.value+'%'
+ if(key==='music'&&mixer.options.music)lastVolume=mixer.options.music
+ saveAudio()
+}
+function saveAudio(){
+ mixer.apply()
+ try{localStorage.setItem(audioKey,JSON.stringify(mixer.options))}catch{}
+}
 function menu(){
  run=null;trip=null;shop=null;passage=null;intro=null;scene=null;slide=0;captures.reset();mixer.theme('title')
- screen('title',`<section class="story"><h1>Season’s Beatings</h1>
- <div>’Twas the night before Christmas, and down in the hall,<br>
- Nine gifts in one sack… and the elves want them all!</div>
- <div class="row"><button class="primary" data-go="story">▶ Start the night</button><button data-go="tale">Story</button><button data-go="help">Controls</button><button data-go="theme">♫ Theme</button><button data-go="full">⛶ Full screen</button></div>
- <div class="row small">Practise <button data-go="parlor">Living room</button><button data-go="kitchen">Kitchen</button><button data-go="chimney">Chimney</button></div></section>`)
+ screen('title',`<img class="skyFlight" src="art/flight.png" alt=""><section class="landing"><h1><img src="art/wordmark.png" alt="Elf Around &amp; Find Out!"></h1>
+ <p>Tie ’em up. Bag ’em. Save Christmas.</p>
+ <div class="row"><button class="primary" data-go="story">Play Game</button><button data-go="practice">Practice</button></div></section>
+ <button class="animateMenu" data-go="animate">▶ Play animation</button>
+ <nav class="quick" aria-label="Game options">
+ ${icon('theme','Music','M9 18V5l12-2v13M9 9l12-2M9 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0M21 16a3 3 0 1 1-6 0 3 3 0 1 1 6 0')}
+ ${icon('help','Controls','M7 6h10q3 0 4 5l1 6q0 4-4 1l-3-3H9l-3 3q-4 3-4-1l1-6q1-5 4-5ZM6 11h4M8 9v4M16 12h.1M18 10h.1')}
+ ${icon('settings','Settings','M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10M7 4h4v4H7zM13 10h4v4h-4zM7 16h4v4H7z')}
+ </nav>`)
+ musicIcon()
+}
+function icon(id,label,path){
+ return `<button data-go="${id}" aria-label="${label}" title="${label}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg></button>`
+}
+function musicIcon(){
+ const b=ui.querySelector('[data-go=theme]')
+ if(!b)return
+ const on=!!mixer.options.music&&mixer.ctx?.state==='running'
+ b.setAttribute('aria-pressed',String(on))
+ b.title=on?'Mute music':'Play music'
+}
+function practice(){
+ screen('title',`<section class="story"><h1>Practice</h1>
+ <div class="row"><button class="primary" data-go="parlor">Living room</button><button data-go="kitchen">Kitchen</button><button data-go="chimney">Chimney</button></div>
+ <div class="row"><button data-go="tale">Replay intro</button><button data-go="menu">Back</button></div></section>`)
 }
 // Walk out of one room, through the house and into the next without a break.
 function leave(){
@@ -122,15 +176,15 @@ function caveStep(dt){
 }
 function endScene(){const {then}=scene;scene=null;action(then)}
 function info(paused){
- if(paused){screen('pause',`<div class="paused"><h1>Paused</h1><div class="row"><button class="primary" data-go="resume">▶ Resume</button><button data-go="menu">Title</button></div><p class="small">A/D run · Space jump twice · Arrows tie elves · E bag · S drop · Shift dash · F full screen</p></div>`);return}
- screen('title',`<section class="story"><h1>Controls</h1><div class="keys"><span><b>A / D</b> run</span><span><b>Space</b> jump twice</span><span><b>Arrows</b> tie elves</span><span><b>E</b> bag, or open a shop</span><span><b>S</b> drop down</span><span><b>Shift</b> dash</span><span><b>F</b> full screen</span><span><b>Esc</b> pause</span></div>
+ if(paused){screen('pause',`<div class="paused"><h1>Paused</h1><div class="row"><button class="primary" data-go="resume">▶ Resume</button><button data-go="settings">Settings</button><button data-go="menu">Title</button></div><p class="small">${modes[trip.gear.mode].name} difficulty · A/D run · Space jump twice · Hold arrows to tie · Walk up to bag · E boss/shop · S drop · Shift dash · F full screen</p></div>`);return}
+ screen('title',`<section class="story"><h1>Controls</h1><div class="keys"><span><b>A / D</b> run</span><span><b>Space</b> jump twice</span><span><b>Hold arrows</b> tie elves</span><span><b>Walk up</b> auto-bag tied elves</span><span><b>E</b> boss or shop</span><span><b>S</b> drop down</span><span><b>Shift</b> dash</span><span><b>F</b> full screen</span><span><b>Esc</b> pause</span></div>
  <div class="row"><button class="primary" data-go="story">▶ Start the night</button><button data-go="menu">Back</button></div></section>`)
 }
 function event(sound,e){
- if(['taunt','swarm','rescue'].includes(sound)){
+ if(sound==='swarm'){notice='ELF RUSH!';until=run.time+1.5;captures.say('swarm',e);return}
+ if(['taunt','rescue'].includes(sound)){
   // Kevin holds the floor while he is chanting.
-  if(!run?.rally){captures.say(sound,e);if(sound==='swarm')captures.santa('swarm',true)}
-  if(sound==='swarm'){notice=level.jobs?'HOLLY IS CALLING A SWARM!':'ELF SWARM!';until=run.time+1.3}
+  if(!run?.rally){captures.say(sound,e)}
   return
  }
  if(sound==='chant'){captures.kevin(e.i,e.who);return}
@@ -142,11 +196,11 @@ function event(sound,e){
  }
  if(sound==='life'){trip.cookies=Math.min(5,trip.cookies+1);notice='Secret cookie! Extra life!';until=run.time+2;mixer.play('cookie');return}
  if(sound==='ready'){headline(level.tall?'▲ Sooty is on the roof! ▲':stages[trip.stage].boss+' is waiting ▶',level.tall?'Climb to the top to face him':'Run through the candy-cane gate');mixer.play('level');return}
- if(sound==='ambush'){headline('Ambush!','Bag every elf to open the gates');mixer.play('clank');captures.santa('swarm',true);return}
+ if(sound==='ambush'){headline('Ambush!','Bag every elf to open the gates');mixer.play('clank');return}
  if(sound==='wave'){notice='Here come more!';until=run.time+1.5;mixer.play('theft');return}
  if(sound==='clear'){headline('All clear! ▶','Keep going');mixer.play('level');return}
  if(sound==='lamp'){notice='Lamp lit! You will come back here.';until=run.time+2;mixer.play('coin');return}
- if(sound==='candy'){notice='+3 candy canes!';until=run.time+1.6;mixer.play('coin');return}
+ if(sound==='candy'){notice='+10 candy canes!';until=run.time+1.6;mixer.play('coin');return}
  if(sound==='boss'){ui.querySelector('.banner')?.remove();mixer.play('theft');return}
  if(sound==='cleared'){
   grab.push({x:e.x,y:e.y,dx:1,color:e.color??0,boss:e,start:run.time})
@@ -173,8 +227,31 @@ document.onfullscreenchange=()=>{if(!document.fullscreenElement&&mode==='play'&&
 let leaving=false
 function action(id,greet=true){
  if(id==='full'){leaving=!!document.fullscreenElement;fullscreen();return}
- mixer.init();captures.load();mixer.ctx?.resume()
- if(id==='theme'){mixer.theme('title');ui.querySelector('[data-go=theme]').textContent='♫ Playing'}
+ if(id==='return'){if(run)info(true);else menu();ui.querySelector('[data-go=settings]')?.focus();return}
+ if(id==='theme'){
+  const on=ui.querySelector('[data-go=theme]').getAttribute('aria-pressed')==='true'
+  if(on)lastVolume=mixer.options.music
+  mixer.options.music=on?0:mixer.options.music||lastVolume
+  mixer.ctx?.resume()
+  saveAudio();musicIcon();return
+ }
+ mixer.init();captures.load()
+ if(mode!=='pause'&&!(mode==='settings'&&run)||id==='resume'||id==='menu')mixer.ctx?.resume()
+ if(id==='animate'){if(!animated())toggleMotion();return}
+ if(id==='motion'){
+  toggleMotion()
+  const button=ui.querySelector('[data-go=motion]')
+  button.setAttribute('aria-pressed',String(animated()))
+  button.textContent='Menu animation · '+(animated()?'On':'Off')
+  return
+ }
+ if(id==='settings'){settings();return}
+ if(id==='practice'){practice();return}
+ if(modes[id]){
+  difficulty=id;save(id)
+  for(const b of ui.querySelectorAll('.modes button'))b.setAttribute('aria-pressed',b.dataset.go===id)
+  if(!run)mixer.play('coin');return
+ }
  if(id==='menu')menu()
  if(id==='help')info(false)
  if(id==='pause'){info(true);mixer.ctx?.suspend()}
@@ -198,6 +275,7 @@ window.onkeydown=e=>{
  if(mode==='intro'){if(!e.repeat&&!e.metaKey&&!e.ctrlKey)enterHouse();return}
  if(mode==='scene'){if(!e.repeat&&!e.metaKey&&!e.ctrlKey&&scene.t>1&&(scene.kind!=='cave'||scene.done||e.code==='Escape'))endScene();return}
  if(mode==='shop'){if(e.code==='Escape'){if(!e.repeat){shop=null;action('resume')}}else keys.add(e.code);return}
+ if(mode==='settings'&&e.code==='Escape'){if(!e.repeat)action('return');return}
  if(e.code==='Escape'&&mode==='passage')return
  if(e.code==='Escape'&&!e.repeat){action(mode==='play'?'pause':mode==='pause'?'resume':'menu');return}
  if(mode==='passage'){keys.add(e.code);return}
@@ -244,8 +322,9 @@ function draw(){
  if(e.x<cam-45||e.x>cam+W+45||e.y<camY-20||e.y>camY+H+60)continue
  const yelling=e.stun>1.3&&e.panic
  const talks=yelling||captures.active&&captures.speaker===e||run.rally&&!e.stun&&e.vy!==undefined&&beat(run.rally)?.[0]==='+'&&Math.abs(e.x-run.rally.spot.x)<300&&Math.abs(e.y-run.rally.spot.y)<290
- const still=e.stun||e.wind||e.squat||e.call||e.slip
- figure(e.x,e.y+(e.squat?4:0),1.25,()=>{if(e.squat)c.scale(1.12,.84);elf(c,0,0,e.dx,!still,e.rev||e.charge?t*2:t,e.carrying,e.voice,flap(talks))})
+ const readyRush=e.rushAt>t
+ const still=readyRush||e.stun||e.wind||e.squat||e.slip
+ figure(e.x,e.y+(e.squat?4:0),1.25,()=>{if(e.squat)c.scale(1.12,.84);elf(c,0,0,e.dx,!still,e.rev||e.charge||e.rushAt?t*2:t,e.carrying,e.voice,flap(talks))})
  drawThrow(c,e,t)
  if(level.jobs)drawTell(c,e,t)
  if(e.stun)drawWrap(c,e.x,e.y,e.color,t)
@@ -258,10 +337,12 @@ function draw(){
   c.fillStyle='#24152c';c.fillRect(x,y,38,6)
   c.fillStyle='#ffcb4a';c.fillRect(x+1,y+1,36*e.progress/.88,4)
   tag('UNTYING!',e.x,e.y-53)
- }else if(e.flank&&e.go>t&&!e.stun)tag('!',e.x,e.y-46)
- if(e.carrying)tag('THIEF!',e.x,e.y-46)
+ }
+ if(readyRush)tag('RUSH!',e.x,e.y-54)
+ else if(e.wind&&e.weapon)tag(e.weapon==='bow'?'JUMP!':'SNOWBALL!',e.x,e.y-65)
+ else if(e.carrying)tag('THIEF!',e.x,e.y-46)
  else if(e.slip)tag('WHOOPS!',e.x,e.y-46)
- else if(!yelling&&run.intro?.e===e&&!run.rally&&t<run.intro.until&&captures.speaker!==e)tag(crew[e.voice].name+' · '+crew[e.voice].job,e.x,e.y-56)
+ else if(!yelling&&run.intro?.e===e&&!run.rally&&t<run.intro.until&&captures.speaker!==e)tag(crew[e.voice].name+' · '+(e.weapon==='bow'?'ARCHER':e.weapon==='snow'?'PITCHER':crew[e.voice].job),e.x,e.y-56)
  }
  for(const f of run.fakes)if(Math.abs(f.x-run.player.x)<120&&Math.abs(f.y-run.player.y)<90)tag('GIFT?',f.x,f.y-26)
  for(let s of run.shots)drawRibbon(c,s,t)
@@ -286,7 +367,7 @@ function draw(){
  }
  if(captures.subtitle)tag(captures.subtitle,voice?.x??p.x,voice?voice.y-81:p.y-91,true)
  if(run.nearBoss())tag('E  BAG THE BOSS',p.x,p.y-68)
- else if(target)tag('E  BAG ELF',p.x,p.y-68)
+ else if(target)tag('AUTO-BAG',p.x,p.y-68)
  else if(run.nearShop())tag('E  ENTER SHOP',p.x,p.y-68)
  else if(t<until&&!captures.subtitle)tag(notice,p.x,p.y-68,true)
  c.restore()
@@ -316,14 +397,13 @@ function frame(now){
   drawCave(c,scene.t,{promises:scene.lines.slice(1,scene.at+1).map(l=>l.demand),words:scene.done?'':now?.text,talk:!scene.done&&scene.at>=0&&scene.until===1e9,done:scene.done})
  }else{scene.t+=dt;drawBagged(c,scene.t,scene)}
  }else if(!run){
- if(roof.complete&&roof.naturalWidth)drawRoof(c,roof,now)
- c.fillStyle='#fffbda';for(let i=0;i<70;i++)c.fillRect((i*71+Math.sin(i+now/900)*5)%W,(i*109+now*.015)%H,1,1)
+ winter(c,now)
  }else{
  if(mode==='shop'){
   const got=shop.update(dt,keys)
   if(got==='leave'){shop=null;action('resume')}
-  else if(got){if(got==='cookie')trip.cookies++;if(got==='heart'){run.max++;run.hp++;hearts=run.hp}mixer.play('coin')}
-  if(shop){ui.firstChild.innerHTML='<div>🍪 <b>'+trip.cookies+'</b></div><div>MRS. CLAUS’S CUPBOARD</div><div><span class="cane">CANDY</span> <b>'+trip.gear.candy+'</b></div>';ui.lastChild.textContent='A/D Walk · E Buy or leave'}
+  else if(got){if(got==='cookie')trip.cookies++;if(got==='boots'&&run.player.ground)run.player.jumps=run.jumps;if(got==='heart'){run.max++;run.hp=hearts=run.max}mixer.play('coin')}
+  if(shop){ui.firstChild.innerHTML='<div>🍪 <b>'+trip.cookies+'</b></div><div>MRS. CLAUS’S CUPBOARD</div><div><span class="cane">CANDY</span> <b>'+trip.gear.candy+'</b></div>';ui.lastChild.textContent='A/D Browse · E Buy · Upgrades last all night · Esc Leave'}
  }
  if(mode==='play'){
  run.update(dt,keys)
@@ -362,5 +442,15 @@ function frame(now){
  if(slide>0){slideUp?c.drawImage(snap,0,Math.round(ease*H),W,H):c.drawImage(snap,-Math.round(ease*W),0,W,H);slide=Math.max(0,slide-dt/.6)}
  }
  requestAnimationFrame(frame)
+}
+let lastVolume=mixer.options.music||30
+mixer.init()
+if(mixer.ctx){
+ mixer.ctx.onstatechange=musicIcon
+ // Autoplay may be suspended until the first user gesture.
+ const unlock=e=>{
+  if(mode==='title'&&!e.target.closest?.('[data-go=theme]')&&mixer.ctx.state==='suspended')mixer.ctx.resume()
+ }
+ for(const type of ['pointerdown','click','keydown'])window.addEventListener(type,unlock,true)
 }
 menu();requestAnimationFrame(frame)

@@ -5,19 +5,16 @@ import {W,H} from './view.js'
 let house=null
 if(typeof Image!=='undefined'){house=new Image();house.src='./art/concepts/house.png'}
 export const goods={
- spool:{name:'QUICK SPOOL',text:'Fire ribbons faster',price:45},
- needle:{name:'LONG RIBBON',text:'Ribbons pass through one elf',price:55},
- boots:{name:'JINGLE BOOTS',text:'Run faster',price:40},
- grip:{name:'GRIPPY SOLES',text:'Slide less on ice and icing',price:30},
- heart:{name:'WARM SCARF',text:'One more heart',price:60},
- cookie:{name:'FRESH COOKIE',text:'One more life',price:75}
+ fan:{name:'RIBBON FAN',text:'Fire three ribbons in a spread',price:30},
+ magnet:{name:'MAGIC SACK',text:'Scoop tied elves and gifts from afar',price:30},
+ boots:{name:'ROCKET BOOTS',text:'Triple jump and grip slippery floors',price:30},
+ heart:{name:'WARM SCARF',text:'Full heal and one extra heart',price:40},
+ cookie:{name:'FRESH COOKIE',text:'One extra life',price:50}
 }
 export function stock(gear,cookies){
- const left=['spool','needle','boots','grip','heart'].filter(id=>!gear.perks.has(id))
- for(let i=left.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[left[i],left[j]]=[left[j],left[i]]}
- return [...left.slice(0,cookies<5?2:3),...(cookies<5?['cookie']:[])]
+ return Object.keys(goods).map(id=>(id==='cookie'?cookies>=5:gear.perks.has(id))?null:id)
 }
-const ink='#1d1022',spots=[290,390,490]
+const ink='#1d1022',spots=[174,258,342,426,510]
 export class Shop{
  constructor(gear,items){this.gear=gear;this.items=items;this.x=70;this.dx=1;this.t=0;this.say='WELCOME, DEAR! CANDY CANES ONLY.';this.held=new Set(['KeyE'])}
  near(){return this.items.findIndex((id,i)=>id&&Math.abs(this.x-spots[i])<34)}
@@ -35,13 +32,13 @@ export class Shop{
   const id=this.items[i],{price}=goods[id]
   if(this.gear.candy<price){this.say='A FEW MORE CANDY CANES, DEAR.';return}
   this.gear.candy-=price;this.items[i]=null
-  this.say='LOVELY CHOICE! MIND THE ELVES.'
+  this.say=goods[id].name+' EQUIPPED!'
   if(id!=='cookie')this.gear.perks.add(id)
   return id
  }
  draw(c,tag){
   const {rect,glow,piece}=paint(c),t=this.t
-  c.save();c.imageSmoothingEnabled=true
+  c.save();c.imageSmoothingEnabled=false
   rect(0,0,W,H,'#4a2530')
   for(let x=0;x<W;x+=14){rect(x,0,1,300,'#2b1420');rect(x+1,0,1,300,'#693743')}
   if(house?.complete&&house.naturalWidth){
@@ -57,29 +54,47 @@ export class Shop{
   // The way out.
   rect(40,206,62,90,ink);rect(43,209,56,87,'#7a4427');rect(47,214,48,82,'#101a4d')
   for(let i=0;i<9;i++)rect(49+i*17%44,216+(i*23+t*18)%76,2,2,'#fff')
-  // Counter cushions with the goods on them.
+  // Keep all five offers above Santa so he never covers a price.
+  const selected=this.near()
+  rect(128,159,428,78,ink);rect(130,161,424,74,'#733b2d')
+  rect(130,161,424,2,'#ec9a4a')
+  const labels=['FAN','SACK','BOOTS','SCARF','COOKIE']
   this.items.forEach((id,i)=>{
    const x=spots[i]
-   rect(x-23,262,46,34,ink);rect(x-22,263,44,32,'#8d5130');rect(x-22,263,44,3,'#ffe08a');rect(x-17,255,34,8,ink);rect(x-16,256,32,6,'#b5273c')
-   if(id){glow(x,240,26,'#ffd06a55');icon(rect,id,x,252+Math.round(Math.sin(t*3+i)*2))}
+   const active=i===selected
+   rect(x-40,164,80,68,active?'#ffce58':ink)
+   rect(x-38,166,76,64,active?'#572039':'#1a162e')
+   if(!id){tag('SOLD OUT',x,201);return}
+   glow(x,198,30,active?'#ffd06aaa':'#ffd06a44')
+   icon(rect,id,x,208+Math.round(Math.sin(t*3+i)*2))
+   c.textAlign='center';c.font='bold 10px monospace'
+   c.fillStyle='#fff1cc';c.fillText(labels[i],x,179)
+   c.fillStyle=this.gear.candy>=goods[id].price?'#92ffd2':'#ffce72'
+   c.fillText(goods[id].price+' CANDY',x,224)
   })
   c.imageSmoothingEnabled=false
   const figure=(x,y,k,fn)=>{c.save();c.translate(Math.round(x),y);c.scale(k,k);fn();c.restore()}
   figure(588,296,1.4,()=>matron(c,t))
   figure(this.x,296,1.32,()=>santa(c,0,0,this.dx,0,this.moving,t,'blaster'))
-  tag(this.say,540,206,true)
-  const i=this.near()
-  if(i>=0){const g=goods[this.items[i]];tag(g.name+' · '+g.price+' CANDY',spots[i],196);tag(g.text,spots[i],214,true);tag('E  BUY',this.x,178)}
-  else if(this.x<100)tag('E  LEAVE',this.x+8,196)
+  if(selected>=0){
+   const g=goods[this.items[selected]]
+   tag(g.name,320,96)
+   tag(g.text,320,114,true)
+   tag(this.gear.candy>=g.price?'E  BUY':'NEED '+(g.price-this.gear.candy)+' MORE',320,133)
+  }else{
+   tag(this.say,320,114,true)
+   if(this.x<100)tag('E  LEAVE',this.x+8,196)
+  }
   c.restore()
  }
 }
 export function icon(rect,id,x,y){
  const r=(dx,dy,w,h,k)=>{rect(x+dx-1,y+dy-1,w+2,h+2,ink);rect(x+dx,y+dy,w,h,k);rect(x+dx,y+dy,w,1,'#ffffff88')}
- if(id==='spool'){r(-9,-18,18,4,'#dca063');r(-6,-14,12,10,'#e8324a');for(let j=0;j<3;j++)rect(x-6,y-12+j*3,12,1,'#ff9b80');r(-9,-4,18,4,'#dca063')}
- if(id==='needle'){r(-12,-8,24,6,'#c552fb');rect(x-12,y-6,24,1,'#fac1ff');r(8,-12,8,14,'#ffc532');r(-16,-11,5,12,'#8225b9')}
+ if(id==='fan')for(const d of [-1,0,1]){
+  for(let i=0;i<6;i++)r(d*i*2-2,-5-i*3,4,4,['#ff475a','#ffde65','#48e9a1'][d+1])
+ }
+ if(id==='magnet'){r(-9,-14,18,12,'#d6214b');r(-6,-21,12,6,'#b31837');r(-7,-16,14,3,'#ffcf42');r(-2,-12,4,8,'#fff491');r(-4,-10,8,4,'#fff491')}
  if(id==='boots')for(const d of [-11,2]){r(d,-16,6,10,'#a82036');r(d,-7,10,6,'#a82036');r(d-1,-18,8,4,'#fff6ec');rect(x+d+7,y-9,3,3,'#ffe374')}
- if(id==='grip')for(const d of [-11,2]){r(d,-16,8,15,'#4a4458');for(let j=0;j<4;j++)rect(x+d+1,y-14+j*3,6,1,'#51d6c0')}
  if(id==='heart'){r(-10,-16,20,6,'#17907a');r(-9,-10,7,10,'#17907a');for(let j=0;j<4;j++)rect(x-9+j*5,y-16,2,6,'#ffe374');rect(x+2,y-8,3,3,'#ff4f7b');rect(x+6,y-8,3,3,'#ff4f7b');rect(x+2,y-5,7,2,'#ff4f7b');rect(x+4,y-3,3,2,'#ff4f7b')}
  if(id==='cookie'){for(let j=-7;j<8;j++){const w=Math.round(Math.sqrt(64-j*j));rect(x-w-1,y-9+j,w*2+3,1,ink)}for(let j=-6;j<7;j++){const w=Math.round(Math.sqrt(49-j*j));rect(x-w,y-9+j,w*2+1,1,'#dc9450')}for(const [a,b] of [[-4,-12],[2,-13],[0,-8],[-4,-5],[4,-6]])rect(x+a,y+b,2,2,'#5a2c1c')}
 }

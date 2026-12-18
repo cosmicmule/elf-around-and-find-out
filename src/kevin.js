@@ -34,6 +34,11 @@ export function drawKevin(c,g,t){
   c.save();c.translate(s.x,s.y)
   const disc=(q,color)=>{c.fillStyle=color;c.beginPath();c.arc(0,0,q,0,7);c.fill()}
   disc(25,'#24152a');disc(23.5,'#c98a3c');disc(20.5,'#24152a');disc(19,'#4a2138')
+  for(let j=0;j<8;j++){
+   const x=Math.cos(j*Math.PI/4)*22,y=Math.sin(j*Math.PI/4)*22
+   c.fillStyle='#60321d';c.fillRect(x-1,y-1,2,2)
+   c.fillStyle='#ffe8a3';c.fillRect(x-1,y-1,1.5,1)
+  }
   c.save();c.beginPath();c.rect(-40,-60,80,60);c.arc(0,0,19,0,Math.PI);c.clip()
   if(open){
    c.fillStyle='#8e3a3f';for(let i=-2;i<3;i++)c.fillRect(i*8-1,-17,3,36)
@@ -45,7 +50,15 @@ export function drawKevin(c,g,t){
    c.save();c.beginPath();c.arc(0,0,19,0,7);c.clip()
    for(const q of [-1,1]){
     c.fillStyle='#7d3b2c';c.fillRect(q<0?-20-open*20:open*20,-20,20,40)
-    c.fillStyle='#a85c3b';for(let y=-16;y<18;y+=7)c.fillRect(q<0?-18-open*20:2+open*20,y,16,3)
+    const x=q<0?-19-open*20:1+open*20
+    for(let y=-19;y<18;y+=7){
+     c.fillStyle='#45212a';c.fillRect(x,y,18,1)
+     c.fillStyle='#c37343';c.fillRect(x,y+1,18,1)
+     c.fillStyle='#a85c3b';c.fillRect(x,y+2,18,2)
+     c.fillStyle='#612b22';c.fillRect(x+5,y+4,7,1)
+    }
+    c.fillStyle='#361926';c.fillRect(x+(q<0?13:2),-3,4,7)
+    c.fillStyle='#ffca62';c.fillRect(x+(q<0?14:3),-2,2,5)
    }
    c.restore()
   }

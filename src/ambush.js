@@ -9,7 +9,7 @@ function drop(g,a,voices){
  voices.forEach((voice,i)=>{
   // They land on both sides of Santa, never on top of him.
   const side=i%2?1:-1,x=Math.max(l+40,Math.min(r-40,p.x+side*(120+i*38)))
-  const e={voice,x,y:floor,home:floor,dx:-side,stun:0,carrying:false,vy:0,speed:44+Math.random()*16,left:l+24,right:r-24,gang:a}
+  const e={voice,x,y:floor,home:floor,dx:-side,stun:0,carrying:false,vy:0,speed:(44+Math.random()*16)*g.mode.pace,left:l+24,right:r-24,gang:a}
   if(g.level.jobs){settle(g,e);e.left=Math.max(e.left,l+24);e.right=Math.min(e.right,r-24)}
   e.y=-70-i*46;g.enemies.push(e)
  })
@@ -24,8 +24,8 @@ export function ambushes(g){
  const a=g.ambush,[l,r]=bounds(a),left=g.enemies.filter(e=>e.gang===a)
  for(const e of left)e.x=Math.max(l+18,Math.min(r-18,e.x))
  g.gang=left.length
- // The next wave arrives when one elf or none is left.
- if(g.wave<a.waves.length-1&&left.length<2){drop(g,a,a.waves[++g.wave]);g.event('wave',a);return}
+ // The next wave arrives when all elves are bagged.
+ if(g.wave<a.waves.length-1-(g.mode.short&&a.waves.length>1?1:0)&&!left.length){drop(g,a,a.waves[++g.wave]);g.event('wave',a);return}
  if(!left.length){g.ambush=null;g.hp=Math.min(g.max,g.hp+1);g.event('clear',a)}
 }
 // Losing a cookie in the middle of an ambush resets it and hands back what the gang took.

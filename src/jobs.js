@@ -20,8 +20,7 @@ function walk(g,e,dt,speed){
 }
 // Tying an elf interrupts whatever job it was doing.
 export function interrupt(g,e,push=0){
- if(e.call)g.event('hazard','Swarm cancelled!')
- e.call=e.rev=e.charge=e.squat=e.slip=e.hopx=0
+ e.rev=e.charge=e.squat=e.slip=e.hopx=0
  e.slide=push
  if(e.vy||e.y!==e.home)settle(g,e)
 }
@@ -39,7 +38,6 @@ export function slide(g,e,dt){
  }
  if(surfaceBelow(g.level,e.x,e.y).y!==e.home)settle(g,e)
 }
-// Holly calls the swarm. Everyone else attends to their own trick.
 export function command(g,dt){
  const p=g.player,t=g.time
  if(!g.intro||t>g.intro.until){
@@ -49,10 +47,6 @@ export function command(g,dt){
  for(const e of g.enemies){
   e.cool=Math.max(0,(e.cool??1)-dt)
   if(g.level.tall&&e.voice===4&&free(e)&&!e.cool)climbToFriend(g,e)
-  if(e.voice!==3||!free(e)||e.call||e.cool||t<g.endRush||Math.abs(e.x-p.x)>240||Math.abs(e.y-p.y)>130)continue
-  if(!recruits(g,e).length)continue
-  e.call=1.15;e.dx=p.x<e.x?-1:1
-  g.event('swarm',e)
  }
 }
 // Ivy jumps to a tied friend on a nearby ledge before untying them.
@@ -61,27 +55,6 @@ function climbToFriend(g,e){
  if(!pal)return
  const s=surfaceBelow(g.level,pal.x,pal.home)
  leap(g,e,{x:clamp(pal.x+(e.x<pal.x?-20:20),s.x+9,s.x+s.w-9),y:s.y});e.cool=1.5
-}
-function recruits(g,captain){
- const p=g.player,{tall}=g.level
- return g.enemies.filter(e=>(!tall||Math.abs(e.home-p.y)<150)&&[6,2,5].includes(e.voice)&&free(e)&&Math.abs(e.x-captain.x)<330)
-  .sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x)).slice(0,3)
-}
-function rally(g,captain){
- const p=g.player
- g.endRush=g.time+3.6;captain.cool=8.5
- recruits(g,captain).forEach((e,i)=>{
-  e.rev=e.charge=e.squat=0
-  if(g.level.tall){
-   // On ledges the crew leaps to Santa instead of running along the floor.
-   const s=surfaceBelow(g.level,p.x,p.y)
-   leap(g,e,{x:clamp(p.x+(i%2?1:-1)*(24+i*12),s.x+10,s.x+s.w-10),y:s.y})
-   return
-  }
-  if(e.home!==floor){e.home=floor;e.vy=0;[e.left,e.right]=roam(g.level,e.x)}
-  e.flank=i===2?2:e.x<p.x?-1:1
-  e.go=g.time+.25+.16*i
- })
 }
 function hop(g,e){
  const spots=[]
@@ -146,11 +119,6 @@ export function work(g,e,dt){
   }
   e.hop=(e.hop??.8+Math.random())-dt
   if(e.hop<=0){e.hop=1+Math.random()*.8;e.squat=.3;return true}
- }
- if(e.voice===3&&e.call>0){
-  e.call-=dt
-  if(e.call<=0){e.call=0;rally(g,e)}
-  return true
  }
  if(e.voice===5&&!e.carrying&&!e.cool&&away>50&&away<250&&g.fakes.length<3){
   e.cool=5

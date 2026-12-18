@@ -37,14 +37,10 @@ const total=g=>g.carried+g.lost+g.items.length+g.enemies.filter(e=>e.carrying).l
   if(!e.hopx&&!e.vy)assert.equal(surfaceBelow(kitchen,e.x,e.y).y,e.y,'floating at '+e.x+','+e.y)
  }
 }
-{ // Tying Holly during her call cancels the swarm. Leaving her alone sends it.
- for(const cancel of [true,false]){
+{ // Holly never recruits nearby elves.
   const g=scene(700,[3,820],[2,880],[5,600]);step(g,20)
-  assert.ok(g.enemies[0].call>0)
-  if(cancel)g.wrap(g.enemies[0],0)
-  step(g,65)
-  assert.equal(g.enemies.some(e=>e.flank),!cancel)
- }
+  step(g,150)
+  assert.ok(g.enemies.every(e=>!e.call&&!e.flank))
 }
 { // Ivy unties friends. Nobody else does.
  for(const voice of [4,2]){
@@ -78,9 +74,9 @@ const N=+process.argv[2]||40
 // The second player is slow to react and only fires now and then.
 for(const casual of [false,true]){
 const result={}
-let hp=0,time=0,bag=0,strikes=0
+let rushes=0,hp=0,time=0,bag=0,strikes=0
 for(let round=0;round<N;round++){
- const g=new Runner(()=>{},{...kitchen,boss:null,traps:[],spills:[],drops:[]});let stuck=0,lastX=0,cookies=3
+ const g=new Runner(id=>{if(id==='swarm')rushes++},{...kitchen,boss:null,traps:[],spills:[],drops:[]});let stuck=0,lastX=0,cookies=3
  for(let i=0;i<21600&&g.status==='play';i++){
   const k=new Set(['KeyE']),p=g.player
   const t=g.items[0]||g.enemies.find(e=>e.carrying)||(g.ambush&&g.enemies.filter(e=>e.gang&&e.y>-20).sort((a,b)=>(b.stun>0)-(a.stun>0)||Math.abs(a.x-g.player.x)-Math.abs(b.x-g.player.x))[0])||{x:kitchen.width-20,y:244}
@@ -100,5 +96,5 @@ for(let round=0;round<N;round++){
  }
  result[g.status]=(result[g.status]||0)+1;hp+=g.hp;time+=g.time;bag+=g.bagged;strikes+=g.strikes
 }
-console.log(N,casual?'casual':'expert','bot runs',result,'average hearts',(hp/N).toFixed(1),'seconds',(time/N).toFixed(0),'bagged',(bag/N).toFixed(1),'strikes',(strikes/N).toFixed(1))
+console.log(N,casual?'casual':'expert','bot runs',result,'rushes',(rushes/N).toFixed(2),'average hearts',(hp/N).toFixed(1),'seconds',(time/N).toFixed(0),'bagged',(bag/N).toFixed(1),'strikes',(strikes/N).toFixed(1))
 }

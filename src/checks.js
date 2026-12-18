@@ -22,12 +22,24 @@ export function drawChecks(c,g,t){
 // Wooden signs teach the controls where they are needed.
 export function drawSigns(c,g){
  const {rect}=paint(c)
- for(const {x,y=244,say} of g.level.signs||[]){
+ for(const {x:anchor,y=244,say} of g.level.signs||[]){
   c.font='bold 8px monospace';c.textAlign='center'
   const w=Math.max(...say.map(s=>c.measureText(s).width))+16,h=say.length*11+9,top=y-30-h
+  let x=anchor
+  for(const lamp of g.level.checks||[]){
+   if(Math.abs(lamp.y-y)<65&&Math.abs(lamp.x-x)<w/2+16)x=lamp.x+Math.sign(x-lamp.x||1)*(w/2+16)
+  }
   for(const q of [-w/2+9,w/2-14]){rect(x+q,top+h-2,6,32,ink);rect(x+q+1,top+h-2,4,32,'#7a4427')}
   rect(x-w/2-2,top-2,w+4,h+4,ink);rect(x-w/2,top,w,h,'#b8763c');rect(x-w/2,top,w,2,'#ffd27a');rect(x-w/2,top+h-2,w,2,'#7a4427')
   rect(x-w/2-3,top-5,w+6,5,'#eef3ff')
+  rect(x-w/2,top+2,w,h-5,'#d18c4b')
+  rect(x-w/2,top+3,w,1,'#edac67')
+  for(const edge of [-1,1]){
+   const nail=x+(w/2-4)*edge
+   for(const row of [top+6,top+h-6]){
+    rect(nail-1,row-1,2,2,'#4c291e');rect(nail-1,row-1,1,1,'#fbd378')
+   }
+  }
   say.forEach((s,i)=>{c.fillStyle='#2a1018';c.fillText(s,x,top+13+i*11)})
  }
 }

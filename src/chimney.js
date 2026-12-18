@@ -54,16 +54,30 @@ function bake(){
   const k=Math.min(1,Math.max(0,(244-y)/1020)),row=Math.round((y-ATTIC)/12)
   rect(0,y,480,12,mix([44,17,27],[17,12,24],k))
   for(let x=-(row%2)*14;x<480;x+=28){
-   const n=((x*13+row*31)%7+7)%7/7
+   const n=(((x/14)*13+row*31)%7+7)%7/7
    rect(x+1,y+1,26,10,mix([118+n*34,52+n*14,42],[48+n*12,36+n*9,48+n*8],k))
    rect(x+1,y+1,26,1,mix([188,96,66],[78,62,80],k))
+   rect(x+1,y+2,1,8,'#ffc68926');rect(x+2,y+9,25,2,'#230f2244')
+   rect(x+4+Math.round(n*9),y+3,5+Math.floor(n*5),1,'#ffc68522')
+   rect(x+18,y+6,5,1,'#100c232b')
   }
  }
  const shade=c.createLinearGradient(0,0,480,0)
  shade.addColorStop(0,'#0d061add');shade.addColorStop(.25,'#0d061a44');shade.addColorStop(.75,'#0d061a44');shade.addColorStop(1,'#0d061add')
  rect(0,ATTIC,480,270-ATTIC,shade)
  rect(0,ATTIC,480,12,ink);rect(0,ATTIC+1,480,9,'#7a4427');rect(0,ATTIC+1,480,2,'#d99a55')
- glow(240,220,190,'#ff7a2a3c')
+ glow(240,220,190,'#ff7a2a54')
+ for(const y of [54,-200,-482,-720]){
+  for(const x of [42,438]){
+   // Brass sconces mark the sides of the vertical route.
+   rect(x-2,y-32,4,35,ink);rect(x-1,y-30,1,27,'#d58b45')
+   rect(x-10,y-9,20,27,ink);rect(x-8,y-7,16,21,'#df6c21')
+   rect(x-6,y-5,12,17,'#ffca50');rect(x-4,y-2,8,11,'#fff4bc')
+   for(const offset of [-6,5])rect(x+offset,y-7,1,22,'#6a3024')
+   for(let r=0;r<5;r++)rect(x-12+r*2,y-11-r*2,24-r*4,2,r===0?'#ffd872':'#672c23')
+   rect(x-11,y+15,22,2,'#e69751');glow(x,y,66,'#ff942875')
+  }
+ }
  // Halfway up: years of things that never made it down.
  const sock=(x,y,k)=>{rect(x-1,y-1,12,24,ink);rect(x-1,y+14,22,11,ink);rect(x,y,10,23,k);rect(x,y+15,20,9,k);rect(x,y,10,5,'#fff4e6');rect(x+15,y+15,5,9,'#fff4e6')}
  rect(60,-12,360,2,'#1a1030');for(let x=66;x<420;x+=17){const d=6+6*Math.sin(x*.05);rect(x,-11,1,d,'#1a1030');rect(x-1,-11+d,4,5,['#ff4a56','#4ee06f','#57c8ff','#ffd24a'][x%4]);glow(x+1,-8+d,9,'#ffcf5a44')}

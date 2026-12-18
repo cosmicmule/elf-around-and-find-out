@@ -44,7 +44,7 @@ export function obstacles(g,dt,hurt){
  // Hot spills throw Santa back into the air.
  if(p.ground&&p.y===floor&&!g.rush){
   const s=spillAt(g.level,p.x)
-  if(s){hurt(g,({pond:'Brrr! Ice water!',glue:'Sticky mittens!',choc:'Hot chocolate!'})[s.skin]||'Hot cocoa!');p.vy=-255;p.ground=false;p.jumps=2;g.event('boing')}
+  if(s){hurt(g,({pond:'Brrr! Ice water!',glue:'Sticky mittens!',choc:'Hot chocolate!'})[s.skin]||'Hot cocoa!');p.vy=-255;p.ground=false;p.jumps=g.jumps;g.event('boing')}
  }
  // A gift never sinks. It floats to the nearest edge.
  for(const i of g.items)if(i.base===floor){const s=spillAt(g.level,i.x);if(s)i.x=i.x<s.x+s.w/2?s.x-12:s.x+s.w+12}

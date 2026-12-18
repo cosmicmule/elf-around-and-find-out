@@ -11,6 +11,7 @@ const {chromium}=require('playwright')
   Runner.prototype.update=function(d,k){window.run=this;if(!window.hold)u.call(this,d,k)}})
  const shot=n=>p.screenshot({path:dir+'/kitchen-'+n+'.png'})
  await shot('menu')
+ await p.click('[data-go=practice]')
  await p.click('[data-go=kitchen]');await p.waitForTimeout(900);await shot('1')
  // Freeze the action and look at every section.
  for(const [n,x,y] of [['2',720,244],['3',1180,187],['4',1660,244]]){

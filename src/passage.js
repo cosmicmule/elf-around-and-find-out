@@ -2,6 +2,7 @@
 // then Santa walks through a short connecting scene straight into the next room.
 import {paint,net,house,ready} from './route.js'
 import {santa,elf} from './sprites.js'
+import {wall,parlorRooms} from './rooms.js'
 import {W,H} from './view.js'
 const ink='#1d1022',wood='#7a4427',lit='#d99a55'
 function arch(rect,x,y,w,h,inside){
@@ -45,7 +46,10 @@ export class Passage{
  }
  draw(c){
   const {rect,glow,piece}=paint(c),t=this.t,{kind}=this
-  c.save();c.imageSmoothingEnabled=true
+  c.save();c.imageSmoothingEnabled=false
+  const backdrop=wall(parlorRooms,kind==='stairs'?1:0)
+  if(backdrop)c.drawImage(backdrop,0,0,W,H)
+  else{
   rect(0,0,W,H,kind==='stairs'?'#4a2432':'#283f3c')
   for(let x=0;x<W;x+=12){rect(x,0,1,FLOOR,'#1a102455');rect(x+1,0,1,FLOOR,'#ffffff10')}
   rect(0,0,W,9,ink);rect(0,0,W,7,wood);rect(0,6,W,1,lit)
@@ -53,15 +57,18 @@ export class Passage{
    const w=sw*1.15,h=sh*1.15,x=56+i*132-w/2,y=kind==='stairs'?Math.max(34,ground(kind,x+w/2)-210):84
    glow(x+w/2,y+h/2,60,'#ffb14d30');rect(x-5,y-5,w+10,h+10,ink);rect(x-4,y-4,w+8,h+8,wood);rect(x-4,y-4,w+8,1,lit);c.drawImage(house,sx,sy,sw,sh,x,y,w,h)
   })
+  }
   for(let x=0;x<W;x+=20){
    const y=ground(kind,x+1)
-   rect(x,y-58,20,58,'#5b2b27');rect(x+2,y-52,16,46,'#743a2e');rect(x+2,y-52,16,1,'#a85c3b');rect(x,y-62,20,5,ink);rect(x,y-61,20,3,wood);rect(x,y-61,20,1,lit)
+   if(!backdrop){rect(x,y-58,20,58,'#5b2b27');rect(x+2,y-52,16,46,'#743a2e');rect(x+2,y-52,16,1,'#a85c3b');rect(x,y-62,20,5,ink);rect(x,y-61,20,3,wood)};rect(x,y-61,20,1,lit)
    rect(x,y,20,H-y,'#3a1d22');rect(x,y,20,3,'#ffd27a');rect(x,y+3,20,7,'#a32036');rect(x,y+10,20,2,ink)
    if(y<FLOOR&&kind==='stairs')for(let j=y+14;j<H;j+=12)rect(x+1,j,18,10,j%24<12?'#57302a':'#4c2926')
   }
+  if(!backdrop){
   if(ready(net))for(const x of [122,386])piece(net,293,0,38,60,x-13,kind==='stairs'?ground(kind,x)-128:150,28,46)
   for(const x of [122,386])glow(x,(kind==='stairs'?ground(kind,x)-128:150)+24,48+3*Math.sin(t*11+x),'#ffac3560')
   for(let x=0;x<W;x+=7){const y=14+11*Math.sin((x%120)/120*Math.PI);rect(x,y,8,4,'#265439');if(x%14===0){const k=['#ff4a56','#4ee06f','#57c8ff','#ffd24a'][x/14%4];rect(x+3,y+3,3,3,k);if(Math.sin(t*4+x)>0)glow(x+4,y+4,9,k+'99')}}
+  }
   for(const q of [10,W-10]){const y=ground(kind,q);rect(q-12,y-92,24,92,ink);rect(q-9,y-89,18,89,'#e8913c55')}
   c.imageSmoothingEnabled=false
   const figure=(x,y,k,fn)=>{c.save();c.translate(Math.round(x),Math.round(y));c.scale(k,k);fn();c.restore()}

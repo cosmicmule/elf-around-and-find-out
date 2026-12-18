@@ -12,13 +12,13 @@ function arena(level,log=[],gear){
  step(g,2);assert.ok(g.fight,'fight starts');return g
 }
 // Nimble sees trouble coming. Clumsy reacts late and keeps firing.
-function fight(level,clumsy){
- const g=arena(level),a=level.arena;let held=new Set(),next=0,time=0
+function fight(level,clumsy,gear){
+ const g=arena(level,[],gear),a=level.arena;let held=new Set(),next=0,time=0
  while(g.status==='play'&&time<150){
   if(time>=next){
    next=time+(clumsy?.12+Math.random()*.25:.03+Math.random()*.06);held=new Set()
    const b=g.fight,p=g.player,d=b.x-p.x,side=Math.sign(d)||1
-   if(b.tied){held.add(d>0?'KeyD':'KeyA');if(Math.abs(d)<40){held.clear();held.add('KeyE')}}
+   if(b.tied){held.add(d>0?'KeyD':'KeyA');if(Math.abs(d)<40){held.clear();held.add(p.ground&&p.y<b.y-50?'KeyS':'KeyE')}}
    else{
     const reach=clumsy?42:62
     const low=g.bolts.some(o=>Math.abs(o.x-p.x)<reach&&(o.x-p.x)*o.vx<0&&o.y>p.y-40)||['slide','dive'].includes(b.state)&&Math.abs(d)<(clumsy?85:115)&&b.y>p.y-60
@@ -94,8 +94,14 @@ console.log('Gate, revive, checkpoint, shop, cookie and Kevin checks passed')
 for(const level of [parlor,kitchen,chimney]){ // Lamp posts stand on real ledges.
  for(const k of level.checks){const g=new Runner(()=>{},level);g.enemies=[];g.toys=[];g.lifts=[];Object.assign(g.player,{x:k.x,y:k.y-1,vy:0});step(g,20);assert.equal(g.player.y,k.y,level.id+' lamp '+k.x)}
 }
-{ // Candy stays rare.
- const g=new Runner(()=>{},parlor);for(let i=0;i<600;i++)g.pay({});console.log('candy from 600 elves',g.gear.candy);assert.ok(g.gear.candy>200&&g.gear.candy<420)
+{ // No E press needed for ordinary captures. Three captures buy the cheapest upgrade.
+ const g=new Runner(()=>{},parlor)
+ for(let i=0;i<3;i++){
+  const e=g.enemies[0];e.x=g.player.x;e.y=e.home=g.player.y
+  g.wrap(e,0);step(g,1)
+  assert.ok(!g.enemies.includes(e))
+ }
+ assert.equal(g.gear.candy,30)
 }
 for(const level of [parlor,kitchen])for(const a of level.ambushes){ // Gates hold Santa until the gang is bagged, and losing a cookie resets them.
  const log=[],g=new Runner(id=>log.push(id),level);g.enemies=[];g.toys=[];g.player.x=a.x+2;step(g,2);assert.equal(g.ambush,a)
@@ -105,3 +111,15 @@ for(const level of [parlor,kitchen])for(const a of level.ambushes){ // Gates hol
  step(g,1);assert.ok(!g.ambush);assert.ok(log.includes('clear'));g.hp=5;g.hit=9;for(let i=0;i<300;i++){g.hp=5;g.hit=1;step(g,1,'KeyD')}assert.ok(g.player.x>a.x+300)
 }
 console.log('Ambush checks passed')
+import {modes} from '../src/difficulty.js'
+{ // Each difficulty changes hearts, boss wraps and ambush length. Every boss stays beatable.
+ const gear=mode=>({mode,candy:0,perks:new Set()})
+ for(const [id,m] of Object.entries(modes)){
+  const g=new Runner(()=>{},parlor,gear(id));assert.equal(g.hp,m.hearts)
+  const a=parlor.ambushes[0];let waves=1;const h=new Runner(x=>{if(x==='wave')waves++},parlor,gear(id));h.enemies=[];h.toys=[];h.traps=[];h.player.x=a.x+2;step(h,1)
+  for(let i=0;i<9&&h.ambush;i++){h.enemies=[];step(h,1)}
+  assert.equal(waves,Math.max(1,a.waves.length-(m.short?1:0)))
+  const odds=[parlor,kitchen,chimney].map(l=>{let n=0;for(let i=0;i<40;i++)n+=fight(l,false,gear(id)).status==='won';return l.boss+' '+n});console.log(id,'boss wins of 40:',odds.join(', '))
+  for(const o of odds)assert.ok(+o.split(' ')[1]>3,id+' '+o)
+ }
+}

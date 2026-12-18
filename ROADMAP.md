@@ -1,32 +1,35 @@
-# Season’s Beatings — roadmap
+# Elf Around & Find Out! — roadmap
 
-Written 2026-12-17 so that either agent (Claude or Codex) can carry on. Read [CLAUDE.md](CLAUDE.md) for how the code works and [AGENTS.md](AGENTS.md) for sharing the folder. Manny’s newest message wins over all three.
+Updated December 17, 2026. Start with [CLAUDE.md](CLAUDE.md) and [AGENTS.md](AGENTS.md). Manny’s latest instructions take precedence. The repository folder retains its original name.
 
-Items are marked **Manny** (asked for or agreed by Manny) or **idea** (an agent’s suggestion Manny has not answered). Check ideas with Manny before building something large.
+## Current playable build
 
-## Where the game is
+[Play the side-scroller](http://127.0.0.1:47251/scroll.html). Play Game starts the night. Practice includes three individual levels and Replay Intro. Settings changes difficulty for the next run.
 
-Play http://127.0.0.1:47251/scroll.html. Start the night plays the intro, then living room, kitchen and chimney as one seamless journey. Each ends in a boss. After Sooty a short scene says more rooms are coming.
+| Mode | Living room patrols | Kitchen patrols | Chimney patrols | Toys, drops and traps across all stages | Rush cooldown |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Easy | 12 | 10 | 10 | 12 | Off |
+| Normal | 18 | 14 | 14 | 22 | 8 seconds |
+| Hard | 21 | 17 | 16 | 28 | 4 seconds |
 
-| Done | Not done |
-| --- | --- |
-| Skippable intro | Buyable weapons |
-| Three long levels, 26 traps of five kinds plus spills, falling things and crumbling shelves | Seven more levels |
-| Nutcracker Ned, Chef Crumble, Sooty | Seven more bosses, Kevin included |
-| Cookies as lives, lamps as checkpoints, minimap, ambushes, shops | Christmas-morning delivery ending |
-| Losing: Santa gives in to three random demands | Winning ending, then a harder second house |
-| Kevin’s chants and all current voices | Recordings listed under “Waiting for Manny” |
+Patrol counts exclude gate reinforcements. A rush recruits up to two eligible nearby elves after a warning. The first can start after half the cooldown. Gates, bosses and chants suppress rushes. Each horizontal level has two gates with one pair each. One elf at a time can rescue a tied friend.
 
-Automatic checks and simulated players pass. Manny has played earlier builds. Nobody has reported on the longer levels yet, so their difficulty is the first thing to ask about.
+**Playtest priority.** Manny found earlier waves tiring, then found the sparse version too easy. Keep hold-to-fire and automatic bagging. Check all three rooms for long empty stretches, stacked attacks and hand fatigue. Watch for new archers and pitchers getting interrupted before their first shot. Record actual rushes, hits and cookies spent by difficulty before changing balance again.
+
+**Already playable.** Three connected stages with Ned, Crumble and Sooty, checkpoints, lives, shops, voiced scenes, a loss ending, and an animated title. The seven remaining stages, final delivery and second house are pending.
+
+**Shop today.** Start with 20 candy and earn 10 per ordinary capture. The Ribbon Fan, Magic Sack and Rocket Boots cost 30 each. Warm Scarf costs 40 and Fresh Cookie costs 50. Purchases carry between rooms for the night. Test whether the first shop offers a meaningful choice on each route.
 
 ## Build order (Manny)
 
 1. ~~Intro, no pop-ups, new level goal, longer and harder levels.~~ Done.
-2. **Weapons to buy.** Manny asked for different shooting weapons from the shop, with currency staying rare. The agreed list:
+2. **Buyable weapons — in progress.** The Ribbon Fan covers the three-way shot. Remaining weapon designs from the agreed list include
    - a snowball launcher that freezes elves
    - a candy-cane boomerang
    - bouncing gumdrops
-   - a three-way tinsel blaster
+   - ~~a three-way tinsel blaster~~ — covered by the Ribbon Fan
+
+   **Suggested first prototype.** Implement the candy-cane boomerang. It should return toward Santa, wrap on either leg, and drop a stolen gift just once. Test the return path around ledges and boss vulnerability windows. Preserve free ribbons and decide whether weapons replace or combine with the Fan before expanding the shop.
 
    Start in `goods` in src/shop.js and the firing block in `step` in src/runner.js. Keep the ribbon blaster as the free weapon. Anything that stops an elf must go through `wrap`, so stolen gifts drop. Decide how Santa switches weapons (a key, shown on a wooden sign) and how each one counts against a boss (`open` in src/boss.js). Weapons live in `trip.gear`, so they last for the night.
 3. **The cellar, as the new first level.** Santa falls into it at the end of the intro. Dark, going down, boss Coal Cole, demand “taller stools”. The story starts at the first entry in src/stages.js that has a `level`, so giving the cellar one makes it the opening. Its controls signs must then teach the basics, which the living room does today.
@@ -45,9 +48,10 @@ Automatic checks and simulated players pass. Manny has played earlier builds. No
 - Avoid pop-up panels. Use signs, banners and scenes in the game.
 
 **Rules**
-- Cookies are lives. Running out means starting over. Candy canes are the money. Both are rare so Santa is not overpowered, and Manny found the shop too easy before prices went up.
+- Cookies are lives. Running out means starting over. Candy canes are the money. Use the current prices above as the playtest baseline.
 - No tree deliveries inside levels. The delivery comes after Kevin is caught.
 - Elves and bosses are tied up and bagged, never killed.
+- Players can choose a difficulty. Patrol and hazard density scale with difficulty as shown above.
 
 **Story**
 - Each boss stands for one elf demand. Kevin is the ringleader and stirs up the elves in every level.
@@ -99,6 +103,21 @@ Ivy: 15. “I just got my hair done!” 16. “Ribbon? With these shoes?” 17. 
 Noel: 19. “I’m telling everyone you wear a girdle!” 20. “Careful! I bruise like a peach!” 21. “Is there a gift shop in this jail?” 22. “You squished my emergency cupcake!”
 
 </details>
+
+## New feature candidates — still open for discussion
+
+Manny requested more weapon types for elves. Ornament throwers, candy-cane archers and snowball pitchers are implemented. The following variants are proposals. Prototype one at a time and keep attacks nonlethal.
+
+| Proposed elf | Warning and counter |
+| --- | --- |
+| Gingerbread Grenadier | Show a landing marker and a short fuse. A ribbon disarms the cookie. |
+| Tinsel Trapper | Highlight the two anchors before the tripwire tightens. Jump or wrap an anchor. |
+| Present Bazooka Elf | Show a slow windup and a striped flight path. Dash or deflect the gift. |
+| Shield Elf | Block frontal shots only. Leave time to flank or use the returning boomerang. |
+
+**Santa’s progression.** Manny requested a skill tree for movement speed, firing speed and weapon unlocks. Decide what persists between nights and how skills interact with shop purchases. Family members tossing temporary bonuses into rooms are another requested idea. Suggested bonuses include an orbiting ornament shield, a sleigh-bell stun and a brief time freeze. Rare upgrade combinations are optional.
+
+**Proof of play.** Each new attack should have a readable warning, a dodge or ribbon counter, and a test covering interruption, capture and stolen-gift accounting. Avoid adding more simultaneous attacks to gates. Keep the current voice bank until Manny authorizes new recordings.
 
 ## Ideas not yet chosen
 

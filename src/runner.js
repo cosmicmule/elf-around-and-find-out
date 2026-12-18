@@ -3,6 +3,7 @@ import {blockMovement,hazards,hurt} from './hazards.js'
 import {parlor,floor,icy,blowing,roam} from './levels.js'
 import {rallies} from './kevin.js'
 import {boss,startBoss} from './boss.js'
+import {modes,layout} from './difficulty.js'
 import {checkpoints} from './checks.js'
 import {ambushes,bounds,callOff} from './ambush.js'
 import {obstacles,setUp,gone,spillAt} from './obstacles.js'
@@ -16,7 +17,8 @@ const near=(a,b,w,h)=>Math.abs(a.x-b.x)<=w&&Math.abs(a.y-b.y)<=h
 
 export class Runner{
   constructor(event=()=>{},level=parlor,gear={candy:0,perks:new Set()}){
-    this.gear=gear;this.max=gear.perks.has('heart')?5:4;this.bolts=[];this.check={x:62,y:floor}
+    this.gear=gear;this.mode=modes[gear.mode]||modes.normal;this.max=this.mode.hearts+gear.perks.has('heart');this.bolts=[];this.check={x:62,y:floor}
+    level=layout(level,this.mode)
     this.panics=.22;this.nextPanic=0
     this.sprung=new Set();this.ambush=null;this.gang=0
     this.rallied=new Set();this.rally=null
@@ -24,25 +26,25 @@ export class Runner{
     this.event=event;this.level=level
     const {platforms}=level
     this.time=this.hit=this.dash=this.rush=this.cool=this.serial=0
-    this.bagged=this.lost=this.dry=0
+    this.bagged=this.lost=0
     // The same sack goes through the whole house. Whatever is left goes under the tree.
     this.gifts=this.carried=gear.gifts??9
     this.checks=(level.checks||[]).map(k=>({...k}))
     this.status='play'
-    this.hp=this.max;this.nextRush=2.9;this.endRush=0
+    this.hp=this.max
     this.fakes=[];this.caught=new Set();this.met={};this.strikes=0
     this.toys=level.toys()
     this.lifts=(level.lifts||[]).map(l=>({...l,home:l.x,y:l.low}));setUp(this)
     for(const d of level.drops||[])delete d.broken;this.baubles=[];this.pops=[];this.throwDelay=2.5;this.tosses=0
-    this.player={x:62,y:floor,dx:1,dy:0,moving:false,vx:0,sticky:0,vy:0,ground:true,jumps:2,facing:1}
+    this.player={x:62,y:floor,dx:1,dy:0,moving:false,vx:0,sticky:0,vy:0,ground:true,jumps:this.jumps,facing:1}
     this.enemies=[]
     this.shots=[]
     this.items=[]
     this.last=new Set()
-    const add=(x,y,left,right)=>this.enemies.push({voice:cast[this.enemies.length%cast.length],x,y,dx:-1,stun:0,carrying:false,left,right,home:y,vy:0,speed:44+Math.random()*18})
+    const add=(x,y,left,right)=>this.enemies.push({voice:cast[this.enemies.length%cast.length],x,y,dx:-1,stun:0,carrying:false,left,right,home:y,vy:0,speed:(44+Math.random()*18)*this.mode.pace})
     if(level.spawns){
       for(const s of level.spawns){
-        const e={...s,dx:-1,stun:0,carrying:false,vy:0,speed:42+Math.random()*16}
+        const e={...s,dx:-1,stun:0,carrying:false,vy:0,speed:(42+Math.random()*16)*this.mode.pace}
         settle(this,e);this.enemies.push(e)
       }
       return
@@ -68,14 +70,17 @@ export class Runner{
     Object.assign(this.player,{...this.check,vx:0,vy:0,on:null,sticky:0})
     if(this.fight)startBoss(this)
   }
-  // Candy canes are rare: about one elf in eight has some, and never more than ten elves in a row without.
+  // Smaller groups still need to fund the cupboard.
   pay(e){
-    if(Math.random()>.12&&++this.dry<10)return
-    this.dry=0;this.gear.candy+=3;this.event('candy',e)
+    this.gear.candy+=10;this.event('candy',e)
   }
   nearShop(){const s=this.level.shop;return !this.fight&&!this.cleared&&!this.ambush&&s&&near(s,this.player,20,20)}
   nearBoss(){return this.fight?.tied&&near(this.fight,this.player,52,60)}
-  nearElf(){return this.enemies.find(e=>e.stun>0&&near(e,this.player,34,30))}
+  get jumps(){return this.gear.perks.has('boots')?3:2}
+  canBag(e){
+    return e.stun>0&&(this.gear.perks.has('magnet')?near(e,this.player,125,78):near(e,this.player,34,30))
+  }
+  nearElf(){return this.enemies.find(e=>this.canBag(e))}
   // Nearest helper of a kind Santa has not caught yet.
   wanted(){
     if(!this.level.jobs)return
@@ -125,7 +130,7 @@ export class Runner{
     p.dx=aim?ax/aim:p.facing
     p.dy=aim?ay/aim:0
     if(pressed('KeyS')&&p.ground&&p.y<floor){
-      p.y+=3;p.ground=false;p.vy=65;p.jumps=1
+      p.y+=3;p.ground=false;p.vy=65;p.jumps=this.jumps-1
     }else if((pressed('Space')||pressed('KeyW'))&&p.jumps){
       p.vy=-286;p.jumps--;p.ground=false
       this.rush=0
@@ -142,8 +147,8 @@ export class Runner{
     }
     p.sticky=Math.max(0,p.sticky-dt)
     if(p.ground)p.slick=icy(level,p.x,p.y)
-    const {perks}=this.gear,pace=perks.has('boots')?1.15:1,hold=perks.has('grip')?2.4:1
-    const goal=run*(p.slick?150:128)*(p.sticky?.5:1)*pace
+    const {perks}=this.gear,hold=perks.has('boots')?2.4:1
+    const goal=run*(p.slick?150:128)*(p.sticky?.5:1)
     if(this.rush)p.vx=this.direction*(p.slick?210:128)
     else if(p.slick){
       const grip=dt*(p.ground?(run?270:100)*hold:360)
@@ -169,20 +174,23 @@ export class Runner{
       if(old<=l.y+1.2&&p.vy>=0&&p.y>=l.y&&p.x>=l.x-4&&p.x<=l.x+l.w+4&&l.y<surface){surface=l.y;p.on=l}
     }
     if(p.y>=surface){
-      p.y=surface;p.vy=0;p.jumps=2;p.ground=true
+      p.y=surface;p.vy=0;p.jumps=this.jumps;p.ground=true
       for(const l of platforms)if(l.crumble&&l.y===surface&&!p.on&&p.x>=l.x-4&&p.x<=l.x+l.w+4&&!this.crumbs.has(l)){this.crumbs.set(l,this.time);this.event('paper')}
     }else{
       p.on=null
-      if(p.jumps===2)p.jumps=1
+      if(p.jumps===this.jumps)p.jumps--
     }
 
     const reached=p.x
     blockMovement(this,oldX,old)
     if(p.x!==reached)p.vx=0
     if(aim&&!this.cool){
-      this.cool=perks.has('spool')?.18:.245
-      const color=this.serial++%5
-      this.shots.push({x:p.x+p.dx*13,y:p.y-19+p.dy*13,vx:p.dx*266,vy:p.dy*266,color,trail:[],age:0})
+      this.cool=.245
+      const angle=Math.atan2(p.dy,p.dx)
+      for(const offset of perks.has('fan')?[0,-.28,.28]:[0]){
+        const dx=Math.cos(angle+offset),dy=Math.sin(angle+offset)
+        this.shots.push({x:p.x+dx*13,y:p.y-19+dy*13,vx:dx*266,vy:dy*266,color:this.serial++%5,trail:[],age:0})
+      }
       this.event('blaster')
     }
     this.shots=this.shots.filter(s=>{
@@ -192,11 +200,10 @@ export class Runner{
       s.age+=dt
       s.x+=dt*s.vx-curl*s.vy/266
       s.y+=dt*s.vy+curl*s.vx/266
-      const e=this.enemies.find(e=>e!==s.through&&Math.abs(s.x-e.x)<16&&Math.abs(s.y-e.y+15)<19&&e.stun<3.4)
+      const e=this.enemies.find(e=>Math.abs(s.x-e.x)<16&&Math.abs(s.y-e.y+15)<19&&e.stun<3.4)
       if(e){
         this.wrap(e,s.color,s.vx*.62)
-        if(!perks.has('needle')||s.through)return false
-        s.through=e
+        return false
       }
       return s.age<1.25&&s.x>0&&s.x<(level.end||level.width)&&s.y>top&&s.y<floor+3
     })
@@ -232,11 +239,11 @@ export class Runner{
         if(l){e.home=l.y;e.vy=-288;e.left=l.x+7;e.right=l.x+l.w-7}
       }
       if(!cooperate(this,e,dt)&&!(level.jobs&&work(this,e,dt))){
-      if(!e.wind)e.x+=e.dx*dt*(e.carrying?85:e.speed)
+      if(!e.wind)e.x+=e.dx*dt*(e.carrying?85*this.mode.pace:e.speed)
       if(e.x<e.left||e.x>e.right){e.dx=e.x<e.left?1:-1;e.x=clamp(e.x,16,level.width-16)}
       }
       if(!e.help&&!e.slip&&!this.rush&&!this.hit&&near(p,e,19,25)){
-        this.hit=1.85;this.hp--
+        this.hit=1.85*this.mode.grace;this.hp--
         if(this.carried&&!e.carrying){
           this.carried--;e.carrying=true;e.dx=p.x<=e.x?1:-1
           this.event('theft')
@@ -249,18 +256,18 @@ export class Runner{
     if(this.status!=='play')return
     this.items=this.items.filter(i=>{
       i.vy+=dt*460;i.y=Math.min(i.base,i.y+dt*i.vy)
-      if(!near(i,p,32,40))return true
+      if(!(perks.has('magnet')?near(i,p,125,78):near(i,p,32,40)))return true
       this.carried++;this.event('paper')
       return false
     })
-    if(held('KeyE')){
+    if(held('KeyE')||this.nearElf()){
       this.enemies=this.enemies.filter(e=>{
-        if(!e.stun||!near(e,p,34,30))return true
+        if(!this.canBag(e))return true
         this.bagged++;this.pay(e);this.caught.add(e.voice);this.event("scoop",e);this.event('paper')
-        if(this.bagged%8===0&&this.hp<this.max){this.hp++;this.event('cookie')}
+        if(this.bagged%4===0&&this.hp<this.max){this.hp++;this.event('cookie')}
         return false
       })
-      if(this.nearBoss()){
+      if(held('KeyE')&&this.nearBoss()){
         this.gear.candy+=10
         // In a journey the way to the next room opens. Otherwise the level ends here.
         this.gear.gifts=this.carried

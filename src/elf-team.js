@@ -1,6 +1,6 @@
 import {command} from './jobs.js'
-import {roam} from './surfaces.js'
-// A short warning precedes each charge. Helpers can drop from shelves but
+import {floor,roam} from './surfaces.js'
+// Helpers can drop from shelves but
 // cannot reach a higher shelf unless they are already standing on it.
 function available(e){return !e.stun&&!e.carrying&&!e.help&&!e.slip&&!e.hopx}
 function ground(g,e){
@@ -12,6 +12,32 @@ function reachable(e,target){
  return e.home===target.home && (e.home===244||target.x>=e.left-9&&target.x<=e.right+9)
   ||target.home===244&&e.home<244
 }
+// Recruit nearby patrols only. A rush never adds elves or overlaps a gate.
+function rushes(g){
+ const {time:t,player:p,level,mode}=g
+ const interval=mode.rushInterval
+ if(!interval)return
+ const blocked=g.ambush||g.fight||g.cleared||g.rally
+ for(const e of g.enemies){
+  if(e.rushAt&&(blocked||!available(e)||t>=e.rushAt+1.55))e.rushAt=0
+ }
+ if(blocked||g.hit||t<(g.nextRush??interval/2))return
+ const distance=e=>Math.abs(e.x-p.x)
+ const team=g.enemies.filter(e=>{
+  if(!available(e)||!e.speed||e.wind||e.gang||e.vy||e.rev||e.charge||e.squat||distance(e)>260)return false
+  if(level.tall)return p.y===e.home&&distance(e)>36&&p.x>=e.left-12&&p.x<=e.right+12
+  if(distance(e)<68||Math.abs(e.y-p.y)>120)return false
+  if(e.home!==floor&&Math.abs(p.y-floor)>40)return false
+  return !level.spills?.some(s=>Math.min(e.x,p.x)<s.x+s.w&&Math.max(e.x,p.x)>s.x)
+ }).sort((a,b)=>distance(a)-distance(b)).slice(0,2)
+ if(!team.length){g.nextRush=t+.2;return}
+ g.nextRush=t+interval
+ team.forEach((e,i)=>{
+  e.wind=0;e.rushAt=t+.75+i*.25
+  e.dx=Math.sign(p.x-e.x)
+ })
+ g.event('swarm',team[0])
+}
 export function tactics(g,dt){
  const p=g.player,t=g.time,{jobs}=g.level
  for(const e of g.enemies){
@@ -22,16 +48,15 @@ export function tactics(g,dt){
    if(!reachable(e,e.help)){e.help=null;e.progress=0}
    else if(e.help.home===244)ground(g,e)
   }
-  if(e.stun||e.carrying||e.help||t>=g.endRush)e.flank=0
  }
  for(const target of g.enemies){
-  // A cry for help brings up to two friends of any kind, and they sprint.
+  // A cry for help brings one friend of any kind, and they sprint.
   const cry=target.panic==='HELP ME!'
-  if(target.stun<1.1||target.stun>3.8||target.vy||g.enemies.filter(h=>h.help===target).length>=(cry?2:1))continue
+  if(target.stun<1.1||target.stun>3.8||target.vy||g.enemies.filter(h=>h.help===target).length>=1)continue
   const dist=e=>Math.abs(e.x-target.x)
   const h=g.enemies.filter(e=>available(e)&&(!jobs||cry||e.voice===4)&&reachable(e,target)&&dist(e)<(cry?Math.min(340,(target.stun-.9)*170):jobs?Math.min(320,(target.stun-.8)*150):Math.min(210,(target.stun-.95)*103))).sort((a,b)=>dist(a)-dist(b))[0]
   if(!h)continue
-  h.help=target;h.progress=0;h.flank=0;h.wind=0
+  h.help=target;h.progress=0;h.wind=0
   if(target.home===244)ground(g,h)
   if(dist(p)<250)g.event('rescue',h)
  }
@@ -39,22 +64,21 @@ export function tactics(g,dt){
   const speaker=g.enemies.find(e=>available(e)&&Math.abs(e.x-p.x)<220)
   if(speaker){g.taunted=true;g.event('taunt',speaker)}
  }
- if(jobs){command(g,dt);return}
- if(t<g.nextRush)return
- const close=g.enemies.filter(e=>available(e)&&!e.wind&&Math.abs(e.x-p.x)<265)
- if(close.length<2){g.nextRush=t+.4;return}
- close.sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))
- const first=close[0],opposite=close.find(e=>(e.x-p.x)*(first.x-p.x)<0)
- const team=[...new Set([first,opposite,...close].filter(Boolean))].slice(0,p.x<600?2:3)
- g.endRush=t+3.8;g.nextRush=t+6.8
- team.forEach((e,i)=>{
-  ground(g,e)
-  e.flank=i===2?2:e.x<p.x?-1:1
-  e.go=t+.65+.16*i
- })
- g.event('swarm',first)
+ if(jobs)command(g,dt)
+ rushes(g)
 }
 export function cooperate(g,e,dt){
+ if(e.rushAt){
+  if(g.time<e.rushAt)return true
+  if(!g.level.tall)ground(g,e)
+  const d=g.player.x-e.x
+  e.dx=Math.sign(d)||e.dx
+  const step=Math.min(Math.abs(d),dt*142)
+  const [l,r]=g.level.tall?[e.left,e.right]:roam(g.level,e.x,300)
+  e.x=Math.max(l,Math.min(r,e.x+e.dx*step))
+  if(g.hit||e.x===l||e.x===r)e.rushAt=0
+  return true
+ }
  if(e.help){
   const target=e.help,d=target.x-e.x
   if(!target.stun){e.help=null;return false}
@@ -69,15 +93,5 @@ export function cooperate(g,e,dt){
   }
   return true
  }
- if(!e.flank)return false
- const p=g.player
- const d=p.x-e.x
- e.dx=Math.sign(d)||e.dx
- if(g.time<e.go)return true
- const spacing=g.hit?38:11
- const offset=(Math.abs(e.flank)===2?spacing+32:spacing)*Math.sign(e.flank)
- const step=p.x+offset-e.x
- const [left,right]=roam(g.level,e.x,999)
- e.x=Math.max(left,Math.min(right,e.x+Math.sign(step)*Math.min(Math.abs(step),dt*(g.hit?64:112))))
- return true
+ return false
 }

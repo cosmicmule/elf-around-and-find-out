@@ -4,15 +4,17 @@ import {W,CEILING} from './view.js'
 import {kitchen,floor} from './levels.js'
 import {steam,trainX} from './hazards.js'
 import {fakeGift} from './sprites.js'
-import {room,kitchenRooms} from './rooms.js'
+import {wall,room,kitchenRooms} from './rooms.js'
 
 const ink='#1d1022',S=.79
 const cache=[]
 // Crop coordinates are measured from the kitchen's top left corner in house.png.
 function bake(i){
  const cv=document.createElement('canvas')
- cv.width=960;cv.height=(270-CEILING)*2
- const c=cv.getContext('2d');c.scale(2,2);c.translate(0,-CEILING)
+ cv.wall=wall(kitchenRooms,i)
+ const scale=cv.wall?3:2
+ cv.width=480*scale;cv.height=(270-CEILING)*scale
+ const c=cv.getContext('2d');c.scale(scale,scale);c.translate(0,-CEILING)
  const {rect,glow,piece}=paint(c),left=i*480
  const cut=(sx,sy,sw,sh,x,y,flip=false,k=S)=>{
   c.save()
@@ -43,8 +45,14 @@ function bake(i){
  for(const l of kitchen.platforms.filter(l=>l.counter&&l.x<left+480&&l.x+l.w>left)){
   const x=l.x-left
   c.save();c.beginPath();c.rect(x,l.y,l.w,57);c.clip()
-  const start=x+(l.w%95)/2-95
-  for(let n=0;n<l.w/95+2;n++)cut(4,124,120,72,start+n*95,l.y+1,n%2===1)
+  rect(x,l.y,l.w,57,'#10222c')
+  const w=l.w/Math.ceil(l.w/46)
+  for(let n=0;n<l.w-1;n+=w){
+   const a=x+n,y=l.y+10
+   rect(a+2,y,w-4,45,'#306067');rect(a+3,y+1,w-6,1,'#77a28e')
+   rect(a+5,y+4,w-10,37,'#142f3a');rect(a+7,y+6,w-14,34,'#20474e')
+   rect(a+w/2-6,y+8,12,4,ink);rect(a+w/2-5,y+8,10,3,'#c67434');rect(a+w/2-4,y+8,8,1,'#ffda71')
+  }
   c.restore()
   rect(x,l.y+8,1,49,ink);rect(x+l.w-1,l.y+8,1,49,ink)
  }
@@ -79,7 +87,7 @@ export function drawKitchen(c,cameraX,time){
  c.save();c.imageSmoothingEnabled=true
  for(let i=Math.max(0,Math.floor(cameraX/480));i<10&&i*480<cameraX+W;i++){
   c.save();c.translate(i*480,0)
-  if(loaded)c.drawImage(cache[i]??=bake(i),0,CEILING,480,270-CEILING)
+  if(loaded)c.drawImage(cache[i]?.wall===wall(kitchenRooms,i)?cache[i]:(cache[i]=bake(i)),0,CEILING,480,270-CEILING)
   else{rect(0,CEILING,480,270-CEILING,'#26352c');rect(0,244,480,26,'#cd7252')}
   for(let x=3;x<480;x+=14){
    const y=CEILING+13+10*Math.sin(((x-3)%120)/120*Math.PI)
@@ -142,11 +150,6 @@ export function drawTell(c,e,t){
  if(e.rev>0||e.charge>0||e.voice===6&&e.carrying)for(let i=0;i<4;i++){
   const f=(i/4+t*3)%1
   c.globalAlpha=1-f;rect(x-e.dx*(10+f*20),y-4-f*7-i%2*2,4+f*4,3+f*3,'#fff1dc');c.globalAlpha=1
- }
- if(e.call>0)for(let i=0;i<3;i++){
-  const r=((t*38+i*13)%39)
-  c.globalAlpha=1-r/39;c.strokeStyle='#ffe374';c.lineWidth=2
-  c.beginPath();c.arc(x+e.dx*12,y-25,r,-.7+(e.dx<0?Math.PI:0),.7+(e.dx<0?Math.PI:0));c.stroke();c.globalAlpha=1
  }
  if(e.slip>0)for(let i=0;i<4;i++){
   const a=t*5+i*Math.PI/2

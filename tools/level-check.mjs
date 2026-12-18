@@ -1,5 +1,5 @@
 // A player that looks ahead walks every level from start to gate, so each obstacle is known to be beatable.
-// Usage: node tools/level-check.mjs [runs]. The second player makes a mistake in a third of its choices.
+// Usage: node tools/level-check.mjs [runs] [level] [easy, normal or hard]. The second player makes a mistake in a third of its choices.
 import {Runner} from '../src/runner.js'
 import {parlor,kitchen,chimney} from '../src/levels.js'
 import assert from 'node:assert/strict'
@@ -17,15 +17,16 @@ function fork(g){
 }
 const moves=[[],['KeyD'],['KeyA'],['KeyD','Space'],['KeyA','Space'],['Space'],['KeyD','ShiftLeft'],['KeyS'],['KeyD','KeyS'],['KeyA','KeyS']]
 const total=g=>g.carried+g.lost+g.items.length+g.enemies.filter(e=>e.carrying).length
-function play(level,{sloppy=0,empty=false,limit=400}={}){
- const g=new Runner(()=>{},{...level,boss:null});g.panics=.2
+function play(level,{sloppy=0,empty=false,limit=400,mode='normal'}={}){
+ const g=new Runner(()=>{},{...level,boss:null},{mode,candy:0,perks:new Set()});g.panics=.2
  if(empty){g.enemies=[];g.level.ambushes=[]}
  let cookies=0,hurts=0,best=-1e9,stall=0,where=[]
  const tall=level.tall,value=(f,foe)=>{
   const p=f.player,fight=f.ambush&&f.enemies.filter(e=>e.gang)
   let v=tall?-p.y*1.2:p.x
   if(tall)v-=Math.min(60,Math.abs(p.x-240)*.05)
-  if(fight?.length)v=-Math.min(...fight.map(e=>Math.abs(e.x-p.x)+Math.abs(e.y-p.y)*.6-(e.stun>0?160:0)))+f.bagged*900
+  // Score entry at the gate position, independent of earlier captures.
+  if(fight?.length)v=f.ambush.x+300-Math.min(...fight.map(e=>Math.abs(e.x-p.x)+Math.abs(e.y-p.y)*.6-(e.stun>0?160:0)))+(f.bagged-g.bagged)*150
   return v+f.hp*(fight?.length?110:230)+(fight?.length?0:f.bagged*10)-(p.ground?0:12)
  }
  while(g.status==='play'&&g.time<limit){
@@ -39,6 +40,8 @@ function play(level,{sloppy=0,empty=false,limit=400}={}){
    const v=(f.status==='won'?1e6:value(f))+Math.random()*(stall>20?120:3)
    if(v>top){top=v;pick=a}
   }
+  // Commit to the gate when the short lookahead keeps waiting outside it.
+  if(stall>4&&!g.ambush&&level.ambushes?.some(a=>!g.sprung.has(a)&&a.x>=g.player.x&&a.x-g.player.x<300))pick=["KeyD","ShiftLeft"]
   const prey=g.ambush&&g.enemies.filter(e=>e.gang&&e.y>60).sort((a,b)=>(b.stun>0)-(a.stun>0)||Math.abs(a.x-g.player.x)-Math.abs(b.x-g.player.x))[0]
   if(prey&&stall%3!==2){const d=prey.x-g.player.x;pick=prey.stun||Math.abs(d)>110?[d>0?'KeyD':'KeyA']:Math.abs(d)<46?[d>0?'KeyA':'KeyD']:[];if(Math.abs(d)<14&&prey.stun)pick=[];if(prey.y<g.player.y-40&&Math.abs(d)<60)pick.push('Space');if(prey.y>g.player.y+20&&Math.abs(d)<60)pick.push('KeyS')}
   const keys=new Set([...pick,'KeyE',...shoot]),hp=g.hp
@@ -57,7 +60,7 @@ for(const level of [parlor,kitchen,chimney].filter(l=>!process.argv[3]||l.id===p
  const tries=Array.from({length:5},()=>play(level,{empty:true})),spots=tries.map(r=>new Set(r.where.map(x=>Math.round(x/240))))
  console.log(level.id,'obstacles only, hits per try',tries.map(r=>r.hurts).join(' '),'seconds',tries.map(r=>r.time).join(' '))
  assert.ok(tries.every(r=>r.done)&&![...spots[0]].some(x=>spots.every(q=>q.has(x))),'every obstacle can be passed unhurt')
- for(const sloppy of [0,.35])for(let i=0;i<N;i++){
-  const r=play(level,{sloppy});console.log(level.id,sloppy?'sloppy':'careful',JSON.stringify(r));assert.ok(r.done||sloppy,'careful player finishes')
+ for(const mode of process.argv[4]?[process.argv[4]]:['normal'])for(const sloppy of [0,.35])for(let i=0;i<N;i++){
+  const r=play(level,{sloppy,mode});console.log(level.id,mode,sloppy?'sloppy':'careful',JSON.stringify(r));assert.ok(r.done||sloppy,'careful player finishes')
  }
 }

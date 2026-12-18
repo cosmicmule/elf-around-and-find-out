@@ -1,8 +1,65 @@
-# Season’s Beatings — Claude handoff
+# Elf Around & Find Out! — Claude handoff
 
-Updated 2026-12-17. Read the latest request and inspect the local working tree before editing. [ROADMAP.md](ROADMAP.md) holds the build order, Manny’s decisions, recordings waiting for approval and the idea list.
+Updated December 17, 2026. Manny is handing development back to Claude. Codex has stopped editing. The current snapshot and [roadmap](ROADMAP.md) supersede conflicting historical notes below.
 
-**Which sections are current:** “Direction from Manny” and “What is built” describe the game today. The “milestone” sections are history. Where they mention tree deliveries, a locked gate, CREW letters, five hearts, menus between levels or older test scores, that has been replaced.
+## Resume here
+
+1. Use the local checkout `/Volumes/working/AI_videos/3d_portfolio/seasons-beatings` on `claude/boss-levels`. No remote is configured. Check `git status --short`, `git log -1 --oneline` and the active-work table in [AGENTS.md](AGENTS.md). Preserve local edits.
+2. Open [the active game](http://127.0.0.1:47251/scroll.html). If the server is stopped, run `python3 -m http.server 47251 --bind 127.0.0.1` from the checkout. The root page is an older game.
+3. Playtest the denser patrols and ranged enemies before adding more. The next planned feature is the remaining shop weapons, followed by the cellar. The boomerang is a suggested first prototype. See [build order](ROADMAP.md#build-order-manny) and the separate candidate list. Manny has not selected the proposed new enemy variants.
+4. Keep ElevenLabs credentials out of Git. Local audio playback needs no key. Follow the existing connection notes below and ask Manny before spending credits.
+
+## Current implementation
+
+- `src/levels.js` and `src/difficulty.js` define patrols and hazards. See the roadmap for current counts. `src/elf-team.js` allows two nearby rushers at most. Hard halves Normal’s eight-second cooldown. Easy disables rushes. Holly’s old mass call remains disabled.
+- `src/hazards.js` draws weapons and handles firing. Bow shots travel straight, snowballs arc toward a locked position and regular ornaments remain. Ribbons can interrupt or intercept all three. Keep the shared throw cooldown.
+- Hold arrows to fire, walk close to auto-bag tied elves, use E for a tied boss or shop. The new shop uses fixed stock. `src/shop.js`, `src/runner.js` and `src/scroll.js` share the purchase and effect logic. Check gift totals when changing capture code.
+- The title uses `src/winter.js`, `src/aurora.js`, `art/moonlit.png`, `art/flight.png` and `art/wordmark.png`. A single sleigh alternates with the ground chase. The separate sky.js artwork experiment is inactive. Settings overrides reduced motion for the menu. [Enable animation](http://127.0.0.1:47251/scroll.html?motion=on) if needed. Music may require a gesture.
+- Intro and transitions use full-size bedroom, skyline, workshop and room art with pixel smoothing disabled. Preview [cutscenes](art/previews/cutscenes.png) and [shop](art/previews/shop.png).
+
+## Verification at handoff
+
+Recent checks covered rush frequency, warnings and cancellation, projectile hits, dodges, interception, automatic bagging, shop purchases, difficulty, bosses, and simulated kitchen and parlor runs. Browser checks covered settings and shop firing. Earlier cutscene and voice checks passed. The current full journey still needs human playtesting, including Hard on the chimney and a Brave check. The casual kitchen bot omits some hazards and cannot measure hand fatigue.
+
+```sh
+for test in power rush hazard team kitchen boss; do node "tools/$test-check.mjs" || break; done
+node tools/run-test.mjs
+# With the local server running and Playwright available
+node tools/settings-check.cjs
+node tools/shop-check.cjs
+node tools/cutscene-check.cjs
+node tools/voice-test.cjs
+```
+
+## ElevenLabs on Manny’s Mac
+
+The local key is configured. On 2026-12-17, a read-only check returned HTTP 200 with a valid voice list. This confirms Voices Read only. No generation credits were used.
+
+The game plays audio files locally. Production scripts read `~/.config/seasons-beatings/elevenlabs.key` in memory. Never print the key, pass it as a command argument, expose it to browser code or commit it. Use this read-only test from the project root.
+
+```sh
+python3 - <<'PY'
+import json, runpy, urllib.request as u, urllib.error
+m = runpy.run_path('tools/Connect-ElevenLabs.command')
+try:
+    req = u.Request('https://api.elevenlabs.io/v2/voices?page_size=1',
+                    headers={'xi-api-key': m['location'].read_text().strip()})
+    with u.build_opener(m['NoRedirect']).open(req, timeout=10) as response:
+        print(response.status, 'voice list valid', isinstance(json.load(response).get('voices'), list))
+except urllib.error.HTTPError as err:
+    print(err.code, m['diagnosis'](err))
+except OSError:
+    print('Check the local credential file and network access.')
+PY
+```
+
+If needed, use `./tools/Connect-ElevenLabs.command` in Terminal for private key entry. The list check requires Voices Read. Speech, effects and music use separate permissions. Inspect `tools/santa-lines.py` and `tools/story-lines.py` for Brian, Callum, Eleven v3 and FFmpeg processing. Running them can spend credits. `tools/elf-pitches.py` processes audio locally. Quote estimated credits and get Manny’s approval before generating anything new. See ROADMAP.md for pending lines.
+
+## Settings and art update
+
+The active side-scroller has Settings on the title and pause screens. Difficulty applies to new nights and practice runs. Mid-run changes preserve the current mode. Music, effects and voice levels persist locally. Muted voice clips still advance subtitle and scene timing. Keep src/difficulty.js together with its importers.
+
+New art/rooms/ paintings cover the entrance, library and pantry. They are drawn behind gameplay. Original procedural rooms remain as loading fallbacks. Other rooms have lighting and texture changes. Screenshots are in art/previews/sb-settings-*.png. Run node tools/settings-check.cjs with the server running for difficulty and volume checks. Settings, all three practice starts, full level map rendering, team, hazards, run simulations and voice checks passed. Full boss and level simulations were not rerun. Changes are local, uncommitted.
 
 ## Direction from Manny — ten levels in one house
 
@@ -36,6 +93,10 @@ What is built (2026-12-17, committed on claude/boss-levels with Manny’s approv
   - Santa has four hearts (five with the scarf). Each new lamp and each cleared ambush gives one back, and the boss gate refills them. Every eighth bagged elf gives one.
   - Captures in src/elf-lines.js: nobody talks while `hush()` says Kevin is chanting, and elf lines have long gaps. `chatty` turns this off for tests. Panic yells happen on about 22% of wraps, at least six seconds apart.
   - `node tools/level-check.mjs [runs] [level]` sends a look-ahead player through each level and proves every obstacle can be passed unhurt. `node tools/level-map.cjs <folder>` draws each whole level as one picture.
+- Difficulty, asked for by Manny on 2026-12-17: Easy, Normal or Hard on the title screen, remembered in the browser and fixed for the night as `gear.mode`. Settings are in src/difficulty.js and reach the game as `g.mode`. Use them when adding elves, throws or bosses.
+  - Easy: 6 hearts, 5 cookies, slower elves, fewer ornaments, shorter bosses, and ambushes skip their last wave. Normal: the balance described here. Hard: 3 hearts, 2 cookies, faster elves, more ornaments.
+  - Ned has `hard:15` in src/boss.js because simulated players with three hearts almost never beat all 20 wraps. Test new bosses on Hard with boss-check.
+  - `node tools/level-check.mjs 3 parlor hard` tests one level on one difficulty.
 - Bosses: Ned needs 20 wraps, Crumble 30 and Sooty 26. Simulated players win between 28 and 40 of 40 single fights.
 - Not built: buyable weapons, the cellar and six other rooms, Kevin’s fight, the delivery ending and later houses.
 
@@ -109,7 +170,7 @@ Goal: deliver nine gifts to three trees and bag one of each elf (CREW letters in
 | Barry (was Kevin) | Winds up, sprints at Santa, escapes fast with loot | Slips over after sprinting onto icing |
 | Pip | Throws most often, usually from shelves | Shoot the ornament or tie him |
 | Squeaks | Bounces between shelves and the floor, sometimes throws | Squats before each jump |
-| Holly | Calls a swarm after a 1.15 second warning | Tie her to cancel it |
+| Holly | Patrols independently | Tie and bag her |
 | Ivy | The only rescuer, fast and from far away | Tie her first |
 | Noel | Sometimes throws. Leaves pink fake gifts that cost one dropped gift and slow Santa, not a heart | Shoot them |
 
@@ -177,6 +238,7 @@ Vanilla JavaScript ES modules, Canvas 2D and Web Audio. The logical viewport is 
 | --- | --- |
 | scroll.js, game.css | Active menu, input, camera, HUD, subtitle placement, event and rendering orchestration |
 | runner.js | Physics, double jump, dash, ribbon shots, theft, recovery, bagging and the way to the boss |
+| difficulty.js | Easy, Normal and Hard settings |
 | stages.js, view.js | The ten-level route, house map and view size |
 | boss.js, boss-art.js, shop.js, kevin.js | Boss fights, upgrade shops and Kevin’s chants |
 | levels.js, surfaces.js, jobs.js, kitchen.js, chimney.js | Level data, ledge helpers, elf jobs, scenery and props |

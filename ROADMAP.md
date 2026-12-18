@@ -20,6 +20,28 @@ Patrol counts exclude gate reinforcements. A rush recruits up to two eligible ne
 
 **Shop today.** Start with 20 candy and earn 10 per ordinary capture. The Ribbon Fan, Magic Sack and Rocket Boots cost 30 each. Warm Scarf costs 40 and Fresh Cookie costs 50. Purchases carry between rooms for the night. Test whether the first shop offers a meaningful choice on each route.
 
+## Codex task: paint the rest of the living room (Manny, 2026-12-18)
+
+Manny says level 1 looks uneven. Only the front hall and library are full paintings (art/rooms/hall.png, library.png), and the fireside room uses crops of art/parlor.png. The seven stretches after it are drawn in code and look flat beside them. Manny chose Codex to paint them, because Codex made the existing paintings. Claude has not started this, and no file is reserved.
+
+**What to paint.** One painting per 480-wide stretch, named as below. Each is 1536 × 1024 PNG, RGB, in the same warm, richly detailed cartoon pixel-art style and lighting as art/rooms/hall.png and library.png. Show the wall from the ceiling down to the floor line only, with no characters, no Santa, no elves, no text and no rug or floor in the bottom strip. The game draws the floor, ledges, hazards and the dark grain on top.
+
+| Index | File in art/rooms/ | Room | Keep from the code version (src/rooms.js) | Walkable ledges in this stretch (x from the stretch’s left edge, y in game units) |
+| --- | --- | --- | --- | --- |
+| 3 | music.png | Music room | Purple striped wall, grand piano under a tall window, gramophone, cello, gold records | x50 y187 w100, x190 y137 w100, x320 y187 w92. Spilled cocoa on the floor at x50 to 134 |
+| 4 | dining.png | Dining room | Chandelier, long feast table with roast, pudding, jelly and candles, snowman portrait | x50 y187 w100, x190 y137 w100, x320 y187 w92 |
+| 5 | garden.png | Winter garden | Iron-ribbed glasshouse, night snow outside, orange trees, hanging baskets, snow-capped fountain | x104, x190 and x276 at y222 (stepping stones, the middle one crumbles), x150 y150 w110, x392 y187 w74. Ice pond on the floor from x88 to 380 |
+| 6 | gallery.png | Portrait gallery | Generations of Santa portraits with bigger beards, velvet ropes, a bust, suits of armour | x60 y187 w90, x190 y130 w120, x350 y187 w90 |
+| 7 | games.png | Games room | Dartboard, ELVES 364 / SANTA 1 scoreboard, pennants, billiard table, cue rack | x40 y180 w84, x170 y126 w110, x330 y180 w90 |
+| 8 | wrapping.png | Wrapping room | Rolls of paper on pegs, ribbon spools, wrapping bench, scissors, parcel mountains | x60 y187 w70, x160 and x250 y140 w60 (both crumble), x350 y187 w90. Glue spill from x160 to 272 |
+| 9 | barracks.png | Elf barracks | Flags, bunks with blankets, drums, popgun rack, polished boots | x40 y187 w90, x180 y137 w130, x360 y187 w80 |
+
+Optional, if Manny agrees: 10, parade.png, for Ned’s arena. Its right half is plain wallpaper today (see art/previews or `node tools/level-map.cjs`).
+
+**How to fit them.** Game y runs from -90 at the top of the painting to 244 at the floor, so the image maps 1536 px across to 480 and 1024 px down to 334. A game height y sits at about `(y + 90) × 3.07` px from the top of the image, and x at `x × 3.2` px. So y187 is about 850 px down, y137 about 700 and y222 about 960. The ledges are drawn as wooden shelves on top. Do not paint furniture tops, mantels or sills at other heights that look like something to stand on. Keep the middle of the picture, where Santa and the elves run, a little darker and calmer than the edges.
+
+**Code.** In src/rooms.js, add the names to the preload list (`for(const name of ['hall','library','pantry'])`) and to `wall()`: for parlorRooms, `['hall','library',null,'music','dining','garden','gallery','games','wrapping','barracks'][i]`. The drawn rooms stay as the fallback while loading. Then check that the level looks right with `node tools/level-map.cjs <folder>` and in play, run the checks in CLAUDE.md, and show Manny before committing.
+
 ## Harder fights (December 18, committed)
 
 Manny asked for exploding ornaments with area damage, boss special moves, smarter bosses and elves, and that tied elves get freed by others. Built as described in CLAUDE.md. Open: whether candy drops should fall to about 3 per elf, and how the new fights feel in person.

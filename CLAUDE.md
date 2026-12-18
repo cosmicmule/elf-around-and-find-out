@@ -6,8 +6,9 @@ Updated December 17, 2026. Manny is handing development back to Claude. Codex ha
 
 1. Use the local checkout `/Volumes/working/AI_videos/3d_portfolio/seasons-beatings` on `claude/boss-levels`. No remote is configured. Check `git status --short`, `git log -1 --oneline` and the active-work table in [AGENTS.md](AGENTS.md). Preserve local edits.
 2. Open [the active game](http://127.0.0.1:47251/scroll.html). If the server is stopped, run `python3 -m http.server 47251 --bind 127.0.0.1` from the checkout. The root page is an older game.
-3. Playtest the denser patrols and ranged enemies before adding more. The next planned feature is the remaining shop weapons, followed by the cellar. The boomerang is a suggested first prototype. See [build order](ROADMAP.md#build-order-manny) and the separate candidate list. Manny has not selected the proposed new enemy variants.
-4. Keep ElevenLabs credentials out of Git. Local audio playback needs no key. Follow the existing connection notes below and ask Manny before spending credits.
+3. Manny asked Codex to paint the seven code-drawn living-room stretches (music room to barracks). See “Codex task: paint the rest of the living room” in ROADMAP.md.
+4. Playtest the denser patrols and ranged enemies before adding more. The next planned feature is the remaining shop weapons, followed by the cellar. The boomerang is a suggested first prototype. See [build order](ROADMAP.md#build-order-manny) and the separate candidate list. Manny has not selected the proposed new enemy variants.
+5. Keep ElevenLabs credentials out of Git. Local audio playback needs no key. Follow the existing connection notes below and ask Manny before spending credits.
 
 ## Current implementation
 

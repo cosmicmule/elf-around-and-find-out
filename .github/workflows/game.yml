@@ -31,3 +31,21 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 7
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/claude/boss-levels'
+        with:
+          path: dist
+
+  pages:
+    needs: game
+    if: github.ref == 'refs/heads/claude/boss-levels'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@v4

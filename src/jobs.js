@@ -1,5 +1,5 @@
 // Each kitchen elf has one readable trick, and every trick has a counter.
-import {surfaceBelow,icy,floor,roam} from './levels.js'
+import {surfaceBelow,icy,floor,roam,walls} from './surfaces.js'
 export const crew=[
  {name:'KEVIN',job:'RINGLEADER'},{name:'PIP',job:'THROWER'},{name:'SQUEAKS',job:'BOUNCER'},
  {name:'HOLLY',job:'CAPTAIN'},{name:'IVY',job:'UNTIER'},{name:'NOEL',job:'FAKER'},{name:'BARRY',job:'SPRINTER'}
@@ -59,13 +59,14 @@ function climbToFriend(g,e){
  leap(g,e,{x:clamp(pal.x+(e.x<pal.x?-20:20),s.x+9,s.x+s.w-9),y:s.y});e.cool=1.5
 }
 function hop(g,e){
- const spots=[]
+ const spots=[],[west,east]=walls(g.level,e.x)
  for(const l of g.level.platforms){
   if(l.crumble)continue
   const x=clamp(e.x+e.dx*70,l.x+12,l.x+l.w-12)
+  if(x<west||x>east)continue
   if(Math.abs(x-e.x)<170&&Math.abs(l.y-e.home)<75&&Math.abs(x-e.x)>25)spots.push({x,y:l.y})
  }
- const x=clamp(e.x+e.dx*80,24,g.level.width-24)
+ const x=clamp(e.x+e.dx*80,west+6,east-6)
  if(floor-e.home<75&&Math.abs(x-e.x)>25&&!g.level.spills?.some(s=>x>s.x-12&&x<s.x+s.w+12))spots.push({x,y:floor})
  const to=spots[Math.floor(Math.random()*spots.length)]
  if(!to){e.dx*=-1;return}

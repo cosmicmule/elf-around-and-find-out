@@ -71,6 +71,35 @@ function sooty(c,rect,b,t){
 }
 // Coal Cole: a grumpy lump of coal in a miner's helmet, with a shovel. Codex's sheet has one row per pose, four frames each.
 const COLE=['ready','throw','dive','burrow','pop','dizzy','tied','shout']
+// The Wind-Up Bear: tin plush with a drum major's hat, cymbals and a big brass key in his back. Placeholder until Codex draws him.
+function bear(c,rect,b,t){
+ const fur='#b5783c',lit='#dca060',cream='#f0cf98',down=b.state==='rundown',spin=b.state==='spin'&&b.t>.8,clang=b.state==='clang'
+ const step=b.state==='ready'?Math.floor(t*6)%2:0,sway=down?Math.sin(t*3)*1.5:b.state==='spin'&&!spin?Math.sin(t*55)*2:0
+ if(spin){
+  // A whirl of fur, brass and ribbon.
+  for(let j=0;j<9;j++){const y=-6-j*8,w=15+8*Math.sin(j*.9+1)+3*Math.sin(t*30+j);rows(rect,Math.sin(t*26+j*1.3)*4,y,w+2,5,ink);rows(rect,Math.sin(t*26+j*1.3)*4,y,w,4,[fur,lit,'#e8324a','#ffd548'][(j+Math.floor(t*18))%4])}
+  for(const q of [-1,1])rect(q*(24+4*Math.sin(t*40))-3,-40,6,14,'#ffd548');return
+ }
+ c.translate(sway,down?5:0)
+ // Key: turns while he runs, stops when the spring is done.
+ c.save();c.translate(22,-34);rect(-4,-3,12,6,ink);rect(-4,-2,12,4,'#c98a34');const k=down?.25:Math.cos(t*(b.angry?9:6))
+ const h=Math.max(2,Math.abs(k)*13);rect(7,-h-1,9,h*2+2,ink);rect(8,-h,7,h*2,k>0?'#ffd548':'#d9a02c');if(h>6){rect(10,-h+3,3,h-5,ink);rect(10,2,3,h-5,ink)};c.restore()
+ for(const q of [-1,1])blob(rect,q*11,-5-(step&&q<0||!step&&q>0&&b.state==='ready'?3:0),9,6,fur,lit)
+ blob(rect,0,-26,21,19,fur,lit);rows(rect,-3,-23,12,12,cream)
+ rect(-8,-30,3,3,ink);rect(-7,-21,3,3,ink)
+ const hy=-56+(down?9:0)
+ for(const q of [-1,1]){blob(rect,q*14,hy-11,6,6,fur);rows(rect,q*14,hy-11,3,3,cream)}
+ blob(rect,0,hy,17,14,fur,lit);rows(rect,-6,hy+5,9,6,cream);rect(-10,hy+1,7,4,ink);rect(-9,hy+1,2,1,'#fff')
+ if(down){rect(-12,hy-5,6,2,ink);rect(0,hy-5,6,2,ink)}else{rect(-11,hy-7,4,5,ink);rect(1,hy-7,4,5,ink);rect(-11,hy-7,2,2,b.angry?'#ff4a56':'#fff');rect(1,hy-7,2,2,b.angry?'#ff4a56':'#fff')}
+ const open=flap(shouting(b,t))*2+(clang?3:0);rect(-9,hy+8,8,2+open,'#7c1626')
+ // Bow tie and drum major's hat.
+ rect(-10,-41+(down?4:0),20,7,ink);rect(-9,-40+(down?4:0),7,5,'#e8324a');rect(2,-40+(down?4:0),7,5,'#e8324a');rect(-2,-40+(down?4:0),4,5,'#ffd548')
+ box(rect,-9,hy-29,18,16,'#a32036','#ff8a8a');rect(-9,hy-17,18,4,'#ffd548');rect(-3,hy-27,6,6,'#ffd548');rect(-2,hy-37,4,8,'#fff6ec')
+ // Cymbals swing apart, then crash.
+ const far=down?4:clang?b.t<.7?24*Math.min(1,b.t*2.5):3:13+Math.sin(t*9)*2,y=down?-16:-36
+ for(const q of [-1,1]){const x=-12+q*far;rect(Math.min(x,q*16),y+4,Math.abs(x-q*16),6,ink);rect(Math.min(x,q*16),y+5,Math.abs(x-q*16),4,fur);blob(rect,x,y+6,4,11,'#ffd548','#fff3b0')}
+ if(clang&&b.t>.7&&b.t<1)for(let i=0;i<8;i++){const a=i*.785;rect(-12+Math.cos(a)*(20+b.t*9),y+6+Math.sin(a)*(20+b.t*9),4,4,'#fff3b0')}
+}
 function coleFrame(b,t){
  const loop=n=>Math.floor(t*n)%4,once=len=>Math.min(3,Math.floor(b.t/len*4))
  if(b.tied)return ['tied',loop(5)]
@@ -107,7 +136,7 @@ function cole(c,rect,b,t){
  if(b.sink>0){for(let i=0;i<9;i++){const x=-24+i*6,h=6+Math.abs(Math.sin(i*1.7))*8+b.sink*6;rect(x,-h,7,h,ink);rect(x+1,-h+1,5,h-1,i%2?'#2c2838':'#3d3650')}}
  if(b.state==='burrow')for(let i=0;i<4;i++)rect(-16+i*10,-14-((t*30+i*7)%10),3,3,'#4a4458')
 }
-const art={ned,crumble,sooty,cole}
+const art={ned,crumble,sooty,cole,bear}
 // The demand shows as he lands and every few seconds after that.
 export const shouting=(b,t)=>!b.tied&&(b.state==='enter'||t%8<2.2)
 export function drawBoss(c,g){
@@ -133,6 +162,13 @@ export function drawBoss(c,g){
    else{c.rotate(o.age*9);blob(rect,0,0,5,4,'#2c2838','#6d6684');rect(1,-1,2,2,'#ff9b3d')}
   }
   else if(o.kind==='pin'){c.rotate(o.age*16);box(rect,-13,-3,26,6,'#d9a56b','#f4cf98');box(rect,-19,-2,6,4,'#a8632f');box(rect,13,-2,6,4,'#a8632f')}
+  else if(o.kind==='note'){rect(-5,1,7,6,ink);rect(-4,2,5,4,'#ffd548');rect(1,-9,3,14,ink);rect(2,-8,1,12,'#ffd548');rect(2,-9,7,4,ink);rect(3,-8,5,2,'#ffd548')}
+  else if(o.kind==='box'){
+   const since=o.sat===undefined?-1:o.age-o.sat,up=since>.85&&since<1.6?Math.min(1,(since-.85)*12,(1.6-since)*8):0
+   if(since>.25&&!up){c.translate(Math.round(Math.sin(t*60)*1.5),0);rect(-1,-38,3,8,'#ffe374');rect(-1,-28,3,3,'#ffe374')}
+   if(up){for(let i=0;i<5;i++)rect(-5+i%2*2,-20-up*6*i,10,4,i%2?'#ffd35b':'#e8324a');blob(rect,0,-24-up*26,8,8,'#ffd9b8');rect(-4,-27-up*26,3,3,ink);rect(2,-27-up*26,3,3,ink);rect(-4,-21-up*26,8,2,'#b5273c');rect(-10,-38-up*26,8,7,'#2f9a6a');rect(3,-38-up*26,8,7,'#6a3b86')}
+   if(since<0)c.rotate(o.age*7);box(rect,-11,-19,22,19,'#31478f','#8fb0ff');rect(-4,-14,8,9,'#ffd548');if(!up)box(rect,-12,-22,24,4,'#57a0c8')
+  }
   else if(o.kind==='soldier'){
    const step=Math.floor(o.age*8)%2,f=Math.sign(o.vx)||1
    c.scale(f,1)
@@ -175,7 +211,7 @@ export function drawBoss(c,g){
  c.restore()
  if(b.tied&&!painted){c.save();c.translate(b.x,b.y-b.h*.1);c.scale(2,2);drawWrap(c,0,0,b.color??0,t);c.restore()}
  if(b.state==='drum')for(let i=0;i<3;i++)rect(b.x-10+i*9,b.y-b.h-14-((t*12+i*3)%6),3,3,'#ffe374')
- if((b.state==='dizzy'||b.state==='dazed'||b.tied)&&!(painted&&!b.tied))for(let i=0;i<5;i++){const a=t*5+i*1.26;rect(b.x+Math.cos(a)*25,b.y-b.h-13+Math.sin(a)*5,4,4,'#ffe374')}
+ if((b.state==='dizzy'||b.state==='dazed'||b.state==='rundown'||b.tied)&&!(painted&&!b.tied))for(let i=0;i<5;i++){const a=t*5+i*1.26;rect(b.x+Math.cos(a)*25,b.y-b.h-13+Math.sin(a)*5,4,4,'#ffe374')}
 }
 // The candy-cane gate at the end of a level leads to the boss.
 export function drawGate(c,g){

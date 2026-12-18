@@ -155,8 +155,58 @@ export const cellar={
 }
 for(const l of cellar.platforms)if(l.y>100)l.brittle=true
 
+// The toy workshop (level 2, Manny, 2026-12-18) is a maze of doors. Eight rooms, each one screen wide, joined by pairs of
+// toy doors that share a picture. The bear's paw prints lead to the door that goes on. The others loop back, hide a prize or spring a jack.
+const R=(r,list)=>list.map(([x,y,w,more])=>({x:x+r*640,y,w,...more})),D=(toy,r,x,y,r2,x2,y2,more)=>({toy,x:r*640+x,y,to:{x:r2*640+x2,y:y2},...more}),J=(toy,r,x,y)=>({toy,x:r*640+x,y,trick:true})
+export const workshop={
+ id:'workshop',name:'Toy Workshop',rooms:8,width:5120,top:-90,end:5760,boss:'bear',weapon:'gumdrop',arena:{x:5120,y:floor,w:640},exit:{x:5715,y:floor,kind:'stairs',look:'workshop'},
+ shop:{x:3500,y:floor},cookie:{x:1810,y:66},jobs:true,start:{x:62,y:floor},
+ platforms:[
+  // 0 Mail room. 1 Conveyor hall.
+  ...R(0,[[110,187,100],[250,137,130],[430,187,100]]),...R(1,[[190,187,90],[340,90,110],[420,187,80],[530,137,84]]),
+  // 2 Sweet cupboard, a dead end with prizes. 3 Train yard.
+  ...R(2,[[130,187,100],[280,137,100],[440,90,120],[500,66,60,{secret:true}],[440,187,90]]),...R(3,[[90,187,100],[240,90,120],[200,137,60],[400,137,90],[500,187,80]]),
+  // 4 Doll house. 5 Mrs. Claus's corner.
+  ...R(4,[[90,187,120],[260,137,120],[430,187,120]]),...R(5,[[120,187,90],[400,187,90],[520,137,90]]),
+  // 6 Paint shop. 7 Testing lab.
+  ...R(6,[[70,137,80],[150,187,60],[230,90,110],[380,137,80],[480,90,110],[500,187,60]]),...R(7,[[130,187,90],[290,137,110],[450,187,90]]),
+  // The Wind-Up Bear's stage.
+  ...R(8,[[90,187,90],[275,137,90],[460,187,90]])
+ ],
+ doors:[
+  D('star',0,580,floor,1,60,floor,{paws:true}),J('drum',0,315,137),
+  D('train',1,575,137,3,60,floor,{paws:true}),D('drum',1,395,90,2,60,floor),J('horse',1,470,floor),
+  D('duck',3,300,90,4,60,floor,{paws:true}),D('kite',3,585,floor,5,60,floor),J('moon',3,440,137),
+  D('ball',4,580,floor,6,50,floor,{paws:true}),
+  D('moon',5,565,137,6,535,90),
+  D('bear',6,585,floor,7,60,floor,{paws:true}),D('horse',6,285,90,0,470,187,{oneway:true}),J('star',6,420,137)
+ ],
+ paws:[{x:120,to:550,n:9},{x:740,to:1130,n:7},{x:1180,to:1250,n:2,y:137},{x:2010,to:2160,n:4},{x:2172,to:2270,n:2,y:90},{x:2650,to:3110,n:8},{x:4170,to:4400,n:4},{x:4580,to:5080,n:9}],
+ stash:[{x:1500,y:90},{x:1780,y:187},{x:1610,y:137},{x:3870,y:187}],
+ belts:[{x:750,w:170,v:-62},{x:990,w:170,v:58}],
+ ambushes:[{x:2890,waves:[[5,2]]}],
+ signs:[{x:190,say:['E  OPENS DOORS','FOLLOW THE BEAR PAWS']},{x:470,say:['RATTLING DOORS BITE']},{x:1500,say:['ELVES ONLY!']},{x:4930,say:['BOSS AHEAD ▶']}],
+ checks:[{x:745,y:floor},{x:2030,y:floor},{x:3340,y:floor},{x:3990,y:floor},{x:4600,y:floor}],
+ traps:[
+  {kind:'cannon',x:850,y:187,dir:1,range:150,period:3.2},
+  {kind:'swing',x:2200,y:-90,len:200,arc:.5,rate:1.7},
+  {kind:'mallet',x:4190,period:3,offset:.6},
+  {kind:'jack',x:4790},{kind:'jack',x:4990},{kind:'cannon',x:4580+160,y:187,dir:1,range:260,period:3.4}
+ ],
+ spills:[{x:3960-10+90,w:70,skin:'glue'},{x:4260,w:80,skin:'glue'}],
+ drops:[{x:1700,y:-14,period:3.2,offset:0,skin:'book'},{x:4860,y:-10,period:3,offset:.5,skin:'frame'}],
+ lifts:[],
+ rallies:[
+  {x:420,y:-12,say:['WHAT DO WE WANT?','+HAZARD PAY!','WHEN DO WE WANT IT?','+BEFORE THE NEXT BOING!']},
+  {x:2960,y:-20,say:['SANTA WORKS ONE NIGHT A YEAR!','+SITTING DOWN!','WE WORK THE OTHER 364!','+IN THE BLAST ZONE!']},
+  {x:5440,y:-30,boss:true,say:['WHAT DO WE WANT?','+WIND HIM UP!']}
+ ],
+ spawns:[K(6,300),K(1,480,187),K(2,1100),K(4,870,187),K(3,1000,90,'bow'),K(5,1620,137),K(2,1770),K(6,2300),K(1,2360,137,'snow'),K(4,2480,187),K(3,3640,187),
+  K(5,4140),K(1,4260,137),K(6,4420),K(2,4810),K(3,4830,137,'bow'),K(4,5010,187)],
+ toys:()=>[{x:2260,kind:'train',range:110}]
+}
 // Shelves in a boss arena wear out under Santa, break and grow back, so nobody can hide up there (Manny, 2026-12-18).
-for(const level of [parlor,kitchen]){
+for(const level of [parlor,kitchen,workshop]){
  const a=level.arena
  for(const l of level.platforms)if(l.y<a.y&&l.x+l.w>a.x&&l.x<a.x+a.w)l.brittle=true
 }

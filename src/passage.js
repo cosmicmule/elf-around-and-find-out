@@ -5,6 +5,7 @@ import {santa,elf} from './sprites.js'
 import {wall,parlorRooms} from './rooms.js'
 import {W,H} from './view.js'
 import {sprite} from './cellar.js'
+import {shopArt} from './workshop.js'
 const ink='#1d1022',wood='#7a4427',lit='#d99a55'
 function arch(rect,x,y,w,h,inside){
  rect(x-w/2-6,y-h-7,w+12,h+7,ink);rect(x-w/2-5,y-h-6,w+10,h+6,wood);rect(x-w/2-5,y-h-6,w+10,2,lit)
@@ -51,7 +52,7 @@ function climb(s){
  return [from[0]+(to[0]-from[0])*f,from[1]+(to[1]-from[1])*k*k*(3-2*k)]
 }
 export class Passage{
- constructor(kind,scene){this.scene=scene&&sprite('wall')?scene:null;this.kind=kind;this.t=0;this.x=-24;this.step=0}
+ constructor(kind,scene,look){this.look=look;this.scene=scene&&sprite('wall')?scene:null;this.kind=kind;this.t=0;this.x=-24;this.step=0}
  // Santa walks by himself. Holding run or pressing dash hurries him along.
  update(dt,keys){
   this.t+=dt
@@ -73,8 +74,8 @@ export class Passage{
   c.font='bold 22px monospace';c.textAlign='center';for(const [text,b] of [['TALLER STOOLS',2116],['OR NO COAL!',2142]]){c.fillStyle='#2a120c';c.fillText(text,350,b+2);c.fillStyle='#ffe0a0';c.fillText(text,348,b)}
   const x=723,y=2168,w=134,h=285
   if(open>0){
-   // The living room is warm and bright on the other side.
-   rect(x,y,w,h,'#ffc566');if(ready(parlor))c.drawImage(parlor,1440,40,200,425,x,y,w,h)
+   // The toy workshop is warm and bright on the other side.
+   rect(x,y,w,h,'#ffc566');if(ready(shopArt))c.drawImage(shopArt,1240,130,263,560,x,y,w,h)
    rect(x,y,w,h,'#ffc45a38')
    const leaf=Math.max(16,w*(1-open*.88));c.drawImage(im,x,y,w,h,x+w-leaf,y,leaf,h);rect(x+w-leaf-2,y,2,h,ink)
    c.save();c.globalCompositeOperation='lighter'
@@ -94,7 +95,8 @@ export class Passage{
   if(this.scene){this.cellar(c);return}
   c.save();c.imageSmoothingEnabled=false
   const backdrop=wall(parlorRooms,kind==='stairs'?1:0)
-  if(backdrop)c.drawImage(backdrop,0,0,W,H)
+  if(this.look==='workshop'&&ready(shopArt)){c.imageSmoothingEnabled=true;c.drawImage(shopArt,181,0,1218,685,0,0,W,H);rect(0,0,W,H,'#1a0c2755')}
+  else if(backdrop)c.drawImage(backdrop,0,0,W,H)
   else{
   rect(0,0,W,H,kind==='stairs'?'#4a2432':'#283f3c')
   for(let x=0;x<W;x+=12){rect(x,0,1,FLOOR,'#1a102455');rect(x+1,0,1,FLOOR,'#ffffff10')}
@@ -107,6 +109,7 @@ export class Passage{
   for(let x=0;x<W;x+=20){
    const y=ground(kind,x+1)
    if(!backdrop){rect(x,y-58,20,58,'#5b2b27');rect(x+2,y-52,16,46,'#743a2e');rect(x+2,y-52,16,1,'#a85c3b');rect(x,y-62,20,5,ink);rect(x,y-61,20,3,wood)};rect(x,y-61,20,1,lit)
+   if(backdrop&&kind==='stairs'){rect(x,y-61,20,3,wood);rect(x,y-61,20,1,lit);rect(x+8,y-58,4,58,ink);rect(x+9,y-58,2,58,wood)}
    rect(x,y,20,H-y,'#3a1d22');rect(x,y,20,3,'#ffd27a');rect(x,y+3,20,7,'#a32036');rect(x,y+10,20,2,ink)
    if(y<FLOOR&&kind==='stairs')for(let j=y+14;j<H;j+=12)rect(x+1,j,18,10,j%24<12?'#57302a':'#4c2926')
   }

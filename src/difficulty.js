@@ -32,6 +32,10 @@ const extras={
   spawns:[{voice:2,x:370,y:-200},{voice:6,x:90,y:-620}],
   traps:[{kind:'cannon',x:420,y:-440,dir:-1,range:280,period:3.6},{kind:'jack',x:90,y:-80}]
  },
+ workshop:{
+  spawns:[{voice:1,x:380,y:137},{voice:3,x:3800,y:137},{voice:5,x:4880,y:137}],
+  traps:[{kind:'jack',x:1060,y:187},{kind:'mallet',x:2430,period:3.4}]
+ },
  chimney:{
   spawns:[{voice:1,x:240,y:-194},{voice:3,x:90,y:-1000}],
   traps:[{kind:'cannon',x:60,y:-260,dir:1,range:310,period:3},{kind:'jack',x:350,y:-392}]
@@ -62,11 +66,12 @@ export function crowd(level,base,total){
   (level.spills||[]).some(s=>x>s.x-22&&x<s.x+s.w+22&&y===floor)||
   (level.ambushes||[]).some(a=>x>a.x-350&&x<a.x+330)||
   level.shop&&Math.abs(x-level.shop.x)<40&&Math.abs(y-level.shop.y)<40||
+  (level.doors||[]).some(d=>[d,d.to].some(e=>e&&Math.abs(x-e.x)<75&&Math.abs(y-e.y)<4))||
   (level.down?y<=level.start.y+70||y>100:level.tall?y>100||y<=level.arena.y+40:x<380||x>level.width-60)
  const spots=[]
  const ledges=level.platforms.filter(l=>!l.secret&&!l.crumble&&!l.brittle&&l.w>=60&&l.y<floor)
  for(const l of ledges)for(let x=l.x+22;x<=l.x+l.w-22;x+=34)spots.push({x,y:l.y})
- if(!level.tall)for(let x=380;x<level.width-60;x+=30)spots.push({x,y:floor})
+ if(!level.tall)for(let x=380;x<level.width-60;x+=30)if(!level.rooms||x%640>50&&x%640<590)spots.push({x,y:floor})
  const open=s=>!blocked(s.x,s.y)
  let free=spots.filter(open)
  // Keep clear of the hand-placed elves first; crowd closer only if the level runs out of room.

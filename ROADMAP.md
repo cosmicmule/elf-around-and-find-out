@@ -154,11 +154,52 @@ No lettering is baked in. Use source rectangle (610,250,335,135) in games.png fo
 
 ### Level 2 wall update — Ribbon Run, December 18
 
+Wired into src/rooms.js by Claude on 2026-12-18.
+
 Two single-frame RGB paintings are ready for Claude to connect in src/rooms.js. Retain the existing procedural fallbacks, shading, tree, floor and shelves.
 
 - Preload `art/rooms/fireside.png` (1536 × 1024) and map parlorRooms index 2 to fireside. Draw the full image at local (0, −90), 480 × 334. The game adds the tree at local x432.
 - Preload `art/rooms/parade.png` (2048 × 1024) once. Return that same image from wall() for parlorRooms indices 10 and 11 so both caches refresh. In room(), draw source (0, 0, 1536, 1024) to local (0, −90, 480, 334) for 10 and (1536, 0, 512, 1024) to (0, −90, 160, 334) for 11. This covers world x4800–5440. Check the join at x5280 and soldier visibility behind Ned in play.
 - Next background candidates in Kitchen Caper are the great range, breakfast corner, scullery, cold store, chocolate works, cookie factory, tea room and Crumble’s arena. The pantry already has a painting.
+
+## Codex task: art for the toy workshop
+
+The level is built and playable from Practice > Workshop. Everything below replaces placeholder drawings. Match art/rooms/*.png and art/workshop.png: warm, richly detailed cartoon pixel art, crisp pixels, no text anywhere (the game draws all words), no characters in the walls, darker and calmer than the sprites. Keep it original.
+
+**A. Nine room walls**, RGB PNG, 1920 × 1002 each, `art/rooms/workshop-0.png` to `workshop-8.png`. Each fills one 640 × 334 screen at 3×, from ceiling to floor line. The bottom edge is the floor. The game draws the floor, ledges, doors, the toy-block side walls (54 px at the left and right), the ceiling beam (top 30 px) and fairy lights, so keep nothing important there. Keep the lower third plain, because elves, doors and ledges stand in front of it. The minimap covers x 1620 to 1910, y 100 to 270. Every room needs its own colours and mood:
+
+| File | Room | Look |
+| --- | --- | --- |
+| 0 | Mail room | Dark red boards, a huge wall of pigeonholes stuffed with letters, sacks, a frosty arched window. Blank red plaque at about x 990 to 1350, y 95 to 175 |
+| 1 | Conveyor hall | Deep green tiles, big brass and iron cogs, copper pipes, a toy train in a display case. Blank dark board at x 1410 to 1800, y 530 to 600 |
+| 2 | Sweet cupboard | Raspberry stripes, three long shelves of glowing sweet jars. Blank cream card at the top middle |
+| 3 | Train yard | A painted night mural with snowy peaks and stars, rails along the bottom, signals, a big engine in a frame. Blank green plate top left |
+| 4 | Doll house | Lilac wallpaper behind the open front of a giant doll's house: red roof, six small furnished rooms |
+| 5 | Mrs. Claus's corner | Green panelling, lamp glow, patchwork quilt, wool baskets, shelves of toys, a snowy window. The cosy, quiet room |
+| 6 | Paint shop | Pale boards covered in drips and splats of bright paint, rows of pots, brushes and tools |
+| 7 | Testing lab | Slate-blue tiles, black and yellow warning stripes, jack-in-the-box diagrams without words. Blank dark board at x 180 to 810, y 90 to 310 and blank red sign at x 180 to 840, y 420 to 500 |
+| 8 | The bear's stage | A grand toy theatre inside the workshop: red curtains, footlights, toy shelves at the sides. Blank dark board at x 560 to 1360, y 200 to 500 |
+
+**B. The Wind-Up Bear**, `art/workshop/bear.png`, RGBA, 96 × 96 cells, facing right, feet on row 90, about 78 px tall. A tin-and-plush bear with a drum major's hat, red bow tie, brass cymbals and a big brass key in his back that must read clearly from the side. Rows of 8 columns, spare cells empty:
+
+1. march (6) with the key turning
+2. cymbals: wide (2), crash (2), recover (2)
+3. throwing a box (4)
+4. winding up on the spot (2), spinning blur (4)
+5. run down: slumped, eyes shut, key still (4)
+6. angry march with red eyes (6)
+7. shouting (2), tied in bright ribbons (2)
+
+**C. Props**, RGBA, in `art/workshop/`:
+
+- `doors.png`: 11 cells of 46 × 70, floor on the last row. One round-topped toy-block door for each picture in this order: star, train, drum, duck, ball, kite, moon, horse, bear. Then the open dark doorway, then the same doorway with a jack-in-the-box hanging out on its spring.
+- `box.png`: 4 cells of 32 × 64, bottom aligned: box flying, box shaking, jack half out, jack fully out.
+- `ledge.png`: 96 × 20, toy-block shelf with 16 px ends and a middle that repeats.
+- `belt.png`: 4 cells of 36 × 14, a conveyor belt that tiles sideways, with arrows moving right.
+- `paw.png`: 16 × 14, a cream bear paw print with a dark outline.
+- `candy.png`: 22 × 18, a striped tub of candy canes.
+
+Add a “Delivered by Codex” section with file sizes and any change to these layouts. Claude will wire it in.
 
 ## Harder fights (December 18, committed)
 

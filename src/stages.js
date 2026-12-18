@@ -3,7 +3,7 @@
 export const caveIn='Enough! Enough! The elves win. I give in!'
 export const stages=[
  {clip:3,room:'Cellar',style:'Drop into the dark',boss:'Coal Cole',cave:'Taller stools for everybody! There, I said it!',demand:'Stools tall enough to reach the workbench!',level:'cellar',box:[4,74,13,21]},
- {clip:4,room:'Toy workshop',style:'A maze of doors',boss:'The Wind-Up Bear',cave:'Hazard pay for the jack-in-the-boxes. You win!',demand:'Hazard pay for testing the jack-in-the-boxes!',box:[18,74,62,21]},
+ {clip:4,room:'Toy workshop',style:'A maze of doors',boss:'The Wind-Up Bear',cave:'Hazard pay for the jack-in-the-boxes. You win!',demand:'Hazard pay for testing the jack-in-the-boxes!',level:'workshop',box:[18,74,62,21]},
  {clip:1,room:'Living room',style:'Run and wrap',boss:'Nutcracker Ned',cave:'Fine! A four-day week. And you can have Christmas Eve off!',demand:'A four-day week, with Christmas Eve off!',level:'parlor',box:[50,49,44,24]},
  {clip:2,room:'Kitchen',style:'Slide and bowl',boss:'Chef Crumble',cave:'All right, all right! Unlimited cocoa. With real marshmallows!',demand:'Unlimited cocoa, with real marshmallows!',level:'kitchen',box:[5.5,49,31,24]},
  {clip:5,room:'Grand staircase',style:'Race to the top',boss:'The Banister Twins',cave:'Your names on every gift tag. Even yours, Kevin!',demand:'Credit on the gift tags! Made by elves!',box:[36.5,49,12,24]},

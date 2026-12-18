@@ -1,6 +1,6 @@
 // Fights each boss with simple players and checks gates, revives, shops and Kevin's chants.
 import {Runner} from '../src/runner.js'
-import {parlor,kitchen,chimney,cellar} from '../src/levels.js'
+import {parlor,kitchen,chimney,cellar,workshop} from '../src/levels.js'
 import {open} from '../src/boss.js'
 import {Shop,stock} from '../src/shop.js'
 import assert from 'node:assert/strict'
@@ -26,7 +26,7 @@ function fight(level,clumsy,gear){
    }
    else{
     const reach=clumsy?42:62
-    const low=g.bolts.some(o=>Math.abs(o.x-p.x)<reach&&(o.x-p.x)*o.vx<0&&o.y>p.y-40)||['slide','dive','burrow'].includes(b.state)&&Math.abs(d)<(clumsy?85:115)&&b.y>p.y-60
+    const low=g.bolts.some(o=>Math.abs(o.x-p.x)<reach&&(o.x-p.x)*o.vx<0&&o.y>p.y-40)||['slide','dive','burrow','spin'].includes(b.state)&&Math.abs(d)<(clumsy?85:115)&&b.y>p.y-60
     if(low&&p.ground)held.add('Space')
     if(low&&!p.ground&&p.vy>-40&&p.jumps)held.add('Space')
     const away=b.state==='slide'?0:120
@@ -43,7 +43,7 @@ function fight(level,clumsy,gear){
  }
  return {status:g.status,hp:g.hp,time,left:g.fight.max-g.fight.wrapped}
 }
-for(const level of [cellar,parlor,kitchen,chimney]){
+for(const level of [cellar,workshop,parlor,kitchen,chimney]){
  { // Armour holds during the entrance.
   const g=arena(level);const b=g.fight
   g.shots.push({x:b.x,y:b.y-20,vx:0,vy:0,color:0,trail:[],age:0});step(g,1);assert.equal(b.wrapped,0)
@@ -62,7 +62,7 @@ for(const level of [cellar,parlor,kitchen,chimney]){
   console.log(level.boss,clumsy?'clumsy':'nimble','won',won.length,'of 40, hearts',mean('hp'),'seconds',mean('time'),'wraps left',mean('left'))
  }
 }
-for(const level of [parlor,kitchen]){ // In a journey the next room opens and the win waits for the exit.
+for(const level of [parlor,kitchen,workshop]){ // In a journey the next room opens and the win waits for the exit.
  const log=[],g=arena(level,log);g.linked=true;g.fight.tied=true;g.fight.x=g.player.x+20;g.fight.y=244;step(g,2,'KeyE')
  assert.equal(g.status,'play');assert.ok(g.cleared&&!g.fight);assert.equal(g.gear.candy,10)
  step(g,30,'KeyA');assert.ok(g.player.x>=level.arena.x+20&&!g.fight,'boss stays gone')
@@ -77,7 +77,7 @@ for(const level of [parlor,kitchen]){ // In a journey the next room opens and th
  const g=new Runner(()=>{},parlor);g.enemies=[];g.toys=[];const t=g.checks[0]
  Object.assign(g.player,{x:t.x,y:t.y});step(g,3);assert.ok(t.lit);g.player.x=1500;g.status='lost';g.revive();assert.equal(g.player.x,t.x)
 }
-for(const level of [cellar,parlor,kitchen,chimney]){ // Shop doors and secret cookies are reachable places.
+for(const level of [cellar,workshop,parlor,kitchen,chimney]){ // Shop doors and secret cookies are reachable places.
  const log=[],g=new Runner(id=>log.push(id),level);g.enemies=[];g.toys=[];for(const a of level.ambushes||[])g.sprung.add(a)
  Object.assign(g.player,level.shop);step(g,2);assert.ok(g.player.ground,'shop on a floor '+level.id);step(g,2,'KeyE');assert.ok(log.includes('shop'))
  if(level.cookie)Object.assign(g.player,level.cookie,{vy:0});else continue
@@ -89,14 +89,14 @@ for(const level of [cellar,parlor,kitchen,chimney]){ // Shop doors and secret co
  for(let i=0;i<900&&!got;i++)got=shop.update(1/60,new Set(i%4<2?['KeyD']:['KeyD','KeyE']))
  assert.ok(got,'bought something');console.log('shop sold',got,'candy left',gear.candy);assert.ok(gear.candy<100)
 }
-for(const level of [cellar,parlor,kitchen,chimney]){ // Kevin leads every chant but is never in the level as a catchable elf.
+for(const level of [cellar,workshop,parlor,kitchen,chimney]){ // Kevin leads every chant but is never in the level as a catchable elf.
  const log=[],g=new Runner(id=>log.push(id),level)
  assert.ok(g.enemies.every(e=>e.voice!==0))
  for(const r of level.rallies.filter(r=>!r.boss)){Object.assign(g.player,{x:Math.max(45,Math.min(level.width-45,r.x)),y:r.y+60,vy:0});for(let i=0;i<900;i++){g.hp=5;g.hit=1;step(g,1)}}
  assert.ok(log.filter(x=>x==='megaphone').length>=2,level.id);assert.ok(log.filter(x=>x==='chant').length>=4)
 }
 console.log('Gate, revive, checkpoint, shop, cookie and Kevin checks passed')
-for(const level of [cellar,parlor,kitchen,chimney]){ // Lamp posts stand on real ledges.
+for(const level of [cellar,workshop,parlor,kitchen,chimney]){ // Lamp posts stand on real ledges.
  for(const k of level.checks){const g=new Runner(()=>{},level);g.enemies=[];g.toys=[];g.lifts=[];Object.assign(g.player,{x:k.x,y:k.y-1,vy:0});step(g,20);assert.equal(g.player.y,k.y,level.id+' lamp '+k.x)}
 }
 { // No E press needed for ordinary captures. Three captures buy the cheapest upgrade.
@@ -108,12 +108,12 @@ for(const level of [cellar,parlor,kitchen,chimney]){ // Lamp posts stand on real
  }
  assert.equal(g.gear.candy,30)
 }
-for(const level of [parlor,kitchen])for(const a of level.ambushes){ // Gates hold Santa until the gang is bagged, and losing a cookie resets them.
+for(const level of [parlor,kitchen,workshop])for(const a of level.ambushes){ // Gates hold Santa until the gang is bagged, and losing a cookie resets them.
  const log=[],g=new Runner(id=>log.push(id),level);g.enemies=[];g.toys=[];g.player.x=a.x+2;step(g,2);assert.equal(g.ambush,a)
  const safe=n=>{while(n--){g.hp=5;g.hit=1;g.update(1/60,new Set(['KeyD','ShiftRight']))}};safe(400);assert.ok(g.player.x<=a.x+290)
  g.enemies[0].carrying=true;g.carried--;g.status='lost';g.revive();assert.equal(g.carried,9);assert.ok(!g.ambush&&!g.enemies.length)
  g.player.x=a.x+2;step(g,2);for(const w of a.waves){assert.equal(g.enemies.length,w.length);g.enemies=[];step(g,1)}
- step(g,1);assert.ok(!g.ambush);assert.ok(log.includes('clear'));g.hp=5;g.hit=9;for(let i=0;i<300;i++){g.hp=5;g.hit=1;step(g,1,'KeyD')}assert.ok(g.player.x>a.x+300)
+ step(g,1);assert.ok(!g.ambush);assert.ok(log.includes('clear'));g.hp=5;g.hit=9;for(let i=0;i<300;i++){g.hp=5;g.hit=1;step(g,1,'KeyD')}assert.ok(level.rooms?g.player.x>a.x+270:g.player.x>a.x+300)
 }
 console.log('Ambush checks passed')
 import {modes} from '../src/difficulty.js'
@@ -124,7 +124,7 @@ import {modes} from '../src/difficulty.js'
   const a=parlor.ambushes[0];let waves=1;const h=new Runner(x=>{if(x==='wave')waves++},parlor,gear(id));h.enemies=[];h.toys=[];h.traps=[];h.player.x=a.x+2;step(h,1)
   for(let i=0;i<9&&h.ambush;i++){h.enemies=[];step(h,1)}
   assert.equal(waves,Math.max(1,a.waves.length-(m.short?1:0)))
-  const odds=[cellar,parlor,kitchen,chimney].map(l=>{let n=0;for(let i=0;i<40;i++)n+=fight(l,false,gear(id)).status==='won';return l.boss+' '+n});console.log(id,'boss wins of 40:',odds.join(', '))
+  const odds=[cellar,workshop,parlor,kitchen,chimney].map(l=>{let n=0;for(let i=0;i<40;i++)n+=fight(l,false,gear(id)).status==='won';return l.boss+' '+n});console.log(id,'boss wins of 40:',odds.join(', '))
   for(const o of odds)assert.ok(+o.split(' ')[1]>3,id+' '+o)
  }
 }

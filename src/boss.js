@@ -5,6 +5,7 @@ import {modes} from './difficulty.js'
 export const bosses={
  ned:{name:'NUTCRACKER NED',wraps:20,hard:18,w:17,h:88,demand:'A FOUR-DAY WEEK, WITH CHRISTMAS EVE OFF!',tip:'TIE HIM WHILE HIS MOUTH IS OPEN!'},
  crumble:{name:'CHEF CRUMBLE',wraps:30,hard:27,w:23,h:70,demand:'UNLIMITED COCOA, WITH REAL MARSHMALLOWS!',tip:'LET HIM CRASH, THEN TIE HIM!'},
+ bear:{name:'THE WIND-UP BEAR',wraps:26,w:24,h:72,demand:'HAZARD PAY FOR THE JACK-IN-THE-BOXES!',tip:'GET BEHIND HIM, OR WAIT TILL HE RUNS DOWN!'},
  cole:{name:'COAL COLE',wraps:22,hard:20,w:20,h:62,demand:'STOOLS TALL ENOUGH TO REACH THE WORKBENCH!',tip:'TIE HIM WHEN HE POPS OUT DIZZY!'},
  sooty:{name:'SOOTY',wraps:26,hard:21,w:24,h:46,demand:'A UNION REP WHO IS NOT A REINDEER!',tip:'TIE HIM WHEN HE GETS STUCK!'}
 }
@@ -16,10 +17,12 @@ export function startBoss(g){
  g.event('boss',g.fight)
 }
 // How many wraps one ribbon is worth right now. Zero means it bounces off.
-export function open(b){
+export function open(b,s){
  if(b.tied||b.state==='enter')return 0
  if(b.kind==='ned')return b.state==='dazed'?2:b.state==='aim'||b.state==='fire'?1:0
  if(b.kind==='crumble')return b.state==='dizzy'?2:b.state==='slide'||b.state==='windup'?0:1
+ // The bear's front is all tin. His winding key is at the back, so ribbons stick there while he marches.
+ if(b.kind==='bear')return b.state==='rundown'?2:b.state==='clang'?1:b.state==='ready'&&s&&Math.sign(s.x-b.x)===-b.dx?1:0
  if(b.kind==='cole')return b.state==='dizzy'?2:b.state==='ready'?1:0
  return b.state==='stuck'?2:b.state==='drift'||b.state==='cloud'?1:0
 }
@@ -41,6 +44,42 @@ function lob(g,b,flight=1){
  g.event('dash')
 }
 const brains={
+ // The bear marches with cymbals, spins like a top until his spring runs out, and throws jacks-in-the-box.
+ bear(g,b,a,angry){
+  const p=g.player,side=p.x<b.x?-1:1
+  // He is slow to turn round, so jumping over him gives Santa a go at the key.
+  const turn=()=>{b.late=side===b.dx?0:(b.late||0)+g.dt;if(b.late>(angry?.55:.85)){b.dx=side;b.late=0}}
+  if(b.state==='ready'){
+   turn();b.x=clamp(b.x+b.dx*(angry?74:52)*g.dt,a.x+30,a.x+a.w-30)
+   if(b.t>(angry?1.7:2.2))go(b,['clang','boxes','spin'][b.turn++%3])
+  }else if(b.state==='clang'){
+   b.dx=side
+   if(b.t>.7&&!b.shots){
+    b.shots=1;waves(g,b,angry?185:150);g.event('clank')
+    const n=angry?5:3
+    for(let i=0;i<n;i++){const q=Math.atan2(p.y-22-(b.y-50),p.x-b.x)+(i-(n-1)/2)*.34;bolt(g,'note',b.x+b.dx*18,b.y-50,Math.cos(q)*150,Math.sin(q)*150)}
+   }
+   if(b.t>1.7)go(b,'ready')
+  }else if(b.state==='boxes'){
+   b.dx=side;const n=angry?4:2
+   if(b.shots<n&&b.t>.4+b.shots*.4){
+    const x=clamp(p.x+(b.shots-(n-1)/2)*72,a.x+20,a.x+a.w-20),T=.85
+    bolt(g,'box',b.x,b.y-60,(x-b.x)/T,60/T-.5*520*T,{g:520,life:6});b.shots++;g.event('dash')
+   }
+   if(b.t>.9+n*.4)go(b,'ready')
+  }else if(b.state==='spin'){
+   // He winds up on the spot first, then whirls between the walls and slows as the spring runs out.
+   if(b.t<.8)b.dx=side
+   else{
+    if(!b.shots){b.shots=1;g.event('dash')}
+    b.x+=b.dx*Math.max(90,(angry?310:255)-(b.t-.8)*34)*g.dt
+    const edge=b.dx<0?a.x+30:a.x+a.w-30
+    if((b.x-edge)*b.dx>=0){b.x=edge;b.dx*=-1;if(angry)waves(g,b,165);else g.event('thud')}
+    if(b.t>(angry?4.2:3.6))go(b,'rundown')
+   }
+  }else if(b.state==='rundown'){if(b.t>(angry?1.9:2.4)){g.event('boing');go(b,'ready')}}
+  else go(b,'ready')
+ },
  // Coal Cole lobs coal, dives into his coal pile, burrows at Santa as a moving lump, and pops out dizzy.
  cole(g,b,a,angry){
   const p=g.player
@@ -209,10 +248,10 @@ function camping(g,b,a){
  const p=g.player,wits=g.mode.wits??1
  if(Math.abs(p.x-(b.campX??p.x))>26||!p.ground){b.campX=p.x;b.camp=0;return}
  b.camp=(b.camp||0)+g.dt
- if(b.camp<2.6/wits||['enter','dazed','dizzy','stuck','charge','slide','dive','burrow','pop'].includes(b.state))return
+ if(b.camp<2.6/wits||['enter','dazed','dizzy','stuck','charge','slide','dive','burrow','pop','spin','rundown'].includes(b.state))return
  b.camp=0
  const y=b.y-b.h*.6,dx=p.x-b.x,dy=p.y-22-y,d=Math.hypot(dx,dy)||1
- bolt(g,b.kind==='ned'?'walnut':b.kind==='crumble'?'pan':b.kind==='cole'?'coal':'soot',b.x,y,dx/d*170,dy/d*170,b.kind==='crumble'?{ax:-Math.sign(dx)*120}:{})
+ bolt(g,b.kind==='ned'?'walnut':b.kind==='crumble'?'pan':b.kind==='cole'?'coal':b.kind==='bear'?'note':'soot',b.x,y,dx/d*170,dy/d*170,b.kind==='crumble'?{ax:-Math.sign(dx)*120}:{})
  g.event('blaster')
 }
 export function boss(g,dt,hurt){
@@ -225,23 +264,33 @@ export function boss(g,dt,hurt){
   if(b.t>2.3)go(b,'ready')
  }else{
   const angry=b.wrapped>=b.max/2
-  if(angry&&!b.angry){b.angry=true;g.event('hazard',({ned:'NED CALLS THE TOY SOLDIERS!',crumble:'CRUMBLE IS BAKING BOMBS!',sooty:'SOOTY IS FURIOUS!',cole:'THE COAL IS COMING DOWN!'})[b.kind]);if(b.kind==='ned')soldiers(g,a)}
+  if(angry&&!b.angry){b.angry=true;g.event('hazard',({ned:'NED CALLS THE TOY SOLDIERS!',crumble:'CRUMBLE IS BAKING BOMBS!',sooty:'SOOTY IS FURIOUS!',cole:'THE COAL IS COMING DOWN!',bear:'THE ELVES WIND HIM UP TIGHTER!'})[b.kind]);if(b.kind==='ned')soldiers(g,a)}
   brains[b.kind](g,b,a,angry);camping(g,b,a)
  }
  for(const s of g.shots){
   if(s.age>5||Math.abs(s.x-b.x)>b.w+6||s.y>b.y+4||s.y<b.y-b.h-4)continue
-  const worth=open(b)
+  const worth=open(b,s)
   if(!worth){if(b.state!=='enter'){g.event('clank');g.pops.push({x:s.x,y:s.y,tint:2,start:g.time})}s.age=9;continue}
   s.age=9;b.wrapped=Math.min(b.max,b.wrapped+worth);b.flash=.12;b.color=s.color
   g.event('snow')
   if(b.wrapped===b.max){b.tied=true;b.t=0;g.bolts=[];g.event('tied',b);return}
  }
- const tall=b.state==='charge'?40:b.state==='burrow'?16:b.h
- if(!['enter','dizzy','dazed','stuck','pop','dive'].includes(b.state)&&Math.abs(p.x-b.x)<b.w+9&&p.y>b.y-tall&&p.y-46<b.y)hurt(g,b.state==='charge'?'Trampled by the drum major!':b.state==='burrow'?'Tripped on a coal lump! Jump it!':'Bonked by '+b.name+'!')
+ const tall=b.state==='charge'?40:b.state==='burrow'?16:b.state==='spin'?52:b.h
+ if(!['enter','dizzy','dazed','stuck','pop','dive','rundown'].includes(b.state)&&Math.abs(p.x-b.x)<b.w+9&&p.y>b.y-tall&&p.y-46<b.y)hurt(g,b.state==='charge'?'Trampled by the drum major!':b.state==='spin'?'Spun right round!':b.state==='burrow'?'Tripped on a coal lump! Jump it!':'Bonked by '+b.name+'!')
  if(b.flood>0&&p.ground&&p.y>=a.y-1)hurt(g,'Stuck in the icing!')
  if(b.twin?.hp>0&&Math.abs(p.x-b.twin.x)<16&&p.y>b.twin.y-30&&p.y-46<b.twin.y)hurt(g,'Bonked by little Sooty!')
  g.bolts=g.bolts.filter(o=>{
   o.age+=dt
+  if(o.kind==='box'){
+   // It lands, sits and shakes, then the jack springs up. A ribbon ties the lid down first.
+   if(o.sat===undefined){o.vy+=o.g*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;if(o.y>=a.y&&o.vy>0){o.y=a.y;o.sat=o.age;g.event('thud')}return true}
+   const since=o.age-o.sat,up=since>.85&&since<1.6
+   if(!o.sprung&&up){o.sprung=true;g.event('boing')}
+   const s=!up&&g.shots.find(s=>Math.abs(s.x-o.x)<15&&s.y>o.y-28)
+   if(s){s.age=9;g.pops.push({x:o.x,y:o.y-12,tint:2,start:g.time});return false}
+   if(up&&Math.abs(p.x-o.x)<21&&p.y>o.y-58)hurt(g,'Surprise! Right in the beard!')
+   return since<1.75
+  }
   if(o.path){
    const u=o.age/o.path.T;if(u>=1)return false
    o.x=o.path.x+o.path.dir*o.path.reach*Math.sin(Math.PI*u);o.y=u<.5?a.y-64:a.y-14
@@ -255,7 +304,7 @@ export function boss(g,dt,hurt){
   if(o.kind==='soldier'&&(o.x<a.x+10||o.x>a.x+a.w-10))o.vx*=-1
   if(o.wait>0)return true
   if(Math.abs(p.x-o.x)<(o.ground?13:15)&&(o.ground?p.y>o.y-(o.kind==='soldier'?24:15):o.y>p.y-46&&o.y<p.y+4)&&p.y<=a.y+2){
-   const before=g.hp;hurt(g,({walnut:'Walnut to the whiskers!',pan:'Pan-caked!',pin:'Rolled by the rolling pin!',soot:'A face full of soot!',coal:'A lump of coal! How rude!',ember:'Hot ember!',soldier:'Left, right, ouch!',wave:'Jump the shockwaves!'})[o.kind])
+   const before=g.hp;hurt(g,({note:'Cymbal crash!',walnut:'Walnut to the whiskers!',pan:'Pan-caked!',pin:'Rolled by the rolling pin!',soot:'A face full of soot!',coal:'A lump of coal! How rude!',ember:'Hot ember!',soldier:'Left, right, ouch!',wave:'Jump the shockwaves!'})[o.kind])
    if(g.hp<before&&!o.ground)return false
   }
   return true

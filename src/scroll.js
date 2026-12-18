@@ -3,7 +3,9 @@ import {Captures,kevinLines} from './elf-lines.js'
 import {Runner} from './runner.js'
 import {drawRoute,paint} from './route.js'
 import {drawRibbon,drawWrap,drawScoop} from './ribbons.js'
-import {kitchen,parlor,chimney,cellar} from './levels.js'
+import {kitchen,parlor,chimney,cellar,workshop} from './levels.js'
+import {drawWorkshop} from './workshop.js'
+import {roomAt} from './doors.js'
 import {drawCellar,drawCellarDark,drawCellarProps} from './cellar.js'
 import {drawKitchen,drawProps,drawTell} from './kitchen.js'
 import {drawChimney,drawClimb} from './chimney.js'
@@ -30,14 +32,14 @@ const mixer=new Mixer({music:30,effects:54,voices:100})
 mixer.externalVoices=true
 const captures=new Captures(mixer)
 mixer.theme('title')
-const levels={cellar,parlor,kitchen,chimney}
+const levels={cellar,workshop,parlor,kitchen,chimney}
 let hearts=5,level=parlor,run,mode,cam=0,camY=0,last=performance.now(),grab=[],facing=1,notice='',until=0
 // A journey lasts until the cookies run out. Practice rounds use the same rules for one level.
 let trip=null,shop=null,passage=null,intro=null,told=false,scene=null
 // The last picture of one place slides away as the next slides in.
 const snap=document.createElement('canvas');snap.width=c.canvas.width;snap.height=c.canvas.height
-let slide=0,slideUp=false
-function pan(up=false){snap.getContext('2d').drawImage(c.canvas,0,0);slide=1;slideUp=up}
+let slide=0,slideUp=false,slideBack=false
+function pan(up=false,back=false){slideBack=back;snap.getContext('2d').drawImage(c.canvas,0,0);slide=1;slideUp=up}
 const first=stages.findIndex(s=>s.level)
 let difficulty=load()
 const fresh=(stage,story)=>({stage,story,cookies:modes[difficulty].cookies,cleared:new Set(),gear:{mode:difficulty,candy:20,gifts:9,perks:new Set()}})
@@ -105,14 +107,14 @@ function musicIcon(){
 }
 function practice(){
  screen('title',`<section class="story"><h1>Practice</h1>
- <div class="row"><button class="primary" data-go="cellar">Cellar</button><button data-go="parlor">Living room</button><button data-go="kitchen">Kitchen</button><button data-go="chimney">Chimney</button></div>
+ <div class="row"><button class="primary" data-go="cellar">Cellar</button><button data-go="workshop">Workshop</button><button data-go="parlor">Living room</button><button data-go="kitchen">Kitchen</button><button data-go="chimney">Chimney</button></div>
  <div class="row"><button data-go="tale">Replay intro</button><button data-go="menu">Back</button></div></section>`)
 }
 // Walk out of one room, through the house and into the next without a break.
 function leave(){
  const {kind,scene:picture}=level.exit,held=[...keys]
  trip.cleared.add(trip.stage);trip.stage=next()
- passage=new Passage(kind,picture);pan(kind==='stairs')
+ passage=new Passage(kind,picture,level.exit.look);pan(kind==='stairs')
  screen('passage',passage.scene?'':house(trip.stage,trip.cleared));held.forEach(k=>keys.add(k))
 }
 function arrive(){
@@ -150,7 +152,7 @@ function finish(){
  if(--trip.cookies<=0){caving();return}
  // One cookie buys another go, straight from the last lamp.
  pan();run.revive();hearts=run.hp;lastHud='';captures.stop()
- cam=clamp(run.player.x-W/2,0,Math.max(0,(level.end||level.width)-W));if(level.tall){cam=(480-W)/2;camY=clamp(run.player.y-228,level.top,CEILING)}
+ cam=clamp(run.player.x-W/2,0,Math.max(0,(level.end||level.width)-W));if(level.rooms&&!run.fight)cam=roomAt(level,run.player.x)*640;if(level.tall){cam=(480-W)/2;camY=clamp(run.player.y-228,level.top,CEILING)}
  keys.clear();headline('🍪 Cookie lost!',trip.cookies+(trip.cookies===1?' cookie':' cookies')+' left. '+(run.fight?'Back to the boss.':'Back to the last lamp.'))
 }
 // A banner slides over the action without stopping it.
@@ -194,6 +196,8 @@ function event(sound,e){
   shop=new Shop(trip.gear,stock(trip.gear,trip.cookies,level.weapon));screen('shop','<div class="bar"></div><div class="hint"></div>');lastHud=''
   return
  }
+ // Doors cut to the next room. The old picture slides away in the direction Santa went.
+ if(sound==='door'){pan(false,e.to.x<e.from.x);cam=roomAt(level,e.to.x)*640;mixer.play('clank');return}
  if(sound==='life'){trip.cookies=Math.min(5,trip.cookies+1);notice='Secret cookie! Extra life!';until=run.time+2;mixer.play('cookie');return}
  if(sound==='ready'){headline(level.down?'▼ Coal Cole is on the cellar floor ▼':level.tall?'▲ Sooty is on the roof! ▲':stages[trip.stage].boss+' is waiting ▶',level.down?'Drop down to face him':level.tall?'Climb to the top to face him':'Run through the candy-cane gate');mixer.play('level');return}
  if(sound==='ambush'){headline('Ambush!','Bag every elf to open the gates');mixer.play('clank');return}
@@ -318,6 +322,7 @@ function draw(){
  c.save();c.translate(-cam,-Math.round(camY*3)/3)
  if(level.id==='cellar'){drawCellar(c,Math.round(camY*3)/3,t);drawCellarProps(c,run)}
  else if(level.tall){drawChimney(c,Math.round(camY*3)/3,t);drawClimb(c,run);drawProps(c,run)}
+ else if(level.rooms){drawWorkshop(c,run,cam,t);drawProps(c,run)}
  else if(level.jobs){drawKitchen(c,cam,t);drawProps(c,run)}
  else drawRoute(c,cam,t)
  drawObstacles(c,run,cam,W);drawShelves(c,run);drawKevin(c,run,t);drawWay(t);drawDoor(c,run);drawSigns(c,run);drawChecks(c,run,t);drawCookie(c,run,t);drawGate(c,run);drawAmbush(c,run);drawExit(c,run,t)
@@ -382,6 +387,7 @@ function draw(){
  if(run.nearBoss())tag('E  BAG THE BOSS',p.x,p.y-68)
  else if(target)tag('AUTO-BAG',p.x,p.y-68)
  else if(run.nearShop())tag('E  ENTER SHOP',p.x,p.y-68)
+ else if(run.nearDoor())tag('E  OPEN DOOR',p.x,p.y-72)
  else if(t<until&&!captures.subtitle)tag(notice,p.x,p.y-68,true)
  c.restore()
 }
@@ -390,7 +396,8 @@ const pic=(name,label)=>'<img class="pic" src="art/ui/'+name+'.png" alt="'+label
 const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')
 function hud(){
  const p=run.player
- const missing=!run.cleared&&run.items[0]||run.enemies.find(e=>e.carrying)
+ const here=o=>!level.rooms||roomAt(level,o.x)===roomAt(level,p.x),maze=level.rooms&&!run.fight&&!run.cleared&&roomAt(level,p.x)<level.rooms-1
+ const missing=!run.cleared&&run.items.find(here)||run.enemies.find(e=>e.carrying&&here(e))
  const target=run.cleared?level.exit:missing||(run.fight?null:{x:level.tall?p.x:level.arena.x+40,y:level.arena.y})
  const gap=target?target.y-p.y:0
  const guide=target?(level.tall&&Math.abs(gap)>50?gap<0?'▲ ':'▼ ':target.x<p.x-40?'◀ ':target.x>p.x+40?'▶ ':target.y<p.y-37?'▲ ':'▼ ')+(run.cleared?'Next room':missing?'Stolen gift':stages[trip.stage].boss):''
@@ -399,7 +406,7 @@ function hud(){
  if(lastHud!==text||!bar.innerHTML){bar.innerHTML=text;lastHud=text}
  const b=run.fight
  ui.querySelector('.house').classList.toggle('away',!!b)
- ui.lastChild.innerHTML=b?b.tied?'<b>Press E to bag '+b.name+'</b>':'<b>'+b.name+'</b><progress value="'+b.wrapped+'" max="'+b.max+'"></progress>'+b.tip:run.ambush?'<b>'+run.gang+(run.gang===1?' elf':' elves')+' left to bag</b>':guide
+ ui.lastChild.innerHTML=b?b.tied?'<b>Press E to bag '+b.name+'</b>':'<b>'+b.name+'</b><progress value="'+b.wrapped+'" max="'+b.max+'"></progress>'+b.tip:run.ambush?'<b>'+run.gang+(run.gang===1?' elf':' elves')+' left to bag</b>':maze&&!missing?'Follow the bear paws':guide
 }
 function frame(now){
  const dt=Math.min(.05,(now-last)/1000);last=now
@@ -430,9 +437,11 @@ function frame(now){
  if(level.tall)low=high=(480-W)/2
  else if(run.fight||run.cleared)low=high=level.arena.x
  else if(run.ambush)low=high=bounds(run.ambush)[0]
+ else if(level.rooms&&p.x<level.width)low=high=roomAt(level,p.x)*640
  const dest=clamp(p.x-W/2+facing*70,low,high),ease=1-Math.exp(-(run.fight||run.ambush?3:6)*dt)
  cam+=(dest-cam)*ease
  if(!run.fight&&!run.cleared&&!run.ambush)cam=clamp(cam,clamp(p.x-W+110,low,high),clamp(p.x-110,low,high))
+ if(level.rooms&&p.x<level.width&&!run.fight&&!run.cleared&&Math.abs(cam-dest)>640)cam=dest
  // Tall levels follow Santa up and down, keeping more room above him.
  if(level.tall){
   const y=clamp(p.y-228,level.top,CEILING)
@@ -449,12 +458,12 @@ function frame(now){
   if(done)arrive()
  }
  const ease=1-slide*slide*(3-2*slide);c.save()
- if(slide>0)slideUp?c.translate(0,-Math.round((1-ease)*H)):c.translate(Math.round((1-ease)*W),0)
+ if(slide>0)slideUp?c.translate(0,-Math.round((1-ease)*H)):c.translate(Math.round((1-ease)*W)*(slideBack?-1:1),0)
  if(mode==='shop')shop.draw(c,tag)
  else if(mode==='passage')passage.draw(c)
  else draw()
  c.restore()
- if(slide>0){slideUp?c.drawImage(snap,0,Math.round(ease*H),W,H):c.drawImage(snap,-Math.round(ease*W),0,W,H);slide=Math.max(0,slide-dt/.6)}
+ if(slide>0){slideUp?c.drawImage(snap,0,Math.round(ease*H),W,H):c.drawImage(snap,-Math.round(ease*W)*(slideBack?-1:1),0,W,H);slide=Math.max(0,slide-dt/.6)}
  }
  requestAnimationFrame(frame)
 }

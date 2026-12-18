@@ -317,7 +317,9 @@ function bakery(k,left){
 export function room(list,i,c,p,art){
  const image=wall(list,i)
  if(image){
-  c.drawImage(image,0,CEILING,480,F-CEILING)
+  // Ned's hall is one wide painting shared by the last two stretches.
+  if(list===parlorRooms&&i>=10)c.drawImage(image,i===10?0:1536,0,i===10?1536:512,1024,0,CEILING,i===10?480:160,F-CEILING)
+  else c.drawImage(image,0,CEILING,480,F-CEILING)
   // The games-room blackboard is painted blank so the score stays real text.
   if(list===parlorRooms&&i===7){c.font='bold 9px monospace';c.textAlign='center';c.fillStyle='#f7ebc8';c.fillText('ELVES  364',243,5);c.fillText('SANTA    1',243,16);c.fillStyle='#ffd24a';c.fillText('DAYS WORKED',243,28)}
   const shadow=c.createLinearGradient(0,CEILING,0,F)
@@ -349,13 +351,13 @@ export function room(list,i,c,p,art){
 // scenery remains available while loading or if the file is unavailable.
 const walls={}
 if(typeof Image!=='undefined'){
- for(const name of ['hall','library','pantry','music','dining','garden','gallery','games','wrapping','barracks']){
+ for(const name of ['hall','library','pantry','music','dining','garden','gallery','games','wrapping','barracks','fireside','parade']){
   const im=walls[name]=new Image()
   im.src='./art/rooms/'+name+'.png'
  }
 }
 export function wall(list,i){
- const name=list===parlorRooms?['hall','library',null,'music','dining','garden','gallery','games','wrapping','barracks'][i]:i===0?'pantry':null
+ const name=list===parlorRooms?['hall','library','fireside','music','dining','garden','gallery','games','wrapping','barracks','parade','parade'][i]:i===0?'pantry':null
  const im=walls[name]
  return im?.complete&&im.naturalWidth?im:null
 }

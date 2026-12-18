@@ -1,4 +1,6 @@
-# Season’s Beatings
+# Elf Around & Find Out!
+
+**Tie ’em up. Bag ’em. Save Christmas.** A Christmas pixel-art platformer where Santa wraps mischievous elves in ribbon, rescues stolen presents and battles his way through a house full of holiday chaos.
 
 > The active game is the side-scroller at /scroll.html. See [ROADMAP.md](ROADMAP.md) for where it is going and [CLAUDE.md](CLAUDE.md) for how it works. Most of this page describes the first top-down prototype.
 

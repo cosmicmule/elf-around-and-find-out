@@ -1,0 +1,33 @@
+name: Game build
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  game:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check game simulations
+        run: |
+          for check in team-check hazard-check run-test kitchen-check chimney-check boss-check; do
+            node "tools/$check.mjs"
+          done
+          node tools/level-check.mjs 2
+      - name: Package the side-scroller
+        run: bash tools/package-game.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: elf-around-and-find-out
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7

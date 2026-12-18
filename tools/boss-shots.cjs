@@ -11,7 +11,7 @@ const {chromium}=require('playwright')
   Runner.prototype.update=function(d,k){window.run=this;for(const a of this.level.ambushes||[])this.sprung.add(a);if(window.safe){this.hp=5}u.call(this,d,k)}})
  const shot=n=>p.screenshot({path:dir+'/j-'+n+'.png'}),wait=n=>p.waitForTimeout(n),go=id=>p.click('[data-go='+id+']')
  await wait(500);await shot('title');await go('story');await wait(500);await shot('intro')
- for(const [n,level] of ['cole','bear','ned','crumble','twins','bubbles','king','sooty'].entries()){
+ for(const [n,level] of ['cole','bear','ned','crumble','twins','bubbles','king','granny','sooty','kevin'].entries()){
   if(!n){await p.keyboard.press('Enter');await p.evaluate(()=>{window.safe=true;run=null})}
   await wait(900);await shot(level+'-start')
   for(const i of [0,1]){
@@ -30,7 +30,7 @@ const {chromium}=require('playwright')
   await p.evaluate(()=>{run.fight.wrapped=run.fight.max;run.fight.tied=true;run.bolts=[]});await wait(900)
   await p.evaluate(()=>{run.player.x=run.fight.x-30;run.player.y=run.level.arena.y});await wait(150);await shot(level+'-tied')
   await p.keyboard.press('KeyE',{delay:120});await wait(400);await shot(level+'-won')
-  if(n<7){
+  if(n<9){
    // Walk out of the arena, through the house and into the next room with no menu in between.
    await wait(1200);await shot(level+'-exit');const from=await p.evaluate(()=>run.level.id)
    await p.keyboard.down('KeyD')
@@ -40,7 +40,7 @@ const {chromium}=require('playwright')
    console.log('moved from',from,'to',await p.evaluate(()=>run.level.id+' with '+run.gear.candy+' candy'),'and menus shown:',await p.evaluate(()=>document.querySelectorAll('.panel').length))
   }
  }
- await wait(1200);await shot('bagged');await p.keyboard.press('Enter');await wait(500);await go('story');await wait(400)
+ await wait(3600);await shot('ending-tree');await p.keyboard.press('Enter');await wait(3500);await shot('ending-kevin');await p.keyboard.press('Enter');await wait(2500);await shot('ending-town');await p.keyboard.press('Enter');await wait(500);await go('story');await wait(400)
  await p.evaluate(()=>{window.safe=false})
  for(let i=0;i<3;i++){
   // The loop only reports a loss from a live step, so touch an elf.

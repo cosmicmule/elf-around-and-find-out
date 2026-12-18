@@ -80,8 +80,56 @@ export const kitchen={
 }
 const P=(x,y,w,more)=>({x,y,w,...more})
 // Heights run upward from the hearth at 244 to the rooftop at -712.
+// Level 8. The attic floor has holes full of itchy fluff. Santa crosses them on ropes that swing by the clock (src/ropes.js).
+// Each rope's lantern stays lit once he has grabbed it. Cobweb curtains slow him down until a ribbon cuts them.
+const Rope=(x,len=218,arc=.6,rate=1.75,offset=0)=>({x,y:-62,len,arc,rate,offset})
+export const attic={
+ id:'attic',name:'Swing by Lantern Light',width:5120,top:-90,end:5760,boss:'granny',weapon:'boomerang',arena:{x:5120,y:floor,w:640},exit:{x:5720,y:floor,kind:'hall'},
+ shop:{x:3330,y:floor},cookie:{x:1840,y:24},jobs:true,dim:true,toys:()=>[],lifts:[],ambushes:[],
+ ropes:[Rope(735),Rope(1660),Rope(2010,218,.6,1.75,2.4),Rope(2955),Rope(3660),Rope(3960,218,.6,1.75,1.6),Rope(4260,218,.6,1.75,3.2)],
+ spills:[{x:570,w:300,skin:'fluff'},{x:1500,w:640,skin:'fluff'},{x:2790,w:300,skin:'fluff'},{x:3500,w:890,skin:'fluff'}],
+ webs:[{x:1120},{x:2430},{x:3230},{x:4660},{x:4990}],
+ platforms:[
+  P(300,187,90),P(420,132,90),P(960,187,100),P(1070,132,110),P(1230,180,90),P(1360,125,100),P(1810,24,60,{secret:true}),P(1800,170,60,{crumble:true}),
+  P(2210,187,90),P(2320,132,110),P(2480,187,90),P(2610,125,110),P(3160,187,90),P(3380,132,90),P(3790,120,70),
+  P(4450,187,100),P(4570,132,100),P(4720,180,90),P(4850,125,110),P(5200,166,90),P(5590,166,90)
+ ],
+ traps:[
+  {kind:'spider',x:470,period:3.4},{kind:'jack',x:1010},{kind:'spider',x:1310,period:3.2,offset:1},{kind:'spider',x:2270,period:3,offset:.5},{kind:'jack',x:2560},{kind:'cannon',x:2730,dir:-1,range:210,period:3.6},
+  {kind:'spider',x:3430,period:3.2},{kind:'jack',x:4520},{kind:'spider',x:4800,period:2.8,offset:1.4},{kind:'spider',x:4930,period:2.8}
+ ],
+ drops:[{skin:'book',x:1180,y:-20,period:3.4,offset:0},{skin:'frame',x:4620,y:-20,period:3.2,offset:1}],
+ signs:[{x:190,say:['JUMP TO CATCH A ROPE','JUMP AGAIN TO LET GO']},{x:1440,say:['TWO IN A ROW!']},{x:4960,say:['QUIET PLEASE ▶']}],
+ checks:[{x:930,y:floor},{x:1400,y:floor},{x:2225,y:floor},{x:2680,y:floor},{x:3280,y:floor},{x:4460,y:floor},{x:4900,y:floor}],
+ rallies:[
+  {x:1270,y:-24,say:['WHAT DO WE WANT?','+NO MORE SINGING!','WHEN DO WE WANT IT?','+SHHHHH!']},
+  {x:4560,y:-24,say:['SANTA WORKS ONE NIGHT A YEAR!','+WE HEAR JINGLE BELLS FOR 364!','KEEP CLIMBING, MY FRIENDS!','+MIND THE COBWEBS!']},
+  {x:5440,y:-34,boss:true,say:['WHAT DO WE WANT?','+PEACE AND QUIET!']}
+ ],
+ spawns:[K(6,400),K(4,460,132),K(2,1000,187),K(3,1120,132),K(1,1280,180,'snow'),K(5,1400,125),K(6,1290),K(3,2260,187),K(1,2370,132,'snow'),K(4,2400),K(2,2520,187),K(5,2660,125),K(3,2640,floor,'bow'),
+  K(6,3190),K(4,3200,187),K(1,3420,132,'snow'),K(2,4490,187),K(5,4620,132),K(6,4700),K(3,4760,180,'bow'),K(4,4900,125),K(1,4850,floor,'snow')]
+}
+// Level 10. Santa flies the sleigh to Kevin's roof (src/sleigh.js), lands at fly.to, and walks to the last fight.
+export const rooftop={
+ id:'rooftop',name:'Kevin’s Last Stand',width:5120,top:-90,end:5760,boss:'kevin',weapon:'snowball',arena:{x:5120,y:floor,w:640},
+ start:{x:150,y:130},shop:{x:4790,y:floor},cookie:{x:2480,y:30},fly:{to:4300,speed:78},toys:()=>[],lifts:[],ambushes:[],traps:[],drops:[],spills:[],
+ platforms:[P(5200,172,90),P(5590,172,90)],
+ sky:[
+  {kind:'chimney',x:900,h:80},{kind:'lights',x:1120,h:90},{kind:'chimney',x:1330,h:120},{kind:'rocket',x:1540,period:2.6},
+  {kind:'chimney',x:1760,h:70},{kind:'lights',x:1770,h:60},{kind:'rocket',x:1960,period:2.4,offset:1},{kind:'lights',x:2130,h:125},{kind:'chimney',x:2370,h:120},
+  {kind:'rocket',x:2560,period:2.3},{kind:'rocket',x:2700,period:2.3,offset:1.1},{kind:'chimney',x:2900,h:100},{kind:'lights',x:2910,h:50},{kind:'lights',x:3120,h:140},
+  {kind:'chimney',x:3310,h:145},{kind:'rocket',x:3470,period:2.2,offset:.6},{kind:'lights',x:3640,h:110},{kind:'chimney',x:3820,h:110},{kind:'rocket',x:3960,period:2.2}
+ ],
+ signs:[{x:4660,say:['KEVIN’S ROOF','SANTAS KEEP OUT']},{x:5060,say:['THIS IS IT ▶']}],
+ checks:[{x:1440,y:120,sky:true},{x:2450,y:120,sky:true},{x:3560,y:120,sky:true},{x:4560,y:floor}],
+ rallies:[
+  {x:760,y:-30,balloon:true,say:['SANTA WORKS ONE NIGHT A YEAR!','+AND HE IS LATE!','WE WORK THE OTHER 364!','+PILOTS! GET THE GIFTS!']},
+  {x:2680,y:-30,balloon:true,say:['WHO SPEAKS FOR THE ELVES?','+KEVIN!','WHAT DO WE GET?','+A DENTIST!']}
+ ],
+ spawns:[]
+}
 export const chimney={
- id:'chimney',name:'Chimney Climb',width:480,top:-1360,boss:'sooty',weapon:'gumdrop',arena:{x:60,y:-1192,w:360},shop:{x:215,y:-806},cookie:{x:425,y:-58},inset:40,jobs:true,tall:true,
+ id:'chimney',name:'Chimney Climb',width:480,top:-1360,boss:'sooty',weapon:'gumdrop',arena:{x:60,y:-1192,w:360},exit:{x:350,y:-1192,kind:'sleigh'},shop:{x:215,y:-806},cookie:{x:425,y:-58},inset:40,jobs:true,tall:true,
  platforms:[
   P(40,184,130),P(310,184,130),P(170,124,140),P(40,64,110),P(330,64,110),
   P(150,4,180),P(40,-58,90),P(350,-58,90),P(40,-128,120),P(320,-128,120),
@@ -308,7 +356,7 @@ export const bedroom={
   K(3,3310,180),K(6,3480),K(1,3740,120,'snow'),K(2,3730),K(5,4120,187),K(3,4240,132,'bow'),K(4,4420),K(1,4690,110,'snow'),K(6,4950)]
 }
 // Shelves in a boss arena wear out under Santa, break and grow back, so nobody can hide up there (Manny, 2026-12-18).
-for(const level of [parlor,kitchen,workshop]){
+for(const level of [parlor,kitchen,workshop,attic,rooftop]){
  const a=level.arena
  for(const l of level.platforms)if(l.y<a.y&&l.x+l.w>a.x&&l.x<a.x+a.w)l.brittle=true
 }

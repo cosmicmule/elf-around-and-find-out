@@ -31,7 +31,11 @@ export function drawKevin(c,g,t){
  for(const s of g.level.rallies||[]){
   const r=g.rally?.spot===s?g.rally:null,end=total(s.say)
   const open=r?Math.max(0,Math.min(1,r.t*5,(end+.4-r.t)*4)):0
-  c.save();c.translate(s.x,s.y)
+  c.save();c.translate(s.x,s.y+(s.balloon?Math.sin(t*1.6)*4:0))
+  if(s.balloon){ // In the sky his hatch hangs under a striped balloon.
+   for(let i=0;i<8;i++){c.fillStyle=i%2?'#fff4d2':'#e8324a';c.beginPath();c.moveTo(0,-22);c.ellipse(0,-58,36,40,0,Math.PI*2*i/8,Math.PI*2*(i+1)/8);c.fill()}
+   c.strokeStyle='#24152a';c.lineWidth=2;c.beginPath();c.ellipse(0,-58,36,40,0,0,7);c.stroke()
+  }
   const disc=(q,color)=>{c.fillStyle=color;c.beginPath();c.arc(0,0,q,0,7);c.fill()}
   disc(25,'#24152a');disc(23.5,'#c98a3c');disc(20.5,'#24152a');disc(19,'#4a2138')
   for(let j=0;j<8;j++){

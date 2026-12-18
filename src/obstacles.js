@@ -48,6 +48,12 @@ export function tumble(o,level,t){
 function spot(f,u){const k=u/260;return {x:f.x2+(f.x1-f.x2)*k,y:f.y2+(f.y1-f.y2)*k}}
 // A burst tap pours for `on` seconds, after dripping as a warning.
 export function pour(o,t){const {age}=cycle(o,t);return {on:age>o.period-o.on,warn:age>o.period-o.on-.7}}
+// A wind-up spider drops on its thread, hangs about and climbs back. 0 is up, 1 is down.
+export function dangle(o,t){
+ const {age}=cycle(o,t),rest=o.period-2.1,q=age-rest
+ return q<0?{k:0}:q<.6?{k:0,warn:true}:q<.9?{k:(q-.6)/.3}:q<1.5?{k:1}:{k:Math.max(0,1-(q-1.5)/.6)}
+}
+export const spiderY=(o,t)=>-20+250*dangle(o,t).k
 export const spillAt=(level,x)=>level.spills?.find(s=>x>s.x&&x<s.x+s.w)
 export function setUp(g){
  g.crumbs=new Map()
@@ -60,7 +66,7 @@ export function obstacles(g,dt,hurt){
  // Hot spills throw Santa back into the air.
  if(p.ground&&p.y===floor&&!g.rush){
   const s=spillAt(g.level,p.x)
-  if(s){hurt(g,({pond:'Brrr! Ice water!',glue:'Sticky mittens!',choc:'Hot chocolate!',lava:'The rug is LAVA!'})[s.skin]||'Hot cocoa!');p.vy=-255;p.ground=false;p.jumps=g.jumps;g.event('boing')}
+  if(s){hurt(g,({pond:'Brrr! Ice water!',glue:'Sticky mittens!',choc:'Hot chocolate!',lava:'The rug is LAVA!',fluff:'Itchy! Itchy fluff!'})[s.skin]||'Hot cocoa!');p.vy=-255;p.ground=false;p.jumps=g.jumps;g.event('boing')}
  }
  // A gift never sinks. It floats to the nearest edge.
  for(const i of g.items)if(i.base===floor){const s=spillAt(g.level,i.x);if(s)i.x=i.x<s.x+s.w/2?s.x-12:s.x+s.w+12}
@@ -92,6 +98,12 @@ export function obstacles(g,dt,hurt){
    if(s.hot&&!o.thud&&s.k===1){o.thud=true;if(Math.abs(p.x-o.x)<260)g.event('thud')}
    if(!s.k)o.thud=false
    if(s.hot&&Math.abs(p.x-o.x)<31&&p.y-40<y&&p.y>y-30)hurt(g,'Flat as a gingerbread man!')
+  }else if(o.kind==='spider'){
+   if(o.tied>0){o.tied-=dt;continue}
+   const y=spiderY(o,t);if(y<0)continue
+   const ribbon=g.shots.find(b=>Math.hypot(b.x-o.x,b.y-y+8)<17)
+   if(ribbon){ribbon.age=9;o.tied=5;g.pops.push({x:o.x,y:y-8,tint:3,start:t});g.event('paper')}
+   else if(body(o.x,y-8,9,8))hurt(g,'Eek! Eight legs!')
   }else if(o.kind==='tap'){
    if(pour(o,t).on&&Math.abs(p.x-o.x)<20&&!g.ride?.fetch)hurt(g,'Scalding! Cold tap! COLD TAP!')
   }else if(o.kind==='rail'){
@@ -120,7 +132,7 @@ function ball(c,x,y,r,k,trim){
  c.fillStyle='#ffffffcc';c.fillRect(x-r*.5,y-r*.65,r*.45,2);c.fillRect(x-r*.65,y-r*.45,2,r*.4)
 }
 const liquids={
- cocoa:['#5a2c1c','#8a4a2a','#c98a5a'],choc:['#3a1a14','#6a3320','#a5603a'],pond:['#1c4a86','#3f86c8','#bfe9ff'],glue:['#a83a78','#e87ab4','#ffd9ea'],lava:['#a3222a','#f0602c','#ffd548']
+ cocoa:['#5a2c1c','#8a4a2a','#c98a5a'],choc:['#3a1a14','#6a3320','#a5603a'],pond:['#1c4a86','#3f86c8','#bfe9ff'],glue:['#a83a78','#e87ab4','#ffd9ea'],lava:['#a3222a','#f0602c','#ffd548'],fluff:['#8f3a63','#e887b0','#ffd0e2']
 }
 function drawSpill(c,s,t,{rect,glow}){
  const [deep,top,lit]=liquids[s.skin]||liquids.cocoa
@@ -129,6 +141,7 @@ function drawSpill(c,s,t,{rect,glow}){
  for(const x of [s.x-4,s.x+s.w]){rect(x-1,242,6,28,ink);rect(x,243,4,27,'#e2a354')}
  for(let i=0;i<s.w/34;i++){
   const x=s.x+12+(i*34+Math.sin(t*.8+i)*6),y=246+Math.sin(t*2.2+i*2)*1.5
+  if(s.skin==='fluff'){for(const [dx,q,k] of [[-9,7,'#f2a0c2'],[4,9,'#ffd0e2'],[13,6,'#f2a0c2']]){c.fillStyle=k;c.beginPath();c.arc(x+dx,y+5,q,0,7);c.fill()}continue}
   if(s.skin==='lava'){const q=(t*.7+i*.37)%1;ball(c,x,y+3-q*5,2+q*4,'#ffb03a','#ffe98a')}
   else if(s.skin==='pond'){rect(x-8,y-1,17,5,ink);rect(x-7,y-1,15,3,'#f4fbff')}
   else if(s.skin==='glue'){const q=(t*.9+i*.37)%1;ball(c,x,y+2-q*4,2+q*3,'#ffc4e0','#ffd9ea')}
@@ -193,6 +206,12 @@ export function drawObstacles(c,g,cam=-Infinity,width=Infinity){
    else{box(x-26,y-31,52,30,'#b5273c','#ff9a8a');box(x-29,y-34,8,36,'#ffce66','#fff3c0');box(x+21,y-34,8,36,'#ffce66','#fff3c0');rect(x-12,y-22,24,12,'#fff6ec');rect(x-3,y-21,6,10,'#2f9a6a')}
    if(s.warn){rect(o.x-28,242,56,2,'#ff4a56');rect(o.x-2,y+6,4,7,'#ffe374');rect(o.x-2,y+15,4,3,'#ffe374')}
    if(s.k===1&&s.hot)for(const q of [-1,1])for(let i=0;i<3;i++)rect(o.x+q*(32+i*8),238-i*4,5,4,'#ffffffaa')
+  }else if(o.kind==='spider'){
+   if(!seen(o.x))continue
+   const s=dangle(o,t),tied=o.tied>0,y=tied?-20:spiderY(o,t)+(s.warn?Math.round(Math.sin(t*50)*2):0)
+   rect(o.x-1,CEILING,2,y-18-CEILING,'#e6e9ff');c.strokeStyle=ink;c.lineWidth=3;for(const q of [-1,1])for(let i=0;i<4;i++){const w=Math.sin(t*9+i)*2;c.beginPath();c.moveTo(o.x+q*6,y-10);c.lineTo(o.x+q*(15+i),y-19+i*6+w);c.lineTo(o.x+q*(18+i*.5),y-11+i*6+w);c.stroke()}
+   ball(c,o.x,y-9,10,'#6a3b86','#8a56ac');for(const q of [-4,4]){rect(o.x+q-3,y-14,6,7,'#fff');rect(o.x+q-1,y-11,3,3,ink)}rect(o.x-3,y-5,6,2,'#ffd0e2');rect(o.x-7,y-21,14,4,'#e8324a');rect(o.x-3,y-26,6,6,'#e8324a')
+   if(s.warn){rect(o.x-2,y+6,4,7,'#ffe374');rect(o.x-2,y+15,4,3,'#ffe374');rect(o.x-14,242,28,2,'#ff4a56')}
   }else if(o.kind==='tap'){
    if(!seen(o.x))continue
    const s=pour(o,t),x=o.x

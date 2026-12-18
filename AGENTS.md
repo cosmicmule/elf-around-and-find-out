@@ -24,7 +24,7 @@ Claude committed everything and has no work in progress, so every file is free. 
 
 - Start a branch from `claude/boss-levels`, such as `codex/weapons`. Main is several milestones behind.
 - Done 2026-12-18: living-room walls, cellar art and gingerbread UI. Claude has wired them in. New art requests go in ROADMAP.md.
-- Next for Codex (2026-12-18): the toy workshop, then the grand staircase, then the bathroom, then the kids’ bedroom. Each has a “Codex task: art for …” section in ROADMAP.md.
+- Next for Codex (2026-12-18): the toy workshop, then the grand staircase, then the bathroom, then the attic, then the rooftop and ending (bedroom art is delivered). Each has a “Codex task: art for …” section in ROADMAP.md.
 - Next up: the buyable weapons, then the cellar. Ask Manny how the longer levels feel before changing the difficulty.
 - Not approved: any new recording, merging into main, or publishing the game online.
 - When you stop, remove your row above, update ROADMAP.md, and tell Manny what is and is not committed.

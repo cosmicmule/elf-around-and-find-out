@@ -9,9 +9,9 @@ export const stages=[
  {clip:5,room:'Grand staircase',style:'Race to the top',boss:'The Banister Twins',cave:'Your names on every gift tag. Even yours, Kevin!',demand:'Credit on the gift tags! Made by elves!',level:'stairs',box:[36.5,49,12,24]},
  {clip:6,room:'Bathroom',style:'Ride the runaway tub',boss:'Captain Bubbles',cave:'Remote work from the Bahamas. Send me a postcard!',demand:'Remote work from the Bahamas!',level:'bathroom',box:[64,28,27,19]},
  {clip:7,room:'Kids’ bedroom',style:'Bounce and sneak',boss:'The Pillow King',cave:'You can retire at four hundred! Ho ho... oh no.',demand:'Retirement at 400!',level:'bedroom',box:[9.5,28,27,19]},
- {clip:8,room:'Attic',style:'Swing by lantern light',boss:'Granny Cobweb',cave:'No more singing on the factory floor. Not one jingle!',demand:'No more singing on the factory floor!',box:[31,12,38,15]},
+ {clip:8,room:'Attic',style:'Swing by lantern light',boss:'Granny Cobweb',cave:'No more singing on the factory floor. Not one jingle!',demand:'No more singing on the factory floor!',level:'attic',box:[31,12,38,15]},
  {clip:9,room:'Chimney',style:'Climb',boss:'Sooty',cave:'You get a union rep. And it is not a reindeer!',demand:'A union rep who is not a reindeer!',level:'chimney',box:[78,2,6,15]},
- {clip:10,room:'Rooftop',style:'Fly the sleigh',boss:'Kevin',cave:'Dental insurance! For every last tiny tooth!',demand:'Dental insurance! And no more short jokes!',box:[21,1,54,11]}
+ {clip:10,room:'Rooftop',style:'Fly the sleigh',boss:'Kevin',cave:'Dental insurance! For every last tiny tooth!',demand:'Dental insurance! And no more short jokes!',level:'rooftop',box:[21,1,54,11]}
 ]
 export function house(stage,cleared,names=false){
  return '<div class="house'+(names?' big':'')+'">'+stages.map((s,i)=>{

@@ -1,5 +1,7 @@
 import {paint} from './route.js'
-import {flap} from './sprites.js'
+import {flap,elf} from './sprites.js'
+import {megaphone} from './intro.js'
+import {drawRig} from './sleigh.js'
 import {drawWrap} from './ribbons.js'
 import {sprite} from './cellar.js'
 let house=null
@@ -214,7 +216,34 @@ function king(c,rect,b,t){
  rect(-12,-67,25,9,ink);rect(-11,-66,23,7,'#ffcf33');for(const x of [-11,-2,7]){rect(x-1,-73,6,8,ink);rect(x,-72,4,8,'#ffcf33');rect(x+1,-71,2,2,'#e8324a')}rect(-11,-66,23,2,'#fff3a0')
  if(b.state==='nap'){const q=3+3*Math.abs(Math.sin(t*2.4));oval(-11,-42,q+1,q+1,'#8fd3ff');oval(-11,-42,q,q,'#e4f7ff')}
 }
-const art={king,bubbles,ned,crumble,sooty,cole,bear}
+// Granny Cobweb: a tiny old elf with a bun full of needles, a shawl and eight-legged slippers. Placeholder until Codex draws her.
+function granny(c,rect,b,t){
+ const oval=(x,y,q,r,k)=>{c.fillStyle=k;c.beginPath();c.ellipse(x,y,q,r,0,0,7);c.fill()}
+ const dizzy=b.state==='dizzy'||b.tied,swing=b.state==='swing',knit=b.state==='knit'?Math.sin(t*16)*3:0
+ if(swing)c.rotate(-.3)
+ if(dizzy)c.rotate(Math.sin(t*9)*.08)
+ for(const x of [-9,8]){oval(x,-3,8,5,ink);oval(x,-3,6.5,3.6,'#6a3b86');for(const q of [-5,0,5])rect(x+q-.5,-9,1.5,4,ink)}
+ c.fillStyle=ink;c.beginPath();c.moveTo(-11,-38);c.lineTo(-20,-4);c.lineTo(20,-4);c.lineTo(11,-38);c.fill();c.fillStyle='#57406f';c.beginPath();c.moveTo(-10,-37);c.lineTo(-18,-6);c.lineTo(18,-6);c.lineTo(10,-37);c.fill()
+ for(let i=0;i<5;i++)rect(-16+i*7,-9,5,3,'#b9a1d8')
+ // A knitted shawl with a web pattern.
+ c.fillStyle=ink;c.beginPath();c.moveTo(-18,-34);c.lineTo(0,-14);c.lineTo(18,-34);c.lineTo(0,-42);c.fill();c.fillStyle='#c9cfe8';c.beginPath();c.moveTo(-15,-33);c.lineTo(0,-17);c.lineTo(15,-33);c.lineTo(0,-40);c.fill()
+ c.strokeStyle='#7f88b5';c.lineWidth=1;c.beginPath();for(const x of [-12,-6,0,6,12]){c.moveTo(0,-40);c.lineTo(x,-20-Math.abs(x))}c.stroke()
+ for(const q of [-1,1]){const y=dizzy&&b.deaf?-44:-27+knit*q;oval(q*15,y,5.5,5.5,ink);oval(q*15,y,4,4,'#f3c79a')}
+ if(!dizzy){c.save();c.translate(-15,-28-knit);c.rotate(-.5);rect(-1,-16,3,20,ink);rect(0,-15,1.5,18,'#ffe08a');c.restore();c.save();c.translate(-8,-28+knit);c.rotate(.4);rect(-1,-16,3,20,ink);rect(0,-15,1.5,18,'#ffe08a');c.restore()}
+ rect(9,-48,12,4,ink);rect(9,-47,10,3,'#f3c79a');oval(0,-46,12.5,11,ink);oval(0,-46,11,9.5,'#f3c79a');oval(0,-52,11.5,6,ink);oval(0,-53,10.5,5,'#e4e7f5')
+ oval(3,-61,8,7,ink);oval(3,-61,6.5,5.6,'#e4e7f5');c.strokeStyle=ink;c.lineWidth=3;c.beginPath();c.moveTo(-5,-68);c.lineTo(12,-56);c.stroke();c.strokeStyle='#e8324a';c.lineWidth=1.4;c.stroke()
+ // Round spectacles that flash when she is cross.
+ for(const x of [-7,3]){oval(x,-46,5,5,ink);oval(x,-46,3.6,3.6,b.angry?'#ff9b9b':'#bfe9ff');if(dizzy)rect(x-2,-47,4,1.5,ink);else rect(x-2+Math.sin(t)*.6,-47,2,2.5,ink)}
+ oval(-4,-38,dizzy?4:flap(shouting(b,t))?4:2.5,dizzy?3:flap(shouting(b,t))?3:1,'#7c1626')
+ if(dizzy&&!b.deaf){c.strokeStyle='#ff6fae';c.lineWidth=2.5;for(let i=0;i<4;i++){c.beginPath();c.ellipse(0,-12-i*10,20-i*2,4,Math.sin(i*2)*.4,0,7);c.stroke()}}
+}
+function kevin(c,rect,b,t){
+ const ride=b.state==='joyride',talk=!!b.line||shouting(b,t)||b.state==='shout'
+ if(ride){c.save();c.scale(-1,1);drawRig(c,-10,-6,t,false);c.restore();c.translate(22,-18)}
+ c.save();c.scale(1.55,1.55);elf(c,0,0,-1,b.state==='ready'&&!(b.hop>0),t,false,0,flap(talk));c.scale(-1,1);if(!b.tied&&b.state!=='dizzy')megaphone(c,talk,t);c.restore()
+ if(ride){c.save();c.translate(-22,18);c.scale(-1,1);drawRig(c,-10,-6,t,false,true);c.restore()}
+}
+const art={granny,kevin,king,bubbles,ned,crumble,sooty,cole,bear}
 // The demand shows as he lands and every few seconds after that.
 export const shouting=(b,t)=>!b.tied&&(b.state==='enter'||t%8<2.2)
 export function drawBoss(c,g){
@@ -242,6 +271,16 @@ export function drawBoss(c,g){
   else if(o.kind==='pin'){c.rotate(o.age*16);box(rect,-13,-3,26,6,'#d9a56b','#f4cf98');box(rect,-19,-2,6,4,'#a8632f');box(rect,13,-2,6,4,'#a8632f')}
   else if(o.kind==='pillow'){c.rotate(o.age*8);box(rect,-11,-7,22,14,'#fff','#fff');rect(-11,3,22,4,'#c9d6ee');rect(-8,-4,16,2,'#8fb8ff');for(const [x,y] of [[-13,-9],[10,-9],[-13,5],[10,5]])rect(x,y,4,4,'#8fb8ff')}
   else if(o.kind==='feather'){if(o.wait>0)c.globalAlpha=.5;c.rotate(Math.sin(o.age*3+o.sway)*.7);for(const [g,k] of [[1.6,ink],[0,'#fff']]){c.fillStyle=k;c.beginPath();c.moveTo(-13-g,-5-g);c.quadraticCurveTo(0,-11-g,10+g,0);c.quadraticCurveTo(0,8+g,-13-g,-5-g);c.fill()}c.strokeStyle='#8fa8d8';c.lineWidth=1.2;c.beginPath();c.moveTo(-11,-4);c.quadraticCurveTo(2,-3,16,3);c.stroke();for(const u of [-6,-1,4]){c.beginPath();c.moveTo(u,-2);c.lineTo(u-4,3);c.moveTo(u,-2);c.lineTo(u-4,-6);c.stroke()}c.globalAlpha=1}
+  else if(o.kind==='yarn'){if(o.ground)c.translate(0,-9);c.rotate(o.age*9*Math.sign(o.vx||1));const k=['#e8324a','#57a0c8','#8fbf6a'][Math.abs(Math.round(o.vx))%3];blob(rect,0,0,9,9,k,'#ffffff77');c.strokeStyle='#00000055';c.lineWidth=1.4;for(const q of [-.6,0,.6]){c.beginPath();c.ellipse(0,0,9,3.4,q,0,7);c.stroke()}}
+  else if(o.kind==='web'){c.rotate(o.age*5);c.strokeStyle=ink;c.lineWidth=3;for(let z=0;z<2;z++){c.beginPath();for(let i=0;i<6;i++){const a=i*1.047;c.moveTo(0,0);c.lineTo(Math.cos(a)*10,Math.sin(a)*10)}c.moveTo(6,0);for(const r of [6,9])for(let i=0;i<=6;i++)c[i?'lineTo':'moveTo'](Math.cos(i*1.047)*r,Math.sin(i*1.047)*r);c.stroke();c.strokeStyle='#fff';c.lineWidth=1.3}}
+  else if(o.kind==='spider'){
+   if(o.wait>0){c.globalAlpha=.5+.5*Math.sin(o.age*30);rect(-1,0,2,200,'#e6e9ff66');rect(-12,205,24,3,'#ff4a56');c.globalAlpha=1}
+   rect(-1,-300,1.5,296,'#e6e9ff');c.strokeStyle=ink;c.lineWidth=2.5;for(const q of [-1,1])for(let i=0;i<4;i++){c.beginPath();c.moveTo(q*5,-2);c.lineTo(q*13,-9+i*5+Math.sin(t*20+i)*2);c.stroke()}blob(rect,0,0,8,8,'#6a3b86','#8a56ac');for(const q of [-4,2]){rect(q,-4,4,5,'#fff');rect(q+1,-2,2,2,ink)}
+  }
+  else if(o.kind==='demand'){c.rotate(Math.sin(o.age*10)*.5);box(rect,-9,-11,18,22,'#f7ebc8','#fff');rect(-9,-11,18,2,'#bfe9ff');c.font='bold 9px monospace';c.textAlign='center';c.fillStyle='#a32036';c.fillText(o.no,0,-1);for(const q of [2,5,8])rect(-6,q,12,1,'#6b4a3a')}
+  else if(o.kind==='blast'){
+   const y=o.high?0:-12,s=Math.sign(o.vx);for(let i=0;i<3;i++){c.strokeStyle=ink;c.lineWidth=6;c.beginPath();c.ellipse(-s*i*8,y,5,14-i*3,0,s>0?-1.5:1.64,s>0?1.5:4.64);c.stroke();c.strokeStyle=o.high?'#57c8ff':'#ffd548';c.lineWidth=3;c.stroke()}
+  }
   else if(o.kind==='bubble'){c.fillStyle='rgba(170,235,255,.45)';c.beginPath();c.arc(0,0,9,0,7);c.fill();c.strokeStyle='#fff';c.lineWidth=1.5;c.stroke();rect(-5,-5,4,2,'#fff')}
   else if(o.kind==='tag'){c.rotate(Math.sin(o.age*12)*.5);box(rect,-9,-5,18,10,'#fff4d2','#fff');rect(-7,-1,3,3,ink);rect(-2,-2,8,1,'#a32036');rect(-2,1,6,1,'#a32036')}
   else if(o.kind==='note'){rect(-5,1,7,6,ink);rect(-4,2,5,4,'#ffd548');rect(1,-9,3,14,ink);rect(2,-8,1,12,'#ffd548');rect(2,-9,7,4,ink);rect(3,-8,5,2,'#ffd548')}
@@ -298,6 +337,14 @@ export function drawBoss(c,g){
   if(b.tied){c.save();c.translate(b.x,b.y-4);c.scale(2,1.8);drawWrap(c,0,0,b.color??0,t);c.restore()}
   return
  }
+ for(const q of b.bells||[]){
+  // Sleigh bells hang from the rafters. They go quiet under a cobweb for a while after ringing.
+  const a0=Math.max(0,1.4-(t-q.hit)),ready=!q.rest;c.save();c.translate(q.x,q.y-16);rect(-1,-200,2,200,'#8d5130');if(ready)paint(c).glow(0,14,34+4*Math.sin(t*5),'#ffd54866');c.rotate(Math.sin(t*26)*.5*a0)
+  c.fillStyle=ink;c.beginPath();c.moveTo(-15,28);c.quadraticCurveTo(-11,0,0,0);c.quadraticCurveTo(11,0,15,28);c.fill();c.fillStyle=ready?'#ffd548':'#8a7a4c';c.beginPath();c.moveTo(-12,26);c.quadraticCurveTo(-9,3,0,3);c.quadraticCurveTo(9,3,12,26);c.fill();if(ready)rect(-6,8,3,13,'#fff6c8');blob(rect,0,30,3,3,'#c98343');rect(-7,-4,6,6,'#e8324a');rect(1,-4,6,6,'#e8324a')
+  if(!ready&&a0===0){c.strokeStyle='#e6e9ffaa';c.lineWidth=1;for(let i=0;i<5;i++){c.beginPath();c.moveTo(0,0);c.lineTo(-14+i*7,30);c.stroke();c.beginPath();c.ellipse(0,i*7,3+i*2.6,2,0,0,3.14);c.stroke()}}
+  c.restore()
+ }
+ if(b.kind==='granny'&&['climb','swing','enter'].includes(b.state)){c.strokeStyle='#e6e9ff';c.lineWidth=1.6;c.beginPath();c.moveTo(b.state==='swing'?a.x+a.w/2:b.x,a.y-330);c.lineTo(b.x,b.y-56);c.stroke()}
  c.save();c.translate(Math.round(b.x),Math.round(b.y))
  c.globalAlpha=.35;rows(rect,0,g.level.arena.y-b.y,b.w+6,2,ink);c.globalAlpha=1
  if(b.state==='drum')c.translate(Math.sin(t*60)*1.5,0)

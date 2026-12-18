@@ -11,6 +11,8 @@ import {walls,onFlight,stairY} from './surfaces.js'
 import {startFlood,flood} from './flood.js'
 import {startRide,makeTub,drift,splash,crewAboard,DECK} from './tub.js'
 import {startSleep,noise,sleepers,statues} from './sleep.js'
+import {letGo,swing,webs} from './ropes.js'
+import {startSleigh,aloft,soar,squadron} from './sleigh.js'
 import {nearDoor,openDoor,stashes,beltAt,roomAt} from './doors.js'
 import {work,fakes,slide,settle,interrupt} from './jobs.js'
 
@@ -134,12 +136,13 @@ export class Runner{
     this.lifts=(level.lifts||[]).map(l=>({...l,home:l.x,y:l.low}));this.ride=startRide(level);if(this.ride)this.lifts.push(makeTub(level));setUp(this)
     for(const d of level.drops||[])delete d.broken;this.baubles=[];this.pops=[];this.throwDelay=2.5;this.tosses=0
     this.player={x:62,y:floor,...level.start,dx:1,dy:0,moving:false,vx:0,sticky:0,vy:0,ground:true,jumps:this.jumps,facing:1}
-    this.flood=startFlood(level);this.sleep=startSleep(level);this.popped=new Map();this.stash=(level.stash||[]).map(s=>({...s}))
+    this.flood=startFlood(level);this.sleep=startSleep(level);this.sleigh=startSleigh(level);this.hang=null;this.lanterns=new Set();this.webs=(level.webs||[]).map(w=>({h:74,w:44,y:floor,...w}));this.popped=new Map();this.stash=(level.stash||[]).map(s=>({...s}))
     this.enemies=[]
     this.shots=[];this.booms=[]
     this.items=[]
     this.last=new Set()
     const add=(x,y,left,right)=>this.enemies.push({voice:cast[this.enemies.length%cast.length],x,y,dx:-1,stun:0,carrying:false,left,right,home:y,vy:0,speed:(44+Math.random()*18)*this.mode.pace})
+    if(level.fly){this.enemies=squadron(level,this.mode);return}
     if(level.spawns){
       for(const s of level.spawns){
         const e={...s,dx:-1,stun:0,carrying:false,vy:0,speed:(42+Math.random()*16)*this.mode.pace}
@@ -166,7 +169,8 @@ export class Runner{
     callOff(this)
     this.hp=this.max;this.status='play';this.hit=2.2;this.baubles=[]
     Object.assign(this.player,{...this.check,vx:0,vy:0,on:null,sticky:0})
-    this.sleep=startSleep(this.level)
+    this.sleep=startSleep(this.level);this.hang=null;this.player.fling=0
+    if(this.sleigh&&!this.fight&&this.check.x<this.level.fly.to)Object.assign(this.sleigh,{x:this.check.x-200,v:0,landed:false,land:0})
     if(this.flood)Object.assign(this.flood,{y:this.check.y+160,rest:4})
     // Back in the tub, beside the last lamp.
     if(this.ride&&!this.fight){const l=this.lifts.find(l=>l.tub);this.player.y=DECK-2;if(l)l.home=l.x=this.check.x-l.w/2;Object.assign(this.ride,{v:0,wait:1.2,fetch:null})}
@@ -220,6 +224,62 @@ export class Runner{
     }
   }
 
+  // Weapons, worn-out items and flying ribbons. The sleigh uses the same code.
+  arms(dt,held,pressed,aim){
+    const p=this.player,{level}=this,{perks}=this.gear,top=level.top||0
+    // Q swaps between the free ribbon blaster and the boomerang, once it is bought.
+    if(pressed('KeyQ')){
+      const owned=['ribbon',...['boomerang','snowball','gumdrop'].filter(w=>perks.has(w))]
+      if(owned.length>1){this.gear.weapon=owned[(owned.indexOf(this.gear.weapon||'ribbon')+1)%owned.length];this.event('weapon',this.gear.weapon)}
+    }
+    let weapon=perks.has(this.gear.weapon)?this.gear.weapon:'ribbon'
+    const left=this.gear.clock??={}
+    for(const id of [...perks]){
+      left[id]=(left[id]??ITEM_TIME)-dt
+      if(left[id]>0)continue
+      perks.delete(id);delete left[id]
+      if(this.gear.weapon===id)this.gear.weapon=weapon='ribbon'
+      if(id==='heart'){this.max--;this.hp=Math.min(this.hp,this.max)}
+      if(id==='boots')p.jumps=Math.min(p.jumps,this.jumps)
+      this.event('expired',id)
+    }
+    if(aim&&!this.cool&&weapon!=='ribbon'){const n=this.booms.length;launch(this,weapon);if(this.booms.length>n)noise(this,'weapon')}
+    else if(aim&&!this.cool){
+      this.cool=.245
+      const angle=Math.atan2(p.dy,p.dx)
+      for(const offset of perks.has('fan')?[0,-.28,.28]:[0]){
+        const dx=Math.cos(angle+offset),dy=Math.sin(angle+offset)
+        this.shots.push({x:p.x+dx*13,y:p.y-19+dy*13,vx:dx*266,vy:dy*266,color:this.serial++%5,trail:[],age:0})
+      }
+      this.event('blaster');noise(this,'ribbon')
+    }
+    fly(this,dt)
+    this.shots=this.shots.filter(s=>{
+      s.trail.push({x:s.x,y:s.y})
+      if(s.trail.length>21)s.trail.shift()
+      const curl=4.6*(Math.sin((s.age+dt)*35)-Math.sin(s.age*35))
+      s.age+=dt
+      s.x+=dt*s.vx-curl*s.vy/266
+      s.y+=dt*s.vy+curl*s.vx/266
+      const e=this.enemies.find(e=>Math.abs(s.x-e.x)<16&&Math.abs(s.y-e.y+15)<19&&e.stun<3.4)
+      if(e){
+        this.wrap(e,s.color,s.vx*.62)
+        return false
+      }
+      return s.age<1.25&&s.x>(level.rooms&&!this.fight?roomAt(level,p.x)*640+14:0)&&s.x<(level.rooms&&!this.fight&&roomAt(level,p.x)<level.rooms-1?roomAt(level,p.x)*640+626:level.end||level.width)&&s.y>top&&s.y<floor+3
+    })
+
+  }
+  scoop(held){
+    if(held('KeyE')||this.nearElf()){
+      this.enemies=this.enemies.filter(e=>{
+        if(!this.canBag(e))return true
+        this.bagged++;this.pay(e);this.caught.add(e.voice);this.event("scoop",e);this.event('paper')
+        if(this.bagged%4===0&&this.hp<this.max){this.hp++;this.event('cookie')}
+        return false
+      })
+    }
+  }
   // In the workshop only the elves in Santa's room are awake. The rest wait behind their walls.
   step(dt,keys){
     if(!this.level.rooms||this.fight||this.cleared)return this.live(dt,keys)
@@ -240,6 +300,8 @@ export class Runner{
     const pressed=k=>held(k)&&!this.last.has(k)
     const p=this.player
     sleepers(this,dt,keys);if(this.status!=='play')return
+    if(aloft(this)&&soar(this,dt,keys,held,pressed))return
+    letGo(this,pressed)
     const run=+held('KeyD')-held('KeyA')
     p.moving=!!run||!!this.rush
     if(run)p.facing=run
@@ -273,7 +335,7 @@ export class Runner{
       const grip=dt*(p.ground?(run?270:100)*hold:360)
       p.vx+=clamp(goal-p.vx,-grip,grip)
     }else p.vx=goal
-    p.x=clamp(p.x+dt*(this.rush?450*this.direction:p.vx),(this.fight||this.cleared)&&(!level.tall||level.flights)?level.arena.x+20:edge,(this.fight||this.cleared)&&level.flights?level.arena.x+level.arena.w-20:(level.boss&&level.end||level.width)-edge)
+    p.x=clamp(p.x+dt*(this.rush?450*this.direction:p.vx+(p.fling||0)),(this.fight||this.cleared)&&(!level.tall||level.flights)?level.arena.x+20:edge,(this.fight||this.cleared)&&level.flights?level.arena.x+level.arena.w-20:(level.boss&&level.end||level.width)-edge)
     if(level.rooms&&!this.fight&&!this.cleared&&oldX<level.width){const at=roomAt(level,oldX);p.x=clamp(p.x,at*640+30,at===level.rooms-1?1e9:at*640+610)}
     if(this.ambush){const [l,r]=bounds(this.ambush);p.x=clamp(p.x,l+20,r-20)}
     if(!this.rush)p.vy+=dt*584
@@ -319,52 +381,13 @@ export class Runner{
       if(p.jumps===this.jumps)p.jumps--
     }
 
+    swing(this,dt);if(this.webs.length)webs(this)
+    if(this.sleigh&&!this.fight&&!this.cleared)p.x=Math.max(p.x,level.fly.to+24)
     splash(this,dt);if(this.status!=='play')return
     const reached=p.x
     blockMovement(this,oldX,old)
     if(p.x!==reached)p.vx=0
-    // Q swaps between the free ribbon blaster and the boomerang, once it is bought.
-    if(pressed('KeyQ')){
-      const owned=['ribbon',...['boomerang','snowball','gumdrop'].filter(w=>perks.has(w))]
-      if(owned.length>1){this.gear.weapon=owned[(owned.indexOf(this.gear.weapon||'ribbon')+1)%owned.length];this.event('weapon',this.gear.weapon)}
-    }
-    let weapon=perks.has(this.gear.weapon)?this.gear.weapon:'ribbon'
-    const left=this.gear.clock??={}
-    for(const id of [...perks]){
-      left[id]=(left[id]??ITEM_TIME)-dt
-      if(left[id]>0)continue
-      perks.delete(id);delete left[id]
-      if(this.gear.weapon===id)this.gear.weapon=weapon='ribbon'
-      if(id==='heart'){this.max--;this.hp=Math.min(this.hp,this.max)}
-      if(id==='boots')p.jumps=Math.min(p.jumps,this.jumps)
-      this.event('expired',id)
-    }
-    if(aim&&!this.cool&&weapon!=='ribbon'){const n=this.booms.length;launch(this,weapon);if(this.booms.length>n)noise(this,'weapon')}
-    else if(aim&&!this.cool){
-      this.cool=.245
-      const angle=Math.atan2(p.dy,p.dx)
-      for(const offset of perks.has('fan')?[0,-.28,.28]:[0]){
-        const dx=Math.cos(angle+offset),dy=Math.sin(angle+offset)
-        this.shots.push({x:p.x+dx*13,y:p.y-19+dy*13,vx:dx*266,vy:dy*266,color:this.serial++%5,trail:[],age:0})
-      }
-      this.event('blaster');noise(this,'ribbon')
-    }
-    fly(this,dt)
-    this.shots=this.shots.filter(s=>{
-      s.trail.push({x:s.x,y:s.y})
-      if(s.trail.length>21)s.trail.shift()
-      const curl=4.6*(Math.sin((s.age+dt)*35)-Math.sin(s.age*35))
-      s.age+=dt
-      s.x+=dt*s.vx-curl*s.vy/266
-      s.y+=dt*s.vy+curl*s.vx/266
-      const e=this.enemies.find(e=>Math.abs(s.x-e.x)<16&&Math.abs(s.y-e.y+15)<19&&e.stun<3.4)
-      if(e){
-        this.wrap(e,s.color,s.vx*.62)
-        return false
-      }
-      return s.age<1.25&&s.x>(level.rooms&&!this.fight?roomAt(level,p.x)*640+14:0)&&s.x<(level.rooms&&!this.fight&&roomAt(level,p.x)<level.rooms-1?roomAt(level,p.x)*640+626:level.end||level.width)&&s.y>top&&s.y<floor+3
-    })
-
+    this.arms(dt,held,pressed,aim)
     if(this.cookie&&!this.cookie.taken&&near(this.cookie,p,22,26)){this.cookie.taken=true;this.event('life')}
     checkpoints(this);ambushes(this)
     // The cellar goes down: Santa reaches the boss on the floor. The chimney goes up to the roof.
@@ -426,13 +449,8 @@ export class Runner{
       this.carried++;this.event('paper')
       return false
     })
+    this.scoop(held)
     if(held('KeyE')||this.nearElf()){
-      this.enemies=this.enemies.filter(e=>{
-        if(!this.canBag(e))return true
-        this.bagged++;this.pay(e);this.caught.add(e.voice);this.event("scoop",e);this.event('paper')
-        if(this.bagged%4===0&&this.hp<this.max){this.hp++;this.event('cookie')}
-        return false
-      })
       if(held('KeyE')&&this.nearBoss()){
         this.gear.candy+=10
         // In a journey the way to the next room opens. Otherwise the level ends here.

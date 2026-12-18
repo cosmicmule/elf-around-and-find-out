@@ -3,6 +3,8 @@
 import {paint,net,parlor,house,ready} from './route.js'
 import {santa,elf} from './sprites.js'
 import {wall,parlorRooms} from './rooms.js'
+import {roofTop} from './intro.js'
+import {drawRig} from './sleigh.js'
 import {W,H} from './view.js'
 import {sprite} from './cellar.js'
 import {shopArt} from './workshop.js'
@@ -18,6 +20,12 @@ export function drawExit(c,g,t){
  // The cellar stairs are painted on the wall, so only the arrow is needed.
  if(e.painted&&sprite('wall')){
   if(open){const bob=Math.round(Math.sin(t*6)*3);glow(x,y-30,60,'#ffb85066');for(let i=0;i<7;i++)rect(x-i,y-71-i+bob,i*2+1,1,'#ffe374');rect(x-2,y-84+bob,5,8,'#ffe374')}
+  return
+ }
+ // On the roof the way on is Santa's own sleigh.
+ if(e.kind==='sleigh'){
+  drawRig(c,x-30,y-8,t,false)
+  if(open){const bob=Math.round(Math.sin(t*6)*3);glow(x,y-30,60,'#ffb85066');for(let i=0;i<7;i++)rect(x-i,y-91-i+bob,i*2+1,1,'#ffe374');rect(x-2,y-104+bob,5,8,'#ffe374')}
   return
  }
  arch(rect,x,y,46,84,open?'#3a1d2b':'#24152a')
@@ -56,6 +64,7 @@ export class Passage{
  // Santa walks by himself. Holding run or pressing dash hurries him along.
  update(dt,keys){
   this.t+=dt
+  if(this.kind==='sleigh'){this.x=-24+this.t*150;const step=Math.floor(this.x/48);if(this.x<200&&step!==this.step){this.step=step;this.foot=true}return this.t>4.6}
   const fast=keys.has('KeyD')||keys.has('ShiftLeft')||keys.has('ShiftRight')
   this.x+=dt*(this.scene?fast?400:280:fast?235:165)
   const step=Math.floor(this.x/(this.scene?50:48));if(step!==this.step){this.step=step;this.foot=true}
@@ -90,9 +99,20 @@ export class Passage{
   c.restore()
   for(let i=0;i<18;i++)rect((i*71+t*9)%W,(i*47+t*14)%H,1,1,'#e8d8ff')
  }
+ // Santa climbs in, the reindeer pull, and off they go after Kevin's balloon.
+ takeoff(c){
+  const t=this.t,up=Math.max(0,t-2),x=230+up*up*62,y=290-up*up*34-Math.max(0,up-.6)*10
+  c.save();c.imageSmoothingEnabled=false;roofTop(c,t)
+  const bx=430+t*22,by=110-t*7,{rect}=paint(c);for(let i=0;i<8;i++){c.fillStyle=i%2?'#fff4d2':'#e8324a';c.beginPath();c.moveTo(bx,by+14);c.ellipse(bx,by,22,26,0,Math.PI*2*i/8,Math.PI*2*(i+1)/8);c.fill()}rect(bx-9,by+34,18,12,ink);rect(bx-8,by+35,16,10,'#c98343')
+  c.save();c.translate(bx,by+36);c.scale(.8,.8);elf(c,0,0,-1,false,t,false,0);c.restore()
+  c.translate(x,y);c.rotate(-Math.min(.3,up*.2));c.scale(1.7,1.7);drawRig(c,0,0,t,up>0)
+  if(t<1.5){c.restore();c.save();c.imageSmoothingEnabled=false;c.translate(Math.round(this.x),296);c.scale(2.2,2.2);santa(c,0,0,1,0,true,t,'blaster');c.restore();return}
+  c.save();c.translate(-4,-6);c.scale(1.2,1.2);santa(c,0,0,1,0,false,t,'blaster');c.restore();drawRig(c,0,0,t,up>0,true);c.restore()
+ }
  draw(c){
   const {rect,glow,piece}=paint(c),t=this.t,{kind}=this
   if(this.scene){this.cellar(c);return}
+  if(kind==='sleigh'){this.takeoff(c);return}
   c.save();c.imageSmoothingEnabled=false
   const backdrop=wall(parlorRooms,kind==='stairs'?1:0)
   if(this.look==='workshop'&&ready(shopArt)){c.imageSmoothingEnabled=true;c.drawImage(shopArt,181,0,1218,685,0,0,W,H);rect(0,0,W,H,'#1a0c2755')}

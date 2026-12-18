@@ -11,7 +11,7 @@ Loading screen (Codex) — scroll.html uses art/boot-moonlit.png and art/boot-wo
 1. Use the local checkout `/Volumes/working/AI_videos/3d_portfolio/seasons-beatings` on `claude/boss-levels`. The remote is the GitHub repository elf-around-and-find-out. Pushing this branch publishes the game to GitHub Pages, so push only when Manny asks. Check `git status --short`, `git log -1 --oneline` and the active-work table in [AGENTS.md](AGENTS.md). Preserve local edits.
 2. Open [the active game](http://127.0.0.1:47251/scroll.html). If the server is stopped, run `python3 -m http.server 47251 --bind 127.0.0.1` from the checkout. The root page is an older game.
 3. Codex delivered the living-room walls, the cellar art and the gingerbread UI on 2026-12-18, and Claude wired them in. See “Codex art wired in” below.
-4. Playtest the denser patrols and ranged enemies before adding more. The shop weapons, the cellar and the toy workshop are built. The grand staircase, the bathroom and the kids’ bedroom are built too. The next missing room is the attic. See [build order](ROADMAP.md#build-order-manny) and the separate candidate list. Manny has not selected the proposed new enemy variants.
+4. Playtest the denser patrols and ranged enemies before adding more. The shop weapons, the cellar and the toy workshop are built. Every room of the first house is built, through to the delivery ending. Next are Codex’s art and then the town map. See [build order](ROADMAP.md#build-order-manny) and the separate candidate list. Manny has not selected the proposed new enemy variants.
 5. Keep ElevenLabs credentials out of Git. Local audio playback needs no key. Follow the existing connection notes below and ask Manny before spending credits.
 
 ## Current implementation
@@ -56,6 +56,19 @@ Manny said "move onto the next level". The staircase sits between the kitchen an
 - Runaway ornaments (`tumble` in src/obstacles.js) roll down two flights from a rattling chute. A ribbon pops them. Picture frames fall on two landings.
 - **The Banister Twins** (src/boss.js `twins`): 26 wraps, Hard 24, one ribbon bar for both. They throw gift tags, slide down one at a time, then both at once and bump heads (dizzy, worth 2 a wrap). Placeholder drawing is `twinElf` in src/boss-art.js.
 - Scenery (src/stairs.js) is Claude's placeholder. The brief is “Codex task: art for the grand staircase” in ROADMAP.md.
+
+## Attic, rooftop, Kevin and the ending, levels 8 and 10 (Claude, 2026-12-18, committed)
+
+Manny said "ok lets do those levels". The first house is now complete from the intro to the ending.
+
+- **Attic** (`attic` in src/levels.js, scenery and darkness in src/attic.js): holes of itchy fluff (`spills`, `skin:'fluff'`) are crossed on lantern ropes (src/ropes.js, `ropes`). Santa catches one in mid-air, jumps to let go and keeps some of its speed (`p.fling`). Grabbed lanterns stay lit (`g.lanterns`). Cobweb curtains (`webs`) slow him until a ribbon or dash tears them. `spider` is a new trap in src/obstacles.js.
+- **Granny Cobweb** (src/boss.js `granny`): 28 wraps, Hard 18. Rolls yarn, spits webs that slow Santa, swings across the room and gets tangled (worth 2 a wrap). A ribbon on a sleigh bell (`b.bells`) also stuns her, because she hates music. Angry, she calls spiders. The simulated players do not aim for bells, so people have it easier.
+- **Rooftop flight** (src/sleigh.js, `rooftop`): `soar` replaces the whole step while `aloft(g)`. The view scrolls by itself, WASD steers, Shift dashes. Pilots come from `squadron`, so the 25/45/75 counts hold. `sky` lists chimneys, light strings and fireworks. Stolen gifts float down on parachutes. Landing at `fly.to` returns every stolen gift. src/runner.js now has `arms` and `scoop`, shared by walking and flying.
+- **Kevin** (`kevin`): 34 wraps, Hard 25. Speech, laminated demands, megaphone rings (jump low, stay down for high), tricks borrowed from four bosses, and a joyride in Santa’s sleigh that ends in a crash (worth 2). Every tenth of the bar crosses a demand off the big list. He uses his recorded lines 18 to 21, and 22 in the ending. No credits were spent.
+- **Ending** (src/ending.js): gifts under the tree one by one, Kevin rips out of the sack and leaves by balloon, then one bright house in a dark town. Any key moves on. Practice > Rooftop shows it too.
+- The chimney now has an exit: Santa boards the sleigh (`exit.kind:'sleigh'`, `takeoff` in src/passage.js).
+- Scenery is Claude’s placeholder. Briefs are “Codex task: art for the attic” and “Codex task: art for the rooftop and the ending” in ROADMAP.md.
+- Checks: boss-check on all difficulties (Kevin 25/33 and Granny 35/34 of 40 on Normal/Hard, all wins on Easy), level-check for both levels on all difficulties, every other node and browser check, and the whole journey from cellar to ending with no page errors. Not played by a person yet.
 
 ## Kids’ bedroom, level 7 (Claude, 2026-12-18, committed)
 
@@ -370,6 +383,6 @@ The voice test checks clip selection and queueing. Inspect screenshot tests visu
 
 ## Next
 
-Follow ROADMAP.md. The next room is the attic.
+Follow ROADMAP.md. The first house is complete. Wire in Codex’s bedroom art when Manny says it is ready.
 
 Update this handoff and ROADMAP.md after major decisions, including what was tested and what remains unfinished.

@@ -3,7 +3,12 @@ import {Captures,kevinLines} from './elf-lines.js'
 import {Runner} from './runner.js'
 import {drawRoute,paint} from './route.js'
 import {drawRibbon,drawWrap,drawScoop} from './ribbons.js'
-import {kitchen,parlor,chimney,cellar,workshop,stairs,bathroom,bedroom} from './levels.js'
+import {kitchen,parlor,chimney,cellar,workshop,stairs,bathroom,bedroom,attic,rooftop} from './levels.js'
+import {drawAttic,drawAtticDark} from './attic.js'
+import {drawRooftop} from './rooftop.js'
+import {drawRopes} from './ropes.js'
+import {aloft,skyView,drawRig,drawPlane} from './sleigh.js'
+import {Ending} from './ending.js'
 import {drawBathroom} from './bathroom.js'
 import {drawBedroom} from './bedroom.js'
 import {drawBeds,drawPeek,drawNoise} from './sleep.js'
@@ -38,7 +43,7 @@ const mixer=new Mixer({music:30,effects:54,voices:100})
 mixer.externalVoices=true
 const captures=new Captures(mixer)
 mixer.theme('title')
-const levels={cellar,workshop,parlor,kitchen,stairs,bathroom,bedroom,chimney}
+const levels={cellar,workshop,parlor,kitchen,stairs,bathroom,bedroom,attic,chimney,rooftop}
 let hearts=5,level=parlor,run,mode,cam=0,camY=0,last=performance.now(),grab=[],facing=1,notice='',until=0
 // A journey lasts until the cookies run out. Practice rounds use the same rules for one level.
 let trip=null,shop=null,passage=null,intro=null,told=false,scene=null
@@ -113,7 +118,7 @@ function musicIcon(){
 }
 function practice(){
  screen('title',`<section class="story"><h1>Practice</h1>
- <div class="row"><button class="primary" data-go="cellar">Cellar</button><button data-go="workshop">Workshop</button><button data-go="parlor">Living room</button><button data-go="kitchen">Kitchen</button><button data-go="stairs">Staircase</button><button data-go="bathroom">Bathroom</button><button data-go="bedroom">Bedroom</button><button data-go="chimney">Chimney</button></div>
+ <div class="row"><button class="primary" data-go="cellar">Cellar</button><button data-go="workshop">Workshop</button><button data-go="parlor">Living room</button><button data-go="kitchen">Kitchen</button><button data-go="stairs">Staircase</button><button data-go="bathroom">Bathroom</button><button data-go="bedroom">Bedroom</button><button data-go="attic">Attic</button><button data-go="chimney">Chimney</button><button data-go="rooftop">Rooftop</button></div>
  <div class="row"><button data-go="tale">Replay intro</button><button data-go="menu">Back</button></div></section>`)
 }
 // Walk out of one room, through the house and into the next without a break.
@@ -150,6 +155,11 @@ const banner=()=>{const s=stages[trip.stage];return '<div class="banner"><b>'+(t
 function finish(){
  const won=run.status==='won',s=stages[trip.stage]
  if(won&&run.cleared){leave();return}
+ if(won&&level.boss==='kevin'){
+  // The last boss: deliver the gifts, then lose Kevin again.
+  trip.cleared.add(trip.stage);captures.reset();mixer.theme('title');const gifts=run.carried
+  play({kind:'ending',show:new Ending(gifts,(cue,i)=>{if(cue==='kevin')captures.kevin(i,{kevin:i});else if(cue==='santa')captures.santa(i,true);else mixer.play(cue)}),then:'menu'});return
+ }
  if(won){
   trip.cleared.add(trip.stage);captures.reset();captures.santa('win',true);mixer.theme('title')
   const more=trip.story&&next()>=0
@@ -158,7 +168,7 @@ function finish(){
  if(--trip.cookies<=0){caving();return}
  // One cookie buys another go, straight from the last lamp.
  pan();run.revive();hearts=run.hp;lastHud='';captures.stop()
- cam=clamp(run.player.x-W/2,0,Math.max(0,(level.end||level.width)-W));if(level.rooms&&!run.fight)cam=roomAt(level,run.player.x)*640;if(level.ride&&!run.fight)cam=rideView(run);if(level.tall){cam=(480-W)/2;camY=clamp(run.player.y-228,level.top,CEILING)}
+ cam=clamp(run.player.x-W/2,0,Math.max(0,(level.end||level.width)-W));if(level.rooms&&!run.fight)cam=roomAt(level,run.player.x)*640;if(level.ride&&!run.fight)cam=rideView(run);if(aloft(run))cam=skyView(run);if(level.tall){cam=(480-W)/2;camY=clamp(run.player.y-228,level.top,CEILING)}
  keys.clear();headline('🍪 Cookie lost!',trip.cookies+(trip.cookies===1?' cookie':' cookies')+' left. '+(run.fight?'Back to the boss.':'Back to the last lamp.'))
 }
 // A banner slides over the action without stopping it.
@@ -182,7 +192,7 @@ function caveStep(dt){
  // Without a clip the words stay up long enough to read.
  if(!captures.cave(q.lines[now].clip,()=>{if(scene===q&&q.at===now)q.until=q.t+.5}))q.until=q.t+3.2
 }
-function endScene(){const {then}=scene;scene=null;action(then)}
+function endScene(){if(scene.kind==='ending'&&!scene.show.skip())return;const {then}=scene;scene=null;action(then)}
 function info(paused){
  if(paused){screen('pause',`<div class="paused"><h1>Paused</h1><div class="row"><button class="primary" data-go="resume">▶ Resume</button><button data-go="settings">Settings</button><button data-go="menu">Title</button></div><p class="small">${modes[trip.gear.mode].name} difficulty · A/D run · Space jump twice · Hold arrows to tie · Walk up to bag · E boss/shop · S drop · Shift dash · F full screen</p></div>`);return}
  screen('title',`<section class="story"><h1>Controls</h1><div class="keys"><span><b>A / D</b> run</span><span><b>Space</b> jump twice</span><span><b>Hold arrows</b> tie elves</span><span><b>Walk up</b> auto-bag tied elves</span><span><b>E</b> boss or shop</span><span><b>S</b> drop down</span><span><b>Shift</b> dash</span><span><b>F</b> full screen</span><span><b>Esc</b> pause</span></div>
@@ -195,6 +205,10 @@ function event(sound,e){
   if(!run?.rally){captures.say(sound,e)}
   return
  }
+ if(sound==='kevin'){captures.reset();captures.kevin(e.i,e.who);return}
+ if(sound==='lantern'){notice=run.lanterns.size===1?'Got it! Jump to let go':'Lantern lit!';until=run.time+1.4;mixer.play('coin');return}
+ if(sound==='bell'){mixer.play('cookie');return}
+ if(sound==='landed'){headline('Kevin’s roof ▶','Out you hop. The flight is over');mixer.play('level');return}
  if(sound==='chant'){captures.kevin(e.i,e.who);return}
  if(run?.rally&&sound==='theft'){mixer.play(sound);notice='Gift stolen! Wrap the thief!';until=run.time+1.7;return}
  if(sound==='megaphone'){mixer.play('boing');return}
@@ -332,7 +346,9 @@ function drawWay(t){
 function draw(){
  const {time:t,player:p}=run
  c.save();c.translate(-cam,-Math.round(camY*3)/3)
- if(level.id==='cellar'){drawCellar(c,Math.round(camY*3)/3,t);drawCellarProps(c,run)}
+ if(level.ropes){drawAttic(c,run,cam,t);drawProps(c,run)}
+ else if(level.fly)drawRooftop(c,run,cam,t)
+ else if(level.id==='cellar'){drawCellar(c,Math.round(camY*3)/3,t);drawCellarProps(c,run)}
  else if(level.flights){drawStairs(c,Math.round(camY*3)/3,t);drawClimb(c,run);drawProps(c,run)}
  else if(level.tall){drawChimney(c,Math.round(camY*3)/3,t);drawClimb(c,run);drawProps(c,run)}
  else if(level.ride){drawBathroom(c,run,cam,t);drawProps(c,run)}
@@ -343,6 +359,7 @@ function draw(){
  drawObstacles(c,run,cam,W);drawShelves(c,run);drawKevin(c,run,t);drawWay(t);drawDoor(c,run);drawSigns(c,run);drawChecks(c,run,t);drawCookie(c,run,t);drawGate(c,run);drawAmbush(c,run);drawExit(c,run,t)
  // The cellar is dark: the room fades out beyond Santa's circle of light, but every elf and shot stays visible.
  if(level.dark){drawCellarDark(c,run,Math.round(camY*3)/3);drawSigns(c,run);drawDoor(c,run)}
+ if(level.ropes){drawAtticDark(c,run,cam,Math.round(camY*3)/3);drawSigns(c,run);drawDoor(c,run);drawRopes(c,run,cam,W)}
  drawTubBack(c,run);drawHazards(c,run)
  for(let item of run.items){
  figure(item.x,item.y,1.45,()=>gift(c,0,0))
@@ -354,7 +371,9 @@ function draw(){
  const talks=!(run.sleep?.look>0)&&(yelling||captures.active&&captures.speaker===e||run.rally&&!e.stun&&e.vy!==undefined&&beat(run.rally)?.[0]==='+'&&Math.abs(e.x-run.rally.spot.x)<300&&Math.abs(e.y-run.rally.spot.y)<290)
  const readyRush=e.rushAt>t
  const still=run.sleep?.look>0||readyRush||e.stun||e.wind||e.squat||e.slip
+ const pilot=e.sky&&!run.sleigh?.landed;if(pilot&&!e.stun)c.save(),c.beginPath(),c.rect(e.x-60,e.y-90,120,84),c.clip()
  figure(e.x,e.y+(e.squat?4:0),1.25,()=>{if(e.squat)c.scale(1.12,.84);elf(c,0,0,e.dx,!still,e.rev||e.charge||e.rushAt?t*2:t,e.carrying,e.voice,flap(talks))})
+ if(pilot){if(!e.stun)c.restore();drawPlane(c,e,t)}
  if(level.ride&&e.home===244&&!e.hopx&&e.x<level.arena.x-105)drawDuck(c,e,t)
  drawThrow(c,e,t)
  if(level.jobs)drawTell(c,e,t)
@@ -382,7 +401,9 @@ function draw(){
  drawDark(c,run)
  drawBoss(c,run)
  if(run.hit&&Math.floor(t*12)%2)c.globalAlpha=.5
- figure(p.x,p.y,1.32,()=>santa(c,0,0,p.dx,p.dy,p.moving||!p.ground,t,'blaster',flap(captures.santaTalks)))
+ const flying=aloft(run);if(flying)drawRig(c,p.x,p.y,t)
+ figure(p.x,p.y-(flying?8:0)+(flying?Math.sin(t*4)*1.5:0),1.32,()=>santa(c,0,0,p.dx,p.dy,!flying&&(p.moving||!p.ground),t,'blaster',flap(captures.santaTalks)))
+ if(flying)drawRig(c,p.x,p.y,t,true,true)
  c.globalAlpha=1
  drawPeek(c,run,cam,W,camY,H);drawFlood(c,run,camY);drawTubFront(c,run);drawWater(c,run,cam)
  grab=grab.filter(e=>t-e.start<1.45)
@@ -394,7 +415,8 @@ function draw(){
  }
  const target=run.nearElf()
  const b=run.fight
- if(b&&!run.rally&&shouting(b,t))tag(b.demand,b.x,b.y-b.h-18)
+ if(b?.line)tag('KEVIN: '+kevinLines[b.line.i].toUpperCase(),b.x,b.y-b.h-18-(Math.abs(b.x-p.x)<210?24:0))
+ else if(b&&!run.rally&&shouting(b,t))tag(b.demand,b.x,b.y-b.h-18)
  const voice=captures.speaker,chant=run.rally&&beat(run.rally)
  if(chant&&(voice!==run.rally.who||!captures.subtitle)){
   const all=chant[0]==='+',e=all?run.rally.crowd:run.rally.who
@@ -437,6 +459,7 @@ function frame(now){
  if(scene.kind==='cave'){
   caveStep(dt);const now=scene.lines[scene.at]
   drawCave(c,scene.t,{promises:scene.lines.slice(1,scene.at+1).map(l=>l.demand),words:scene.done?'':now?.text,talk:!scene.done&&scene.at>=0&&scene.until===1e9,done:scene.done})
+ }else if(scene.kind==='ending'){scene.t+=dt;scene.show.update(dt);scene.show.draw(c,!!captures.active)
  }else{scene.t+=dt;drawBagged(c,scene.t,scene)}
  }else if(!run){
  winter(c,now)
@@ -457,6 +480,8 @@ function frame(now){
  if(level.tall)low=high=(480-W)/2
  else if(run.fight||run.cleared)low=high=level.arena.x
  else if(run.ride)low=high=cam=rideView(run)
+ else if(aloft(run))low=high=cam=skyView(run)
+ else if(run.sleigh)low=level.fly.to
  else if(run.ambush)low=high=bounds(run.ambush)[0]
  else if(level.rooms&&p.x<level.width)low=high=roomAt(level,p.x)*640
  const dest=clamp(p.x-W/2+facing*70,low,high),ease=1-Math.exp(-(run.fight||run.ambush?3:6)*dt)

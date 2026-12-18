@@ -124,7 +124,7 @@ export function drawTrees(c,cameraX,time,treesState=trees){
    c.save();c.translate(x,y)
    glow(0,-42,65,'#ffcf483b')
    rect(-1,-21,9,20,'#1d1022');rect(0,-21,7,20,'#8d5130')
-   for(let u=-36;u<43;u+=6){const k=Math.abs(u-2)/40;c.fillStyle=(u/6|0)%2?'#17513a':'#1f6a43';c.beginPath();c.moveTo(u-5,-38);c.lineTo(u+11,-38);c.lineTo(u+3,-14-k*12);c.fill()}
+   for(let u=-36;u<31;u+=6){const k=Math.abs(u-2)/40;c.fillStyle=(u/6|0)%2?'#17513a':'#1f6a43';c.beginPath();c.moveTo(u-5,-38);c.lineTo(u+11,-38);c.lineTo(u+3,-14-k*12);c.fill()}
    if(ready(parlor)){
      c.save();c.beginPath()
      for(const [a,b] of [[-4,-105],[5,-105],[13,-95],[8,-86],[20,-78],[18,-68],[29,-61],[24,-54],[36,-42],[31,-39],[44,-27]])c.lineTo(a,b)

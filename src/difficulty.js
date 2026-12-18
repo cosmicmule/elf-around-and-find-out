@@ -44,6 +44,10 @@ const extras={
   spawns:[{voice:1,x:800,y:165},{voice:3,x:3990,y:165},{voice:5,x:2240,y:244}],
   traps:[{kind:'rail',x:2180},{kind:'tap',x:4020,period:3.2,on:1.3}]
  },
+ attic:{
+  spawns:[{voice:1,x:1410,y:125},{voice:3,x:2540,y:244},{voice:5,x:4880,y:125}],
+  traps:[{kind:'spider',x:1090,period:3},{kind:'jack',x:2390},{kind:'spider',x:4640,period:2.6}]
+ },
  bedroom:{
   spawns:[{voice:1,x:1330,y:180},{voice:3,x:2790,y:137},{voice:5,x:3480,y:120}],
   traps:[{kind:'squeak',x:1390},{kind:'jack',x:3700},{kind:'squeak',x:4250}]

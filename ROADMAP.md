@@ -304,6 +304,61 @@ The level is built and playable from Practice > Bedroom. Everything below replac
 
 **D. Props**, RGBA, in `art/bedroom/`: `wardrobe.png`, 162 × 450, a tall wooden wardrobe; `cushion.png`, four 180 × 90 floor cushions in a row; `squeaky.png`, two 72 × 96 frames of a rubber duck, normal and squashed; `pillow.png`, 72 × 48; `feather.png`, 84 × 48; `lava.png`, 320 × 78, a red and orange rug that looks like lava and repeats sideways.
 
+## Codex task: art for the attic
+
+The level is built and playable from Practice > Attic. Everything below replaces placeholder drawings in src/attic.js, src/ropes.js, src/obstacles.js and src/boss-art.js. Same size and style rules as the kids’ bedroom: warm, detailed cartoon pixel art at night. Code lays darkness over the walls and cuts light around Santa and the lanterns, so paint the walls at normal brightness, as if lit by a warm lamp.
+
+**A. Nine walls**, RGB PNG, 1920 × 1002, `art/rooms/attic-0.png` to `attic-8.png`, drawn at (640 × index, −90), 640 × 334. Code draws the floorboards, pits of fluff, shelves, ropes, lanterns, cobweb curtains, spiders and signs. Round moonlit windows sit at world x 300, 960, 1290, 2420, 3060 and 4760, y 0, 44 px radius. Please paint them in those places. Keep y 450 to 950 low in contrast.
+
+| File | Scene |
+| --- | --- |
+| 0 | Trunks, hat boxes and old coats |
+| 1 | Last summer’s things and a brass telescope at the window |
+| 2 | Old toys, with a big rocking horse |
+| 3 | WRONG HOLIDAYS: pumpkins, a giant Easter bunny, painted eggs |
+| 4 | Grandfather clocks that all disagree, and a large gear |
+| 5 | The dress-up corner: dressmaker’s dummies, capes and a tall mirror. Leave x 80 to 180 plain below y 600 for Mrs. Claus’s door |
+| 6 | The music room nobody may use: piano, gramophone, a crossed-out NO SINGING sign |
+| 7 | Heaps of yarn, and more and more cobwebs |
+| 8 | The boss arena, Granny’s parlour: one huge web, yarn shelves at both sides and a QUIET PLEASE banner. Keep the middle calm |
+
+**B. Granny Cobweb**, `art/attic/granny.png`, RGBA, 128 × 128 cells, facing left, feet on row 120, about 90 px tall. A tiny, very old, cross elf with a white bun full of knitting needles, round spectacles, a web-patterned shawl, a purple dress and spider slippers.
+
+| Row | Frames | Action |
+| --- | --- | --- |
+| 0 | 4 | Knitting and rolling yarn |
+| 1 | 3 | Spitting a web |
+| 2 | 2 | Climbing her thread |
+| 3 | 2 | Swinging on the thread |
+| 4 | 4 | Tangled in pink yarn, dizzy |
+| 5 | 2 | Hands over her ears |
+| 6 | 2 | Tied in ribbon |
+
+**C. Props**, RGBA, in `art/attic/`: `lantern.png`, two 66 × 120 frames with a gold ring below, unlit and lit; `web.png`, two 132 × 222 frames of a cobweb curtain, whole and torn; `spider.png`, four 96 × 84 frames of a friendly purple wind-up spider in a red hat; `yarn.png`, three 54 × 54 balls; `bell.png`, two 96 × 108 frames of a sleigh bell, bright and cobwebbed; `fluff.png`, 320 × 78, pink loft insulation that repeats sideways.
+
+## Codex task: art for the rooftop and the ending
+
+Playable from Practice > Rooftop. The first two thirds are a flight, then Santa walks on Kevin’s roof. Placeholders are in src/rooftop.js, src/sleigh.js, src/boss-art.js and src/ending.js. The far background is art/skyline.png and may stay.
+
+**A. Roofs**, RGBA, in `art/rooftop/`: `homes.png`, four 720 × 500 snowy house tops in a row with lit windows and coloured lights, flat bottom edge; `ridge.png`, 960 × 90, Kevin’s snowy roof ridge, repeats sideways, walking line on row 6; `chimney.png`, 132 × 460, snow on top; `lights.png`, 48 × 600, a hanging string of lights; `rocket.png`, two 60 × 120 frames of a toy firework and its launch tube; `list.png`, 528 × 432, a blank laminated clipboard (code writes the ten demands).
+
+**B. The sleigh**, `art/rooftop/rig.png`, RGBA, six 560 × 260 frames facing right: an empty red and gold sleigh and one red-nosed reindeer galloping. Leave the seat clear, since code draws Santa or Kevin in it. `rig-front.png` is the same frames with only the near side of the sleigh, drawn over the rider.
+
+**C. Toy planes**, `art/rooftop/planes.png`, RGBA, 4 colours × 2 propeller frames, 192 × 120 cells, facing left, cockpit open and empty. `parachute.png`, four 168 × 168 wrapping-paper parachutes. `balloon.png`, 280 × 420, Kevin’s red and cream striped balloon with a basket.
+
+**D. Kevin as the boss**, `art/rooftop/kevin.png`, RGBA, 128 × 128 cells, facing left, feet on row 120, about 100 px tall. Keep his design exactly: green outfit, sunglasses, socks with sandals.
+
+| Row | Frames | Action |
+| --- | --- | --- |
+| 0 | 4 | Running |
+| 1 | 3 | Throwing a laminated sheet |
+| 2 | 3 | Shouting through the megaphone |
+| 3 | 2 | Riding, seated, holding reins |
+| 4 | 4 | Dizzy after the crash |
+| 5 | 2 | Tied in ribbon |
+
+**E. The ending**, RGB, 1920 × 1080, in `art/ending/`: `tree.png`, a living room on Christmas morning with a large tree centred at x 1212, floor line y 906, nothing under the tree; `town.png`, the whole town dark except one glowing house near (774, 852).
+
 ## Harder fights (December 18, committed)
 
 Manny asked for exploding ornaments with area damage, boss special moves, smarter bosses and elves, and that tied elves get freed by others. Built as described in CLAUDE.md. Open: whether candy drops should fall to about 3 per elf, and how the new fights feel in person.
@@ -327,9 +382,9 @@ Manny asked for exploding ornaments with area damage, boss special moves, smarte
 
    Start in `goods` in src/shop.js and the firing block in `step` in src/runner.js. Keep the ribbon blaster as the free weapon. Anything that stops an elf must go through `wrap`, so stolen gifts drop. Decide how Santa switches weapons (a key, shown on a wooden sign) and how each one counts against a boss (`open` in src/boss.js). Weapons live in `trip.gear`, so they last for the night.
 3. **The cellar, built 2026-12-18 as the new first level (placeholder art).** Santa crashes down the coal chute at the end of the intro and works down through the dark to Coal Cole on the floor. Level data `cellar` in src/levels.js (`tall`, `down`, `dark`, `start`), scenery and darkness in src/cellar.js, Cole in src/boss.js and src/boss-art.js. The control signs moved here from the living room. It is short (about 11 to 27 seconds for the simulated player against 40 to 60 for the living room), so it may want more height after Manny plays it. Art brief: “Codex task: art for the coal cellar”.
-4. **Built 2026-12-18 with placeholder art**: toy workshop (level 2), grand staircase (level 5), bathroom (level 6) and kids’ bedroom (level 7). **Still missing**: attic. Table and links between rooms are in CLAUDE.md.
-5. **Rooftop and Kevin.** The only time Santa faces Kevin directly. Five recorded Kevin lines wait for it (the last five in `kevinLines`).
-6. **The delivery ending.** Catching Kevin cuts to Santa putting the gifts he kept (`gear.gifts`) under the family’s tree. Then Kevin wriggles free and runs to the next, harder house. Finish one whole house before starting a second.
+4. **Built 2026-12-18 with placeholder art**: toy workshop (level 2), grand staircase (level 5), bathroom (level 6), kids’ bedroom (level 7) and attic (level 8). The bathroom boss room has Codex’s painting.
+5. **Built 2026-12-18 with placeholder art: rooftop and Kevin** (level 10). The sleigh flight, then Kevin himself with his recorded lines.
+6. **Built 2026-12-18: the delivery ending** (src/ending.js). The gifts Santa saved go under the tree, and Kevin escapes to the next house. The town map and the other seven houses are not built.
 
 ## Manny’s design decisions
 

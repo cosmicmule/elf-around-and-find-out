@@ -4,7 +4,7 @@ Updated December 17, 2026. Manny is handing development back to Claude. Codex ha
 
 ## Resume here
 
-December 19, evening — **Everything below is committed** (Manny approved) on local claude/boss-levels and pushed to GitHub as claude/family-basement, so notes that say “not committed” are out of date. The online game was not updated. Codex repainted the home gym (art/rooms/basement-1.png), because its top was stretched. The left ends of its two cream towels are still smudged.
+December 19, evening — **Everything below is committed** (Manny approved) on local claude/boss-levels and pushed to GitHub as claude/family-basement, so notes that say “not committed” are out of date. The online game was not updated. Codex repainted the home gym (art/rooms/basement-1.png), because its top was stretched. Codex then fixed its cream towels too.
 
 December 19 — Four things from Manny, none committed or published:
 

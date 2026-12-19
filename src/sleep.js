@@ -1,7 +1,9 @@
 // The children are asleep (Manny, 2026-12-17). Noise fills a meter. When it is full the nearest child stirs,
 // and everybody plays statues until they settle: the elves freeze too, and nothing but being seen can hurt Santa.
+import {inView} from './view.js'
 import {hurt} from './hazards.js'
 import {paint} from './route.js'
+import {pic,stamp} from './pics.js'
 const ink='#1d1022'
 // How loud things are, how quickly the house forgets, and how long a child takes to stir and settle (seconds).
 export const LOUD={ribbon:.03,weapon:.07,dash:.12,bounce:.07,bomb:.26,squeak:.36,ouch:.14,yell:.18}
@@ -49,9 +51,10 @@ export function drawBeds(c,g){
  const {rect,glow}=paint(c),t=g.time,s=g.sleep
  const oval=(x,y,q,r,k)=>{c.fillStyle=k;c.beginPath();c.ellipse(x,y,q,r,0,0,7);c.fill()}
  for(const l of g.level.platforms){
-  if(!l.bounce)continue
+  if(!l.bounce||!inView(l.x-40,l.y-90,l.w+80,220))continue
   const squash=l.sprung&&t-l.sprung<.35?Math.round(Math.sin((t-l.sprung)*26)*5*(1-(t-l.sprung)/.35)):0,y=l.y+Math.max(0,squash)
   if(l.cushion){
+   if(stamp(c,'cushion',Math.round(l.x/10)%4*180,0,180,90,l.x,y,l.w,30))continue
    const k=['#ff6fa0','#57c8ff','#ffd548','#8fe08a'][Math.round(l.x/10)%4]
    rect(l.x-2,y+4,l.w+4,27,ink);rect(l.x,y+5,l.w,24,k);rect(l.x-1,y-1,l.w+2,8,ink);rect(l.x+1,y,l.w-2,6,k);rect(l.x+3,y,l.w-6,2,'#ffffff88');rect(l.x,y+21,l.w,8,'#00000026');oval(l.x+l.w/2,y+16,4,3,'#fff6ec')
    for(const q of [l.x-3,l.x+l.w-2]){rect(q,y+8,5,5,'#ffe08a');rect(q,y+23,5,5,'#ffe08a')}
@@ -59,6 +62,20 @@ export function drawBeds(c,g){
   }
   const i=g.level.beds.findIndex(b=>b.x===l.x),n=Math.max(0,i),[quilt,trim]=quilts[n%8],x=l.x,w=l.w,bed=g.level.beds[i]
   const here=s&&s.kid===bed&&i>=0,stir=here&&s.warn>0,up=here&&s.look>0
+  if(pic('bed')&&pic('quilts')&&pic('children')){
+   // Painted bed, then the child, then the quilt. The king's two beds are lower, so they are drawn at three quarters.
+   const k=i<0?.75:1,bx=x+w/2-75*k,by=y-(i<0?37:51),row=n%8
+   if(i<0)c.drawImage(pic('bed'),bx,by,150*k,90*k);else stamp(c,'bed',0,0,450,270,bx,by)
+   if(i>=0){
+    const pose=up?4+Math.floor(t*2.5)%2:stir?2+Math.floor(t*9)%2:Math.floor(t*.9+n*.5)%2
+    stamp(c,'children',pose*96,row*96,96,96,bx+50/3,by+13)
+   }
+   if(i<0)c.drawImage(pic('quilts'),0,(x<5400?6:1)*72,300,72,bx+116/3*k,by+45*k,100*k,24*k);else stamp(c,'quilts',0,row*72,300,72,bx+116/3,by+45)
+   if(i<0)continue
+   if(!stir&&!up&&!s?.warn)for(let j=0;j<3;j++){const u=(t*.45+j/3+n*.2)%1;c.globalAlpha=1-u;c.font='bold '+(7+u*6)+'px Fredoka,sans-serif';c.textAlign='left';c.fillStyle='#dfe9ff';c.fillText('Z',bx+46+u*16,y-24-u*26);c.globalAlpha=1}
+   if(stir||up){const h=y-44,cx=bx+50/3+16;rect(cx-6.5,h-12,13,16,ink);rect(cx-5.5,h-11,11,14,'#fff6ec');c.font='bold 11px Fredoka,sans-serif';c.textAlign='center';c.fillStyle='#b5273c';c.fillText(up?'?':'!',cx,h)}
+   continue
+  }
   // Frame, legs and mattress.
   rect(x-9,y-34,10,74,ink);rect(x-7,y-32,6,70,'#a8642f');rect(x-7,y-32,2,70,'#d9954f');oval(x-4,y-36,6,6,ink);oval(x-4,y-36,4,4,'#ffd27a')
   rect(x+w-1,y-12,10,52,ink);rect(x+w+1,y-10,6,48,'#a8642f');rect(x+w+1,y-10,2,48,'#d9954f');oval(x+w+4,y-13,5,5,ink);oval(x+w+4,y-13,3.4,3.4,'#ffd27a')
@@ -80,8 +97,8 @@ export function drawBeds(c,g){
   rect(q0,y+14,x+w-q0,3,'#00000030')
   if(i<0)continue
   // A night-light, snores, and a question mark when they stir.
-  if(!s?.warn&&!up&&!(stir))for(let j=0;j<3;j++){const u=(t*.45+j/3+n*.2)%1;c.globalAlpha=1-u;c.font='bold '+(7+u*6)+'px monospace';c.fillStyle='#dfe9ff';c.fillText('Z',x+28+u*16,y-20-u*26);c.globalAlpha=1}
-  if(stir||up){const h=up?y-52:y-34;rect(x+13,h-12,13,16,ink);rect(x+14,h-11,11,14,'#fff6ec');c.font='bold 11px monospace';c.textAlign='center';c.fillStyle='#b5273c';c.fillText(up?'?':'!',x+19.5,h)}
+  if(!s?.warn&&!up&&!(stir))for(let j=0;j<3;j++){const u=(t*.45+j/3+n*.2)%1;c.globalAlpha=1-u;c.font='bold '+(7+u*6)+'px Fredoka,sans-serif';c.fillStyle='#dfe9ff';c.fillText('Z',x+28+u*16,y-20-u*26);c.globalAlpha=1}
+  if(stir||up){const h=up?y-52:y-34;rect(x+13,h-12,13,16,ink);rect(x+14,h-11,11,14,'#fff6ec');c.font='bold 11px Fredoka,sans-serif';c.textAlign='center';c.fillStyle='#b5273c';c.fillText(up?'?':'!',x+19.5,h)}
  }
 }
 // The whole room goes dim and one sleepy lamp shines while a child looks round.
@@ -98,6 +115,6 @@ export function drawNoise(c,g,H){
  if(!s||g.fight||g.cleared)return
  const {rect}=paint(c),t=g.time,y=H-27,k=s.warn>0||s.look>0?1:s.noise,hot=k>.7
  rect(8,y-3,134,22,'#24120f');rect(9,y-2,132,20,'#b8793f');rect(11,y,128,16,'#2a1418');for(let u=0;u<132;u+=7)rect(9+u,y-4+(u/7|0)%2,7,3,'#eef6ff')
- c.font='bold 9px monospace';c.textAlign='left';c.fillStyle=hot?'#ff8a8a':'#ffdb79';c.fillText(s.look>0?'FREEZE!':'SHHH',16,y+11)
+ c.font='bold 9px Fredoka,sans-serif';c.textAlign='left';c.fillStyle=hot?'#ff8a8a':'#ffdb79';c.fillText(s.look>0?'FREEZE!':'SHHH',16,y+11)
  for(let i=0;i<12;i++){const on=i/12<k,h=4+i*.7;rect(58+i*6.4,y+13-h,5,h,on?(i>8?(Math.sin(t*16)>0?'#ff4a56':'#ff8a8a'):i>5?'#ffc532':'#6fe08a'):'#55343a')}
 }

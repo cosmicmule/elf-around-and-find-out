@@ -1,5 +1,8 @@
 // The coal cellar, the first level. Santa works down from the coal chute at the top to the floor.
 // Codex painted art/rooms/cellar.png and art/cellar/. The older code drawings remain as loading fallbacks.
+import {alive} from './moves.js'
+import {cellarMoves} from './alive-rooms.js'
+import {picture} from './picture.js'
 import {paint} from './route.js'
 import {cellar,blowing} from './levels.js'
 import {dropAt} from './hazards.js'
@@ -9,8 +12,9 @@ const ink='#1d1022',SIDE=(W-480)/2,FLOOR=244
 const hash=(a,b)=>{const n=Math.sin(a*127.1+b*311.7)*43758.5453;return n-Math.floor(n)}
 const art={}
 if(typeof Image!=='undefined')for(const name of ['cole','ledges','pile','lumps','warning','lift','chain','grate','steam','fall','wall']){
- art[name]=new Image();art[name].src=name==='wall'?'./art/rooms/cellar.png':'./art/cellar/'+name+'.png'
+ art[name]=new Image();art[name].src=picture(name==='wall'?'rooms/cellar':'cellar/'+name)
 }
+export const cellarArt=Object.values(art)
 // Codex's cellar pictures by name, or null while one is still loading.
 export const sprite=name=>art[name]?.complete&&art[name].naturalWidth?art[name]:null
 // Rows of ledges.png: 0 sound, 1 crumbling, 2 to 5 the boss shelves as they wear out. Cells are 32 source pixels, drawn at half size.
@@ -42,6 +46,7 @@ function drawWall(c,camY,time,im){
  rect(-SIDE,camY,W,H,'#140f24')
  c.drawImage(im,0,sy,960,sh,0,camY,480,sh/2)
  for(const [edge,sx] of [[0,0],[960,960-SIDE*2]]){c.save();c.translate(edge,0);c.scale(-1,1);c.drawImage(im,sx,sy,SIDE*2,sh,edge?480-SIDE:0,camY,SIDE,sh/2);c.restore()}
+ alive(c,im,cellarMoves,time,{k:2,top:cellar.top,up:camY,down:camY+H})
  rect(-SIDE,camY,SIDE,H,'#0b0718a8');rect(480,camY,SIDE,H,'#0b0718a8')
  // Paving below the floor line, where the painting stops.
  if(camY+H>FLOOR){
@@ -51,7 +56,7 @@ function drawWall(c,camY,time,im){
  if(seen(-333,90))glow(382,-333,60+4*Math.sin(time*8),'#ff8a2a44')
  // What Cole wants, on the sign over his workbench.
  if(seen(-180)){
-  c.font='bold 11px monospace';c.textAlign='center'
+  c.font='bold 11px Fredoka,sans-serif';c.textAlign='center'
   for(const [text,y] of [['TALLER STOOLS',-182],['OR NO COAL!',-169]]){c.fillStyle='#2a120c';c.fillText(text,175,y+1);c.fillStyle='#ffe0a0';c.fillText(text,174,y)}
  }
  for(const l of cellar.platforms)if(seen(l.y))ledge(rect,l,c)

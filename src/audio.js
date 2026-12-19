@@ -1,5 +1,6 @@
-const base='./assets/audio/'
-const names={title:'midnight-loop.wav',game:'rally-loop.wav',snow:'snow.mp3',paper:'paper.mp3'}
+// Small copies made by tools/shrink.cjs. Only the older game uses the spoken introduction, so that stays in assets/.
+const base='./web/audio/'
+const names={title:'midnight-loop.mp3',game:'rally-loop.mp3',snow:'snow.mp3',paper:'paper.mp3'}
 export class Mixer{
  constructor(options){
  this.options=options;this.buffers={};this.loops={};this.last={}
@@ -13,8 +14,8 @@ export class Mixer{
  this.apply()
  for(let id of ['title','game','voice','delivery','blaster','snow','dash','cookie','level','theft','paper','boing','clank','thud','coin']){
  if(id==='voice'&&this.externalVoices)continue
- let file=id==='voice'?(this.voiceFile||'deep-brian.mp3'):'holiday/'+(names[id]||id+'.wav')
- fetch(base+file).then(r=>r.arrayBuffer()).then(b=>c.decodeAudioData(b)).then(b=>{
+ let file=id==='voice'?(this.voiceFile||'deep-brian.mp3'):'holiday/'+(names[id]||id+'.mp3')
+ fetch((id==='voice'?'./assets/audio/':base)+file).then(r=>r.arrayBuffer()).then(b=>c.decodeAudioData(b)).then(b=>{
  this.buffers[id]=b
  if(id==='voice'&&this.pending&&this.current==='game')this.play('voice')
  if(id==='title'||id==='game'){

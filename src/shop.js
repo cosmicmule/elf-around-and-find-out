@@ -1,9 +1,10 @@
 // Mrs. Claus keeps a cupboard behind a door in each level. Santa walks in, browses and buys.
+import {picture} from './picture.js'
 import {paint,net,ready} from './route.js'
 import {santa,matron} from './sprites.js'
 import {W,H} from './view.js'
 let house=null
-if(typeof Image!=='undefined'){house=new Image();house.src='./art/concepts/house.png'}
+if(typeof Image!=='undefined'){house=new Image();house.src=picture('concepts/house')}
 export const goods={
  fan:{name:'RIBBON FAN',text:'Lasts 30 seconds. Fire three ribbons in a spread',price:30},
  boomerang:{name:'CANDY-CANE BOOMERANG',text:'Lasts 30 seconds. Q swaps. Ties every elf it passes and grinds on bosses',price:45},
@@ -22,7 +23,7 @@ export function stock(gear,cookies,weapon='boomerang'){
 const ink='#1d1022'
 export const spots=[166,237,308,379,450,521]
 export class Shop{
- constructor(gear,items){this.gear=gear;this.items=items;this.x=70;this.dx=1;this.t=0;this.say='WELCOME, DEAR! CANDY CANES ONLY.';this.held=new Set(['KeyE'])}
+ constructor(gear,items,weapon='boomerang'){this.gear=gear;this.items=items;this.slots=Object.keys(goods).filter(id=>!weapons.includes(id)||id===weapon);this.x=70;this.dx=1;this.t=0;this.say='WELCOME, DEAR! CANDY CANES ONLY.';this.held=new Set(['KeyE'])}
  near(){return this.items.findIndex((id,i)=>id&&Math.abs(this.x-spots[i])<34)}
  // Returns 'leave', the id of a bought item, or nothing.
  update(dt,keys){
@@ -49,9 +50,9 @@ export class Shop{
   for(let x=0;x<W;x+=14){rect(x,0,1,300,'#2b1420');rect(x+1,0,1,300,'#693743')}
   if(house?.complete&&house.naturalWidth){
    for(const [x,y] of [[180,64],[450,64]]){rect(x-5,y-5,150,88,ink);rect(x-4,y-4,148,86,'#7a4427');c.drawImage(house,548,720,105,58,x,y,140,78)}
-   c.drawImage(house,376,722,98,90,330,60,106,97)
+   rect(327,57,112,103,ink);rect(328,58,110,101,'#7a4427');c.drawImage(house,376,722,98,90,332,62,102,93)
   }
-  if(ready(net))piece(net,293,0,161,87,24,22,106,58)
+  if(ready(net)){rect(20,39,118,70,ink);rect(21,40,116,68,'#7a4427');piece(net,293,0,161,87,26,45,106,58)}
   for(let x=0;x<W;x+=7){const y=8+11*Math.sin((x%120)/120*Math.PI);rect(x,y,8,4,'#265439');if(x%14===0){rect(x+3,y+3,2,2,'#fff3a0');glow(x+4,y+4,7+Math.sin(t*3+x),'#ffc040a0')}}
   rect(0,296,W,64,ink)
   for(let j=0;j<4;j++)for(let x=-j%2*30;x<W;x+=60){rect(x,299+j*15,59,14,'#8a4a2c');rect(x,299+j*15,59,1,'#d08a50')}
@@ -66,14 +67,18 @@ export class Shop{
   rect(130,161,424,2,'#ec9a4a')
   const labels={fan:'FAN',boomerang:'BOOMERANG',snowball:'SNOWBALL',gumdrop:'GUMDROPS',magnet:'SACK',boots:'BOOTS',heart:'SCARF',cookie:'COOKIE'}
   this.items.forEach((id,i)=>{
-   const x=spots[i]
+   const x=spots[i],gone=!id&&this.slots[i]
    const active=i===selected
    rect(x-34,164,68,68,active?'#ffce58':ink)
    rect(x-32,166,64,64,active?'#572039':'#1a162e')
-   if(!id){tag('SOLD OUT',x,201);return}
+   if(!id){
+    // The empty place still shows faintly what used to be there.
+    if(gone){c.save();c.globalAlpha=.35;icon(rect,gone,x,208);c.textAlign='center';c.font='bold 10px Fredoka,sans-serif';c.fillStyle='#fff1cc';c.fillText(labels[gone],x,179);c.restore()}
+    tag('SOLD OUT',x,219);return
+   }
    glow(x,198,30,active?'#ffd06aaa':'#ffd06a44')
    icon(rect,id,x,208+Math.round(Math.sin(t*3+i)*2))
-   c.textAlign='center';c.font='bold 10px monospace'
+   c.textAlign='center';c.font='bold 10px Fredoka,sans-serif'
    c.fillStyle='#fff1cc';c.fillText(labels[id],x,179)
    c.fillStyle=this.gear.candy>=goods[id].price?'#92ffd2':'#ffce72'
    c.fillText(goods[id].price+' CANDY',x,224)

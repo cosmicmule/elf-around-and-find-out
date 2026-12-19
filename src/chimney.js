@@ -1,4 +1,6 @@
 // Chimney Climb scenery. One tall painting runs from the hearth to the rooftop.
+import {alive} from './moves.js'
+import {chimneyMoves} from './alive-rooms.js'
 import {net,house,ready,paint} from './route.js'
 import {W,H} from './view.js'
 import {chimney,floor,blowing} from './levels.js'
@@ -83,9 +85,9 @@ function bake(){
  rect(60,-12,360,2,'#1a1030');for(let x=66;x<420;x+=17){const d=6+6*Math.sin(x*.05);rect(x,-11,1,d,'#1a1030');rect(x-1,-11+d,4,5,['#ff4a56','#4ee06f','#57c8ff','#ffd24a'][x%4]);glow(x+1,-8+d,9,'#ffcf5a44')}
  sock(92,-8,'#e8324a');sock(300,-6,'#2f9a6a');sock(372,-4,'#57a0c8')
  for(const [x,y] of [[70,104],[402,-18]]){for(let i=0;i<16;i++){const q=i%8*5;rect(x-20+q,y-4+(i/8|0)*4+Math.abs(q-18)*-.2,9,3,i%3?'#8d5130':'#c98343')}for(const d of [-8,0,8]){rect(x+d-4,y-12,8,9,ink);rect(x+d-3,y-11,6,8,'#bfe0ff')}}
- rect(205,-96,70,52,ink);rect(207,-94,66,48,'#f7ebc8');rect(207,-94,66,3,'#fff');for(const [i,q] of ['SANTA','GOT STUCK','HERE, 1987'].entries()){c.font='bold 8px monospace';c.textAlign='center';c.fillStyle='#7a2532';c.fillText(q,240,-79+i*12)}
+ rect(205,-96,70,52,ink);rect(207,-94,66,48,'#f7ebc8');rect(207,-94,66,3,'#fff');for(const [i,q] of ['SANTA','GOT STUCK','HERE, 1987'].entries()){c.font='bold 8px Fredoka,sans-serif';c.textAlign='center';c.fillStyle='#7a2532';c.fillText(q,240,-79+i*12)}
  // The picket camp: tents on the ledges, bunting across the flue and demands on every wall.
- const write=(q,x,y,k='#7a2532',s=8)=>{c.font='bold '+s+'px monospace';c.textAlign='center';c.fillStyle=k;c.fillText(q,x,y)}
+ const write=(q,x,y,k='#7a2532',s=8)=>{c.font='bold '+s+'px Fredoka,sans-serif';c.textAlign='center';c.fillStyle=k;c.fillText(q,x,y)}
  for(const [y,seed] of [[-222,0],[-432,2],[-566,1]]){rect(26,y,428,2,ink);for(let x=32,i=seed;x<446;x+=20,i++){const d=Math.round(10*Math.sin((x-26)/428*Math.PI));c.fillStyle=ink;c.beginPath();c.moveTo(x-1,y+d);c.lineTo(x+16,y+d);c.lineTo(x+7,y+d+18);c.fill();c.fillStyle=['#e8324a','#ffd24a','#2f9a6a','#57a0c8'][i%4];c.beginPath();c.moveTo(x+1,y+d);c.lineTo(x+14,y+d);c.lineTo(x+7,y+d+15);c.fill()}}
  const tent=(x,y,k,d)=>{glow(x,y-16,46,'#ffb84855');c.fillStyle=ink;c.beginPath();c.moveTo(x-37,y);c.lineTo(x,y-50);c.lineTo(x+37,y);c.fill();c.fillStyle=k;c.beginPath();c.moveTo(x-33,y-1);c.lineTo(x,y-46);c.lineTo(x+33,y-1);c.fill();for(let i=-2;i<3;i++){c.fillStyle=d;c.beginPath();c.moveTo(x,y-46);c.lineTo(x+i*13-3,y-1);c.lineTo(x+i*13+3,y-1);c.fill()}c.fillStyle='#ffd978';c.beginPath();c.moveTo(x-10,y-1);c.lineTo(x,y-28);c.lineTo(x+10,y-1);c.fill();rect(x-1,y-58,2,10,'#8d5130');rect(x+1,y-58,11,6,'#fff6ec')}
  tent(415,-260,'#2f7a6a','#1f5a50');tent(78,-392,'#b5273c','#861a30');tent(130,-524,'#4a5fa8','#34457f')
@@ -145,6 +147,7 @@ export function drawChimney(c,camY,time){
  if(ready(house)&&ready(net)){
   cache??=bake()
   c.drawImage(cache,0,(camY-top)*2,W*2,H*2,-SIDE,camY,W,H)
+  alive(c,cache,chimneyMoves,time,{k:2,x:-SIDE,top,solid:chimney.platforms,up:camY,down:camY+H})
  }else rect(-SIDE,camY,W,H,'#2c111b')
  const seen=(y,pad=70)=>y>camY-pad&&y<camY+H+pad
  if(seen(220)){

@@ -1,13 +1,23 @@
-// The kids' bedrooms, one 640-wide scene after another, lit by night-lights. Placeholder scenery by Claude until Codex
-// paints art/rooms/bedroom-0.png to bedroom-8.png. Add painted[i]=true when a file exists.
+// The kids' bedrooms, one 640-wide scene after another, lit by night-lights. Codex painted art/rooms/bedroom-0.png to
+// bedroom-8.png. The code scenes below stay as a fallback if a picture cannot load.
+import {picture} from './picture.js'
 import {paint,ready} from './route.js'
 import {bedroom} from './levels.js'
 import {W,CEILING} from './view.js'
 import {shopArt} from './workshop.js'
+import {keep} from './baked.js'
+import {alive} from './moves.js'
+import {bedroomMoves} from './alive-rooms.js'
+import {stamp} from './pics.js'
 const ink='#1d1022',F=244
-const load=url=>{if(typeof Image==='undefined')return null;const im=new Image();im.src='./art/'+url+'.png';return im}
-export const painted={}
-const walls=Array.from({length:9},(_,i)=>painted[i]?load('rooms/bedroom-'+i):null)
+const load=url=>{if(typeof Image==='undefined')return null;const im=new Image();im.src=picture(url);return im}
+// The nine paintings are about 22 MB, so they are fetched when Santa is in the room before, not when the game starts.
+const walls=[]
+export function fetchWalls(){for(let i=walls.length;i<9;i++)walls.push(load('rooms/bedroom-'+i));return walls}
+fetchWalls.drop=()=>{walls.length=0}
+// Words on the plaques and signs that the paintings leave blank, as [text, x, y, size, colour].
+const words={0:[['SHH!',588,57,8,'#7c1626'],['ASLEEP',588,64,6,'#4a2416']],4:[['NO ELVES',320,-51,12,'#7c1626']]}
+const plates={5:['NIGHT NIGHT, DEREK',415,124],8:['HIS MAJESTY IS RESTING',320,124]}
 const looks=[
  {a:'#5a3350',b:'#653b5a',trim:'#ffe3c0'},{a:'#1c2a63',b:'#22326f',trim:'#8fd3ff'},{a:'#2f5a5c',b:'#366668',trim:'#ffd27a'},
  {a:'#6b2f3c',b:'#773746',trim:'#ffb36a'},{a:'#7a4470',b:'#874d7c',trim:'#ffe3ec'},{a:'#33592f',b:'#3b6636',trim:'#d8f0a0'},
@@ -17,7 +27,7 @@ function kit(c){
  const {rect,glow}=paint(c),box=(x,y,w,h,k,lit)=>{rect(x-2,y-2,w+4,h+4,ink);rect(x,y,w,h,k);if(lit)rect(x,y,w,2,lit)}
  const oval=(x,y,q,r,k)=>{c.fillStyle=k;c.beginPath();c.ellipse(x,y,q,r,0,0,7);c.fill()}
  const disc=(x,y,r,k,lit)=>{oval(x,y,r+2,r+2,ink);oval(x,y,r,r,k);if(lit)oval(x-r*.3,y-r*.35,r*.35,r*.3,lit)}
- const write=(s,x,y,n,k)=>{c.font='bold '+n+'px monospace';c.textAlign='center';c.fillStyle='#00000066';c.fillText(s,x+1,y+1);c.fillStyle=k;c.fillText(s,x,y)}
+ const write=(s,x,y,n,k)=>{c.font='bold '+n+'px Fredoka,sans-serif';c.textAlign='center';c.fillStyle='#00000066';c.fillText(s,x+1,y+1);c.fillStyle=k;c.fillText(s,x,y)}
  const window=(x,y,k=.3)=>{const w=245*k,h=310*k;box(x-6,y-6,w+12,h+12,'#f4e3c1','#fff');if(ready(shopArt))c.drawImage(shopArt,170,190,245,310,x,y,w,h);for(const s of [0,1])for(let i=0;i<4;i++){const u=s?x+w+6-i*5:x-12+i*5;rect(u,y-10,6,h+28-i*7,i%2?'#b5273c':'#d8324c')}rect(x-18,y-14,w+36,6,ink);rect(x-17,y-13,w+34,3,'#e0a43a')}
  const star=(x,y,r,k)=>{c.fillStyle=k;c.beginPath();for(let i=0;i<10;i++){const q=i%2?r*.45:r,a=i*Math.PI/5-Math.PI/2;c.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}c.closePath();c.fill()}
  const shelf=(x,y,w)=>{box(x,y,w,7,'#a8642f','#ffd27a');for(const u of [x+8,x+w-14])rect(u,y+9,6,9,'#6d3b1f')}
@@ -58,7 +68,12 @@ function bake(i){
  const cv=document.createElement('canvas');cv.width=1920;cv.height=(270-CEILING)*3
  const c=cv.getContext('2d');c.scale(3,3);c.translate(0,-CEILING)
  const k=kit(c),{rect}=k,{a,b,trim}=looks[i]
- if(ready(walls[i]))c.drawImage(walls[i],0,CEILING,640,334)
+ const art=ready(walls[i])
+ if(art){
+  c.drawImage(walls[i],0,CEILING,640,334)
+  for(const [s,x,y,n,col] of words[i]||[]){c.font='bold '+n+'px Fredoka,sans-serif';c.textAlign='center';c.fillStyle=col;c.fillText(s,x,y)}
+  if(plates[i]){const [s,x,y]=plates[i],w=s.length*6+18;k.box(x-w/2,y-10,w,15,'#e0a43a','#fff0b0');c.font='bold 10px Fredoka,sans-serif';c.textAlign='center';c.fillStyle='#4a2416';c.fillText(s,x,y+1)}
+ }
  else{
   for(let x=0;x<640;x+=32)rect(x,CEILING,32,360,(x/32)%2?a:b)
   for(let x=16;x<640;x+=32)for(let y=CEILING+20;y<200;y+=44)k.star(x,y+(x/32|0)%2*22,3,'#ffffff18')
@@ -66,22 +81,25 @@ function bake(i){
   rect(0,CEILING,640,10,ink);rect(0,CEILING,640,8,trim)
   rect(0,204,640,40,ink);rect(0,206,640,38,'#e9dcc6');rect(0,206,640,3,'#fff');for(let x=0;x<640;x+=32)rect(x,212,1,32,'#b9a68c')
  }
- const shade=c.createLinearGradient(0,CEILING,0,F);shade.addColorStop(0,'#0a0c3a66');shade.addColorStop(1,'#0a0c3a88');rect(0,CEILING,640,F-CEILING,shade)
+ const shade=c.createLinearGradient(0,CEILING,0,F);shade.addColorStop(0,art?'#0a0c3a11':'#0a0c3a66');shade.addColorStop(1,art?'#0a0c3a44':'#0a0c3a88');rect(0,CEILING,640,F-CEILING,shade)
  // Floorboards and a runner carpet.
  rect(0,F,640,26,ink);for(let j=0;j<2;j++)for(let x=-(j%2)*36;x<640;x+=72){rect(x,F+j*13,71,12,j?'#6f4330':'#8a5638');rect(x,F+j*13,71,1,'#c98a5a')}
  rect(0,F,640,2,'#e2a96a')
+ // A carved post covers the join between two rooms.
+ for(const [x,on] of [[-8,i>0],[632,i<8]])if(on){rect(x,CEILING,16,F-CEILING,ink);rect(x+2,CEILING,12,F-CEILING,'#6b3420');rect(x+3,CEILING,2,F-CEILING,'#b5673a');rect(x+11,CEILING,2,F-CEILING,'#4a2018');for(const y of [CEILING+12,40,F-22]){rect(x-2,y,20,10,ink);rect(x-1,y+1,18,8,'#e0a43a');rect(x-1,y+1,18,2,'#fff0b0')}}
  for(const l of bedroom.platforms){
-  if(l.bounce||l.crumble||l.brittle||Math.floor(l.x/640)!==i)continue
+  if(l.bounce||l.crumble||l.brittle||l.x+l.w+4<i*640||l.x-4>i*640+640)continue
   const x=l.x-i*640,{y,w}=l
   rect(x-1,y-1,w+2,11,ink);rect(x,y,w,8,'#c98343');rect(x,y,w,2,'#ffe0a0')
-  for(let u=0;u<w;u+=16){k.oval(x+u+8,y+9,7,4,ink);k.oval(x+u+8,y+8,6,3.4,(u/16)%2?'#e8324a':'#fff6ec')}
+  const n=Math.round(w/16),s=w/n;for(let j=0;j<n;j++){k.oval(x+(j+.5)*s,y+9,s/2-.5,4,ink);k.oval(x+(j+.5)*s,y+8,s/2-1.5,3.4,j%2?'#e8324a':'#fff6ec')}
  }
  return cv
 }
 export function drawBedroom(c,g,cam,t){
  const {rect,glow}=paint(c)
+ fetchWalls()
  for(let i=Math.max(0,Math.floor(cam/640));i<9&&i*640<cam+W;i++){
-  if(ready(shopArt)&&(!walls[i]||walls[i].complete)){cache[i]??=bake(i);c.save();c.imageSmoothingEnabled=true;c.drawImage(cache[i],i*640,CEILING,640,270-CEILING);c.restore()}
+  if(ready(shopArt)&&walls[i].complete){cache[i]??=bake(i);c.save();c.imageSmoothingEnabled=true;c.drawImage(keep(cache,i),i*640,CEILING,640,270-CEILING);if(ready(walls[i]))alive(c,cache[i],bedroomMoves[i],t,{k:3,x:i*640,top:CEILING,solid:bedroom.platforms,left:cam,right:cam+W});c.restore()}
   else rect(i*640,CEILING,640,360,looks[i].a)
  }
  // Night-lights in the skirting board.
@@ -90,9 +108,11 @@ export function drawBedroom(c,g,cam,t){
  for(const o of g.toys){
   if(o.skin!=='wardrobe'||o.x<cam-60||o.x>cam+W+60)continue
   const x=o.x-22,y=F-o.height,h=o.height,box=(x,y,w,h,k,lit)=>{rect(x-2,y-2,w+4,h+4,ink);rect(x,y,w,h,k);if(lit)rect(x,y,w,2,lit)}
+  if(!stamp(c,'wardrobe',0,0,162,450,o.x-27,y,54,h)){
   box(x-5,y,54,9,'#c98343','#ffe0a0');box(x,y+11,44,h-17,'#a8642f','#d9954f')
   for(const q of [3,24]){box(x+q,y+19,17,h-58,'#8d5130','#c98343');rect(x+q+(q>9?2:12),y+h*.45,3,8,'#ffd27a')}
   box(x+4,y+h-32,36,18,'#8d5130','#c98343');rect(x+18,y+h-25,8,3,'#ffd27a');for(const q of [2,34])rect(x+q,F-6,8,6,ink)
+  }
   if(g.player.x<o.x&&o.x-g.player.x<260&&g.player.y>120){const w=Math.round(Math.sin(t*6)*3);for(let j=0;j<7;j++)rect(o.x-7+j,y-22+w-j*1.4,14-j*2,2,'#ffe374')}
  }
 }

@@ -1,8 +1,9 @@
+import {picture} from './picture.js'
 import {aurora} from './aurora.js'
 import {elf,santa} from './sprites.js'
 // Title scene in the same 640 by 360 coordinates as the game.
 const valley=new Image()
-valley.src='art/moonlit.png'
+valley.src=picture('moonlit')
 let start=0,flight=null
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const motionKey='elf-menu-motion'

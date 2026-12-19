@@ -2,15 +2,20 @@
 // the room's demand and ducks back in. Santa cannot reach him before the finale.
 import {elf,flap} from './sprites.js'
 import {kevinLine,kevinTimes} from './elf-lines.js'
-// Crew replies are text, so they get a fixed time. Kevin's lines last as long as their clip.
-const span=say=>say[0]==='+'?1.8:Math.max(1.7,(kevinTimes[kevinLine(say)]??1.6)+.3)
+import {spoken,canSay} from './speech.js'
+// Each line lasts as long as its clip, or long enough to read if it is not recorded.
+const span=say=>say[0]==='+'?Math.max(1.6,(spoken(say)?.seconds??1.5)+.3):Math.max(1.7,(kevinTimes[kevinLine(say)]??spoken(say)?.seconds??1.1+say.length*.045)+.3)
 function lineAt(say,t){let i=0;while(i<say.length&&t>=span(say[i]))t-=span(say[i++]);return i}
 const total=say=>say.reduce((n,s)=>n+span(s),0)
 export const beat=r=>r.spot.say[lineAt(r.spot.say,r.t)]
+// Elves the player can see who are free to talk. Kevin only speaks to an audience (Manny).
+// Flat rooms fit on the screen from floor to ceiling. Tall ones scroll with Santa.
+const seen=(g,q)=>Math.abs(q.x-g.player.x)<(g.level.ride?235:285)&&(!g.level.tall||Math.abs(q.y-g.player.y)<145)
+const audience=(g,say)=>g.enemies.filter(e=>!e.stun&&!e.help&&seen(g,e)&&(!say||canSay(say,e.voice)))
 export function rallies(g,dt){
  const p=g.player,r=g.rally
  if(!r){
-  const spot=g.level.rallies?.find(s=>!g.rallied.has(s)&&!s.boss===!g.fight&&(s.boss?g.fight.state!=='enter':Math.abs(s.x-p.x)<205&&Math.abs(s.y-p.y)<270))
+  const spot=g.level.rallies?.find(s=>!g.rallied.has(s)&&!s.boss===!g.fight&&(s.boss?g.fight.state!=='enter':Math.abs(s.x-p.x)<205&&Math.abs(s.y-p.y)<(g.level.tall?155:270)&&s.say.every(l=>l[0]!=='+'||audience(g,l).length)))
   if(!spot||g.quiet&&!g.quiet())return
   g.rallied.add(spot);g.rally={spot,t:0,line:-1,who:{voice:0,x:spot.x,y:spot.y+45}}
   return
@@ -21,17 +26,22 @@ export function rallies(g,dt){
  r.line=line
  const say=r.spot.say[line]
  if(!say){if(r.t>total(r.spot.say)+.4)g.rally=null;else r.line=line-1;return}
- if(say[0]!=='+'){if(line===0)g.event('megaphone');g.event('chant',{i:kevinLine(say),who:r.who});return}
- // The crew chants back with a hop.
- const crowd=g.enemies.filter(e=>!e.stun&&!e.carrying&&!e.help&&!e.slip&&!e.hopx&&!e.squat&&!e.vy&&e.y===e.home&&Math.abs(e.x-r.spot.x)<300&&Math.abs(e.y-r.spot.y)<290)
- for(const e of crowd)e.vy=-95
- r.crowd=crowd.sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0]
+ if(say[0]!=='+'){if(line===0)g.event('megaphone');g.event('chant',{i:kevinLine(say),say,who:r.who});return}
+ // One elf answers, with a hop. The nearest goes first, and somebody else takes the next line.
+ const far=e=>Math.hypot(e.x-p.x,(e.y-p.y)*1.8) // The view is wider than it is tall.
+ const near=audience(g,say).sort((a,b)=>far(a)-far(b)),before=r.crowd
+ const e=r.crowd=near.find(q=>q!==before&&q.voice!==before?.voice)||near.find(q=>q!==before)||near[0]
+ if(!e){r.t=total(r.spot.say);return} // Everybody is tied up, so Kevin gives up and ducks back in.
+ if(!e.carrying&&!e.slip&&!e.hopx&&!e.squat&&!e.vy&&e.y===e.home)e.vy=-95
+ g.event('answer',{say,who:e})
 }
 export function drawKevin(c,g,t){
  for(const s of g.level.rallies||[]){
   const r=g.rally?.spot===s?g.rally:null,end=total(s.say)
   const open=r?Math.max(0,Math.min(1,r.t*5,(end+.4-r.t)*4)):0
   c.save();c.translate(s.x,s.y+(s.balloon?Math.sin(t*1.6)*4:0))
+  // A small hatch fits the dial of a clock. Kevin himself hardly shrinks, so he leans out of it.
+  const big=s.size?1.36:1;if(s.size)c.scale(s.size,s.size)
   if(s.balloon){ // In the sky his hatch hangs under a striped balloon.
    for(let i=0;i<8;i++){c.fillStyle=i%2?'#fff4d2':'#e8324a';c.beginPath();c.moveTo(0,-22);c.ellipse(0,-58,36,40,0,Math.PI*2*i/8,Math.PI*2*(i+1)/8);c.fill()}
    c.strokeStyle='#24152a';c.lineWidth=2;c.beginPath();c.ellipse(0,-58,36,40,0,0,7);c.stroke()
@@ -46,7 +56,7 @@ export function drawKevin(c,g,t){
   c.save();c.beginPath();c.rect(-40,-60,80,60);c.arc(0,0,19,0,Math.PI);c.clip()
   if(open){
    c.fillStyle='#8e3a3f';for(let i=-2;i<3;i++)c.fillRect(i*8-1,-17,3,36)
-   c.save();c.translate(-3,19+(1-open)*38+Math.round(Math.sin(t*9)));c.scale(1.12,1.12)
+   c.save();c.translate(-3,(s.size?25:19)+(1-open)*38+Math.round(Math.sin(t*9)));c.scale(1.12*big,1.12*big)
    elf(c,0,0,g.player.x<s.x?-1:1,false,t,false,0,flap(beat(r)&&beat(r)[0]!=='+'));c.restore()
   }
   c.restore()
@@ -68,7 +78,7 @@ export function drawKevin(c,g,t){
   }
   if(open>.6){
    const q=g.player.x<s.x?-1:1,talk=beat(r)&&beat(r)[0]!=='+'
-   c.scale(q,1);c.fillStyle='#24152a';c.fillRect(11,-9,8,9)
+   c.scale(q*big,big);if(s.size)c.translate(0,-5);c.fillStyle='#24152a';c.fillRect(11,-9,8,9)
    c.beginPath();c.moveTo(17,-9);c.lineTo(36,-18);c.lineTo(36,9);c.lineTo(17,0);c.fill()
    c.fillStyle='#fff4e6';c.fillRect(12,-8,6,7)
    c.fillStyle='#dc1930';c.beginPath();c.moveTo(18,-8);c.lineTo(32,-15);c.lineTo(32,6);c.lineTo(18,-1);c.fill()

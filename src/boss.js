@@ -4,16 +4,16 @@ import {kevinTimes} from './elf-lines.js'
 import {modes} from './difficulty.js'
 // `hard` is a shorter fight on Hard, where three hearts cannot outlast the full one.
 export const bosses={
- ned:{name:'NUTCRACKER NED',wraps:20,hard:18,w:17,h:88,demand:'A FOUR-DAY WEEK, WITH CHRISTMAS EVE OFF!',tip:'TIE HIM WHILE HIS MOUTH IS OPEN!'},
+ ned:{name:'NUTCRACKER NED',wraps:20,hard:18,w:17,h:88,demand:'A FOUR-DAY WORK WEEK, WITH CHRISTMAS EVE OFF!',tip:'TIE HIM WHILE HIS MOUTH IS OPEN!'},
  crumble:{name:'CHEF CRUMBLE',wraps:30,hard:27,w:23,h:70,demand:'UNLIMITED COCOA, WITH REAL MARSHMALLOWS!',tip:'LET HIM CRASH, THEN TIE HIM!'},
  bear:{name:'THE WIND-UP BEAR',wraps:26,w:24,h:72,demand:'HAZARD PAY FOR THE JACK-IN-THE-BOXES!',tip:'GET BEHIND HIM, OR WAIT TILL HE RUNS DOWN!'},
- twins:{name:'THE BANISTER TWINS',wraps:26,hard:24,w:13,h:54,demand:'MADE BY ELVES! PUT IT ON THE TAG!',tip:'LET THEM CRASH, THEN TIE THEM BOTH!'},
- bubbles:{name:'CAPTAIN BUBBLES',wraps:26,hard:23,w:19,h:62,demand:'REMOTE WORK! FROM THE BAHAMAS!',tip:'POP HIS BUBBLE, THEN TIE HIM!'},
+ twins:{name:'THE BANISTER TWINS',wraps:26,hard:24,w:13,h:54,demand:'TWELVE-HOUR WORK DAYS! NOT TWENTY-FOUR!',tip:'LET THEM CRASH, THEN TIE THEM BOTH!'},
+ bubbles:{name:'CAPTAIN BUBBLES',wraps:26,hard:23,w:19,h:62,demand:'PTO! PAID TIME OFF, IN THE BAHAMAS!',tip:'POP HIS BUBBLE, THEN TIE HIM!'},
  king:{name:'THE PILLOW KING',wraps:28,hard:23,w:22,h:62,demand:'RETIREMENT AT 400! I AM 399!',tip:'TIRE HIM OUT, THEN TIE HIM WHILE HE NAPS!'},
  cole:{name:'COAL COLE',wraps:22,hard:20,w:20,h:62,demand:'STOOLS TALL ENOUGH TO REACH THE WORKBENCH!',tip:'TIE HIM WHEN HE POPS OUT DIZZY!'},
- granny:{name:'GRANNY COBWEB',wraps:28,hard:18,w:18,h:56,demand:'NO MORE SINGING ON THE FACTORY FLOOR!',tip:'RING A BELL OR LET HER TANGLE, THEN TIE HER!'},
+ granny:{name:'GRANNY COBWEB',wraps:28,hard:18,w:18,h:56,demand:'NO MANDATORY SINGING!',tip:'RING A BELL OR LET HER TANGLE, THEN TIE HER!'},
  kevin:{name:'KEVIN',wraps:34,hard:25,w:14,h:50,demand:'DENTAL INSURANCE! NO MORE SHORT JOKES!',tip:'DODGE HIM TILL HE CRASHES, THEN TIE HIM!'},
- sooty:{name:'SOOTY',wraps:26,hard:21,w:24,h:46,demand:'A UNION REP WHO IS NOT A REINDEER!',tip:'TIE HIM WHEN HE GETS STUCK!'}
+ sooty:{name:'SOOTY',wraps:26,hard:21,w:24,h:46,demand:'AN ELF UNION REP! NOT A REINDEER!',tip:'TIE HIM WHEN HE GETS STUCK!'}
 }
 export function startBoss(g){
  const kind=g.level.boss,a=g.level.arena,info=bosses[kind]
@@ -66,7 +66,7 @@ export function rail(a,side,d){
 // Things Kevin says in the last fight. `i` is the number of his recorded line.
 function says(g,b,i){b.line={i,until:g.time+kevinTimes[i]+.4};g.event('kevin',{i,who:b})}
 // The ten demands, crossed off one by one as the ribbons go on.
-export const list=['TALLER STOOLS','HAZARD PAY','FOUR-DAY WEEK','UNLIMITED COCOA','CREDIT ON THE TAGS','WORK FROM BAHAMAS','RETIREMENT AT 400','NO MORE SINGING','A UNION REP','DENTAL INSURANCE']
+export const list=['TALLER STOOLS','HAZARD PAY','FOUR-DAY WORK WEEK','UNLIMITED COCOA','12-HOUR WORK DAYS','PTO','RETIREMENT AT 400','NO MANDATORY SINGING','AN ELF UNION REP','DENTAL INSURANCE']
 export const crossed=b=>b.tied?10:Math.min(9,Math.floor(b.wrapped/b.max*10))
 const brains={
  // Granny Cobweb rolls balls of yarn, spits webs that slow Santa, then climbs her thread and swings across the attic until

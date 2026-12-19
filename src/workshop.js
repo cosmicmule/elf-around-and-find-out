@@ -1,15 +1,34 @@
-// The toy workshop, one closed room per screen. Placeholder scenery by Claude until Codex paints art/rooms/workshop-0.png to workshop-8.png.
+// The family basement, one closed room per screen. Codex painted art/rooms/workshop-0.png to workshop-8.png when it was a toy workshop.
+// Rooms 0, 1, 6 and 7 become a rec room, a gym, a laundry and a playroom: art/rooms/basement-N.png is used as soon as it exists.
+// The code scenes below stay as a fallback if a picture cannot load.
 // Pieces come from the approved workshop painting (art/workshop.png), shown through cupboards and windows.
+import {picture} from './picture.js'
+import {paintings} from './paintings.js'
 import {paint,ready} from './route.js'
 import {workshop} from './levels.js'
 import {W,CEILING} from './view.js'
 import {drawDoors,drawPaws,roomAt} from './doors.js'
+import {pic,stamp,blocks} from './pics.js'
+import {keep} from './baked.js'
+import {alive} from './moves.js'
+import {workshopMoves} from './alive-rooms.js'
 const ink='#1d1022',F=244
-const load=url=>{if(typeof Image==='undefined')return null;const im=new Image();im.src='./art/'+url+'.png';return im}
+const load=url=>{if(typeof Image==='undefined')return null;const im=new Image();im.src=picture(url);return im}
 export const shopArt=load('workshop')
-// Codex's paintings replace a room as soon as its file exists.
-export const painted={}
-const walls=Array.from({length:9},(_,i)=>painted[i]?load('rooms/workshop-'+i):null)
+// The nine paintings are about 25 MB, so they are fetched when the cellar or the workshop starts.
+const walls=[],home=i=>paintings.has('rooms/basement-'+i)
+export function fetchShop(){for(let i=walls.length;i<9;i++)walls.push(load('rooms/'+(home(i)?'basement-':'workshop-')+i));return walls}
+fetchShop.drop=()=>{walls.length=0}
+// Words for the signs the paintings leave blank, as [text, x, y, size, colour].
+const words={
+ 0:[['DEAR SANTA',345,-17,13,'#fff4d2']],1:[['364 DAYS',522,90,11,'#ffd548'],['A YEAR',522,103,11,'#ffd548']],2:[['FOR ELVES (EMPTY)',320,-39,14,'#a32036']],3:[['PLATFORM 9',145,-2,13,'#fff4d2']],
+ 7:[['JACK-IN-THE-BOX TESTING',277,0,12,'#fff4d2'],['DAYS WITHOUT AN ACCIDENT',277,17,11.5,'#ffd548'],['0',277,64,44,'#ff5a66'],['STAND WELL BACK',295,112,14,'#fff4d2'],['TEST 411',125,18,11,'#4a2416'],['OUCH',125,33,12,'#a32036'],['TEST 412',125,78,11,'#4a2416'],['ALSO OUCH',125,93,12,'#a32036']],
+ 8:[['HAZARD PAY',320,34,26,'#f6ead0'],['OR NO TOYS!',320,60,22,'#ffd548'],['ACCIDENTS THIS YEAR: 9,412',320,81,12,'#f3a0a8']]
+}
+const homeWords={
+ 0:[['HIGH SCORE: KEVIN',320,-15,14,'#ffd548']],1:[['DAYS SINCE THE LAST SIT-UP',320,-11,12,'#fff4d2'],['364',320,10,18,'#ffd548']],6:[['ODD SOCKS: 9,412',320,-8,14,'#a32036']],
+ 7:[['JACK-IN-THE-BOX TESTING',320,-4,13,'#fff4d2'],['DAYS WITHOUT AN ACCIDENT',320,14,12,'#ffd548'],['0',320,60,42,'#ff5a66']]
+}
 const bits={windowL:[170,190,245,310],windowR:[1262,190,245,310],dolls:[925,330,340,110],train:[655,435,370,110],house:[418,320,125,118],mill:[530,343,82,97],blocks:[572,475,90,68],bear:[12,500,145,185],drum:[1535,575,120,112],horse:[22,165,130,110],castle:[25,380,115,100],shelf:[1505,175,167,510],tools:[1105,455,140,65],plane:[1240,480,235,70],barrel:[455,475,95,210],yarn:[595,570,115,112],lantern:[248,100,70,150]}
 function kit(c){
  const {rect,glow}=paint(c)
@@ -19,7 +38,7 @@ function kit(c){
  const boards=(a,b,w=32)=>{for(let x=0;x<640;x+=w){rect(x,CEILING,w,F-CEILING,x/w%2?a:b);rect(x,CEILING,1,F-CEILING,'#00000055');rect(x+1,CEILING,1,F-CEILING,'#ffffff14')}}
  const tiles=(a,b,s=24)=>{for(let y=CEILING;y<F;y+=s)for(let x=0;x<640;x+=s){rect(x,y,s,s,(x/s+(y-CEILING)/s)%2?a:b);rect(x,y,s,1,'#ffffff18');rect(x,y,1,s,'#00000030')}}
  const cog=(x,y,r,k,n=10)=>{c.fillStyle=ink;c.beginPath();c.arc(x,y,r+2,0,7);c.fill();for(let i=0;i<n;i++){c.save();c.translate(x,y);c.rotate(i/n*Math.PI*2);rect(-5,-r-8,10,12,ink);rect(-3,-r-6,6,10,k);c.restore()}c.fillStyle=k;c.beginPath();c.arc(x,y,r,0,7);c.fill();c.fillStyle='#00000040';c.beginPath();c.arc(x,y,r*.7,0,7);c.fill();c.fillStyle=ink;c.beginPath();c.arc(x,y,r*.25,0,7);c.fill()}
- const write=(text,x,y,size,k)=>{c.font='bold '+size+'px monospace';c.textAlign='center';c.fillStyle='#00000066';c.fillText(text,x+1,y+1);c.fillStyle=k;c.fillText(text,x,y)}
+ const write=(text,x,y,size,k)=>{c.font='bold '+size+'px Fredoka,sans-serif';c.textAlign='center';c.fillStyle='#00000066';c.fillText(text,x+1,y+1);c.fillStyle=k;c.fillText(text,x,y)}
  const wain=(k,lit)=>{rect(0,196,640,48,k);rect(0,194,640,4,ink);rect(0,195,640,2,lit);for(let x=8;x<640;x+=40){rect(x,204,32,34,'#00000026');rect(x,204,32,1,'#ffffff22')}}
  return {c,rect,glow,box,niche,boards,tiles,cog,write,wain}
 }
@@ -74,32 +93,33 @@ const rooms=[
  // Testing lab for jacks-in-the-box.
  ({rect,glow,box,niche,tiles,write})=>{
   tiles('#3c4258','#424860',32);for(const y of [-84,178])for(let x=0;x<640;x+=20){rect(x,y,10,10,'#ffce3a');rect(x+10,y,10,10,ink)}
-  box(60,-60,210,74,'#2a1418','#ffce66');write('DAYS WITHOUT A BOING',165,-38,13,'#ffd548');write('0',165,4,34,'#ff5a66')
+  box(60,-60,210,74,'#2a1418','#ffce66');write('DAYS WITHOUT AN ACCIDENT',165,-38,13,'#ffd548');write('0',165,4,34,'#ff5a66')
   for(let i=0;i<3;i++){box(310+i*70,-58,54,70,'#fff4d2','#fff');rect(325+i*70,-20,24,20,['#e8324a','#2f9a6a','#31478f'][i]);rect(333+i*70,-42,8,22,'#c9ccdd');rect(328+i*70,-52,18,14,'#ffd9b8')}
   niche('plane',360,50,.5,'#5a6284');box(60,50,220,26,'#a32036','#ff9a8a');write('STAND WELL BACK',170,68,14,'#fff4d2');glow(165,0,110,'#ff5a6630')
  },
  // The bear's stage is the whole workshop painting.
  ({c,rect,write})=>{
   c.imageSmoothingEnabled=true;c.drawImage(shopArt,181,0,1312,685,0,CEILING,640,334);c.imageSmoothingEnabled=false
-  write('HAZARD PAY',320,20,24,'#f6ead0');write('OR NO TOYS!',320,44,20,'#ffd548');write('BOINGS THIS YEAR: 9,412',320,64,12,'#f3a0a8');rect(0,CEILING,640,334,'#1a0c2740')
+  write('HAZARD PAY',320,20,24,'#f6ead0');write('OR NO TOYS!',320,44,20,'#ffd548');write('ACCIDENTS THIS YEAR: 9,412',320,64,12,'#f3a0a8');rect(0,CEILING,640,334,'#1a0c2740')
  }
 ]
 const cache=[]
 function bake(i){
- const cv=document.createElement('canvas');cv.width=640*3;cv.height=(270-CEILING)*3;cv.art=walls[i]
+ const cv=document.createElement('canvas');cv.width=640*3;cv.height=(270-CEILING)*3
  const c=cv.getContext('2d');c.scale(3,3);c.translate(0,-CEILING);c.imageSmoothingEnabled=false
  const k=kit(c),{rect,box}=k
- if(ready(walls[i])){c.imageSmoothingEnabled=true;c.drawImage(walls[i],0,CEILING,640,334);c.imageSmoothingEnabled=false}
+ if(ready(walls[i])){c.imageSmoothingEnabled=true;c.drawImage(walls[i],0,CEILING,640,334);c.imageSmoothingEnabled=false;for(const [s,x,y,n,q] of (home(i)?homeWords:words)[i]||[])k.write(s,x,y,n,q)}
  else rooms[i](k)
- const shade=c.createLinearGradient(0,CEILING,0,F);shade.addColorStop(0,'#180d2530');shade.addColorStop(.6,'#1a0c2740');shade.addColorStop(1,'#0d091c78');rect(0,CEILING,640,334,shade)
+ const shade=c.createLinearGradient(0,CEILING,0,F);const art=ready(walls[i]);shade.addColorStop(0,art?'#180d2510':'#180d2530');shade.addColorStop(.6,art?'#1a0c2720':'#1a0c2740');shade.addColorStop(1,art?'#0d091c40':'#0d091c78');rect(0,CEILING,640,334,shade)
  // Ceiling beam and fairy lights.
  rect(0,CEILING,640,10,ink);rect(0,CEILING,640,8,'#753125');rect(0,CEILING+7,640,1,'#ffad4d')
  for(let j=0;j<5;j++)for(let x=-j%2*29;x<640;x+=58){rect(x,F+j*6,58,6,ink);rect(x+1,F+j*6,57,5,j?'#7a4a30':'#ffc46a');rect(x+2,F+1+j*6,55,1,j?'#b5763c':'#ffe9a8')}
- // Solid block walls close each room in. The lab opens towards the stage.
- const block=x=>{for(let y=CEILING,n=0;y<F;y+=18,n++){const q=['#b5273c','#2c6f9a','#d99a2c','#2f7a4c'][(n+i)%4];rect(x,y,18,18,ink);rect(x+1,y+1,16,16,q);rect(x+1,y+1,16,2,'#ffffff55');rect(x+5,y+5,8,8,'#fff4d2');rect(x+7,y+7,4,4,q)}}
+ // Thick timber posts close each room in. The playroom opens towards the stage.
+ const block=x=>{for(let y=CEILING,n=0;y<F;y+=18,n++){rect(x,y,18,18,ink);rect(x+1,y,16,18,'#7a4a30');rect(x+1,y,3,18,'#a8683f');rect(x+14,y,3,18,'#57321f');rect(x+6+n%3*2,y,1,18,'#5f3825');if(n%6===2){rect(x+1,y+4,16,8,'#3a3f58');rect(x+1,y+4,16,1,'#6a7090');rect(x+4,y+7,2,2,'#dfe4f4');rect(x+12,y+7,2,2,'#dfe4f4')}}}
  if(i<8){block(0);if(i<7)block(622)}else block(622)
  for(const l of workshop.platforms.filter(l=>!l.crumble&&!l.brittle&&Math.floor(l.x/640)===i)){
   const x=l.x-i*640,{y,w}=l
+  if(blocks(c,x,y,w))continue
   rect(x-1,y-1,w+2,11,ink);rect(x,y,w,8,'#b5763c');rect(x,y,w,2,'#ffe0a0');for(let u=0;u<w;u+=12){rect(x+u,y+3,Math.min(6,w-u),4,u/12%2?'#e8324a':'#2f9a6a')}
   for(const u of [x+6,x+w-12]){rect(u-1,y+9,8,9,ink);rect(u,y+9,6,7,'#8d5130')}
  }
@@ -107,16 +127,26 @@ function bake(i){
 }
 export function drawWorkshop(c,g,cam,t){
  const {rect,glow}=paint(c)
+ fetchShop()
  for(let i=Math.max(0,Math.floor(cam/640));i<9&&i*640<cam+W;i++){
   if(ready(shopArt)){
-   if(!cache[i]||cache[i].art!==walls[i]||ready(walls[i])&&!cache[i].done){cache[i]=bake(i);cache[i].done=!!ready(walls[i])}
-   c.save();c.imageSmoothingEnabled=true;c.drawImage(cache[i],i*640,CEILING,640,270-CEILING);c.restore()
+   if(!cache[i]||cache[i].done!==!!(ready(walls[i])&&pic('ledge'))){cache[i]=bake(i);cache[i].done=!!(ready(walls[i])&&pic('ledge'))}
+   c.save();c.imageSmoothingEnabled=true;c.drawImage(keep(cache,i),i*640,CEILING,640,270-CEILING);if(ready(walls[i]))alive(c,cache[i],home(i)?[]:workshopMoves[i],t,{k:3,x:i*640,top:CEILING,solid:workshop.platforms,left:cam,right:cam+W});c.restore()
   }else rect(i*640,CEILING,640,360,'#5b2631')
   for(let x=24;x<616;x+=20){const y=CEILING+14+8*Math.sin(x%100/100*Math.PI),k=['#ff4a56','#4ee06f','#57c8ff','#ffd24a'][x/20%4|0];rect(i*640+x,y,3,4,k);if(Math.sin(t*3+x)>0)glow(i*640+x+1,y+2,8,k+'99')}
  }
  for(const b of workshop.belts){
   if(b.x>cam+W||b.x+b.w<cam)continue
+  // Treadmills: a handrail and a screen stand at the end the runner faces.
+  {const d=b.v<0?1:-1,x=d>0?b.x+b.w-8:b.x+8,r=(a,y,w,h,k)=>rect(d>0?x+a:x-a-w,y,w,h,k);r(-3,186,7,58,ink);r(-2,187,5,57,'#8f94b4');r(-2,187,2,57,'#dfe4f4');r(-30,196,30,5,ink);r(-29,197,29,3,'#e8324a');r(-12,172,18,16,ink);r(-11,173,16,14,'#3a3f58');r(-9,175,12,7,'#1c4a3a');const u=Math.floor(t*8)%5;for(let i=0;i<4;i++)r(-8+i*3,180-(i+u)%5,2,1+(i+u)%5,'#6affa0')}
   const y=b.y??F;rect(b.x-3,y-1,b.w+6,15,ink);rect(b.x,y,b.w,12,'#4a4f68');rect(b.x,y,b.w,2,'#c9ccdd')
+  if(pic('belt')){
+   // Four frames, with the arrows 12 pixels apart. Mirrored when the belt runs left.
+   const f=Math.floor(t*Math.abs(b.v)/3)%4
+   c.save();c.beginPath();c.rect(b.x,y-1,b.w,14);c.clip();if(b.v<0){c.translate(2*b.x+b.w,0);c.scale(-1,1)}
+   for(let u=0;u<b.w;u+=36)stamp(c,'belt',f*36,0,36,14,b.x+u,y-1,36,14)
+   c.restore();continue
+  }
   for(let u=((t*b.v)%18+18)%18;u<b.w-6;u+=18){const q=Math.sign(b.v);for(let j=0;j<4;j++)rect(b.x+u+(q>0?j:4-j),y+3+j,3,1,'#ffd548'),rect(b.x+u+(q>0?j:4-j),y+9-j,3,1,'#ffd548')}
  }
  drawPaws(c,workshop,t);drawDoors(c,g,t)

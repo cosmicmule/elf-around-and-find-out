@@ -1,3 +1,7 @@
+import {picture} from './picture.js'
+import {keep} from './baked.js'
+import {alive} from './moves.js'
+import {parlorMoves} from './alive-rooms.js'
 import {W,CEILING} from './view.js'
 import {wall,room,parlorRooms} from './rooms.js'
 const floors = [[50,187,100],[190,137,100],[320,187,92]]
@@ -20,7 +24,7 @@ export const trees=[{x:1392,y:244}]
 function load(url){
  if(typeof Image==='undefined')return null
  const im=new Image()
- im.src='./art/'+url+'.png'
+ im.src=picture(url)
  return im
 }
 const net=load('concepts/net'),parlor=load('parlor'),house=load('concepts/house')
@@ -77,7 +81,7 @@ function bake(i){
  // Soft shadows keep action sprites brighter than the backdrop.
  rect(0,CEILING,480,244-CEILING,'#1509242e')
  for(const x of [0,480])glow(x,230,92,'#2b10294a')
- const ledges=platforms.filter(l=>!l.crumble&&!l.brittle&&l.x>=i*480&&l.x<i*480+480).map(l=>[l.x-i*480,l.y,l.w])
+ const ledges=platforms.filter(l=>!l.crumble&&!l.brittle&&l.x+l.w+4>i*480&&l.x-4<i*480+480).map(l=>[l.x-i*480,l.y,l.w])
  for(const [x,y,w] of ledges){
    rect(x+3,y+4,w-6,10,ink)
    rect(x+5,y+6,w-10,6,wood)
@@ -95,7 +99,7 @@ export function drawRoute(c,cameraX,time,treesState=trees){
  c.imageSmoothingEnabled=true
  for(let i=Math.max(0,Math.floor(cameraX/480));i<SECTIONS+2&&i*480<cameraX+W;i++){
    c.save();c.translate(i*480,0)
-   if(loaded&&typeof document!=='undefined')c.drawImage(cache[i]?.wall===wall(parlorRooms,i)?cache[i]:(cache[i]=bake(i)),0,CEILING,480,270-CEILING)
+   if(loaded&&typeof document!=='undefined'){if(cache[i]?.wall!==wall(parlorRooms,i))cache[i]=bake(i);c.drawImage(keep(cache,i),0,CEILING,480,270-CEILING);if(cache[i].wall)alive(c,cache[i],parlorMoves[i],time,{k:3,top:CEILING,solid:platforms.map(l=>({...l,x:l.x-i*480})),left:cameraX-i*480,right:cameraX-i*480+W})}
    else{
      rect(0,CEILING,480,270-CEILING,'#5b2631');rect(0,244,480,26,'#cd7252')
      for(const [x,y,w] of floors)rect(x,y,w,8,'#fbb94e')

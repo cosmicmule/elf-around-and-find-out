@@ -206,10 +206,10 @@ export function drawHazards(c,g){
   }else{
    for(const [x,y,k,color] of [[-20,-18,'T','#de4040'],[1,-18,'O','#147d93'],[-9,-37,'Y','#269054']]){
     box(x,y,18,17,'#ffce79');box(x+2,y+2,14,13,color)
-    c.font='bold 12px monospace';c.fillStyle='#fff5bd';c.textAlign='center';c.fillText(k,x+9,y+13)
+    c.font='bold 12px Fredoka,sans-serif';c.fillStyle='#fff5bd';c.textAlign='center';c.fillText(k,x+9,y+13)
    }
    if(Math.abs(g.player.x-toy.x)<110&&g.player.y>211){
-    c.fillStyle='#fff1b2';c.font='bold 9px monospace';c.textAlign='center'
+    c.fillStyle='#fff1b2';c.font='bold 9px Fredoka,sans-serif';c.textAlign='center'
     c.fillRect(-3,-45,6,3);c.fillRect(-1,-48,2,4)
    }
   }

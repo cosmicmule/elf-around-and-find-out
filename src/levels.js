@@ -26,9 +26,9 @@ export const parlor={id:'parlor',name:'Ribbon Run',width:4800,top:-90,end:5440,b
   {kind:'mallet',x:4212,period:2.9,offset:1.2}
  ],
  rallies:[
-  {x:420,y:-12,say:['WHAT DO WE WANT?','+A FOUR-DAY WEEK!','WHEN DO WE WANT IT?','+NOT ON CHRISTMAS EVE!']},
-  {x:3502,y:-24,say:['SANTA WORKS ONE NIGHT A YEAR!','+ONE NIGHT!','WE WORK THE OTHER 364!','+GRAB THE GIFTS!']},
-  {x:5140,y:-30,boss:true,say:['SHOW HIM, NED! CRACK THAT NUT!','FOUR DAYS OR NO PRESENTS!']}
+  {x:443.1,y:23.1,size:.65,say:['WHAT DO WE WANT?','+A FOUR-DAY WORK WEEK!','WHEN DO WE WANT IT?','+NOT ON CHRISTMAS EVE!']},
+  {x:3544,y:80,say:['WE WORK THE OTHER 364!','+GRAB THE GIFTS!','FEET ON THE SOFA! THIS IS A STRIKE!','+COMFIEST STRIKE EVER!']},
+  {x:5070,y:182,boss:true,say:['SHOW HIM, NED! CRACK THAT NUT!','FOUR DAYS OR NO PRESENTS!']}
  ]}
 
 // Counters at 187 line up with the cupboards painted by kitchen.js.
@@ -51,9 +51,9 @@ export const kitchen={
   {x:1480,y:187,w:90},{x:1600,y:137,w:110,ice:true},{x:1730,y:187,w:90,counter:true}
  ],
  rallies:[
-  {x:410,y:-12,say:['WHO DRINKS ALL THE COCOA?','+SANTA DOES!','WHAT DO WE GET?','+LUKEWARM WATER!']},
-  {x:2620,y:-12,say:['ONE MARSHMALLOW EACH IS AN INSULT!','+AND IT WAS A COTTON BALL!','UNLIMITED COCOA, OR NO CHRISTMAS!','+SPRINKLES TOO!']},
-  {x:4180,y:-30,boss:true,say:['CHEF! SHOW HIM THE SPECIAL!','NO COCOA, NO COOKIES!']}
+  {x:288,y:178,say:['WHO DRINKS ALL THE COCOA?','+SANTA DOES!','WHAT DO WE GET?','+LUKEWARM WATER!']},
+  {x:2682,y:178,say:['ONE MARSHMALLOW EACH IS AN INSULT!','+AND IT WAS A COTTON BALL!','UNLIMITED COCOA, OR NO CHRISTMAS!','+SPRINKLES TOO!']},
+  {x:4160,y:176,boss:true,say:['CHEF! SHOW HIM THE SPECIAL!','NO COCOA, NO COOKIES!']}
  ],
  ice:[[3880,4440],[300,440],[1030,1330],[1570,1700],[1940,2380],[3560,3680]],
  ambushes:[{x:900,waves:[[2,4]]},{x:2150,waves:[[3,5]]}],
@@ -102,9 +102,9 @@ export const attic={
  signs:[{x:190,say:['JUMP TO CATCH A ROPE','JUMP AGAIN TO LET GO']},{x:1440,say:['TWO IN A ROW!']},{x:4960,say:['QUIET PLEASE ▶']}],
  checks:[{x:930,y:floor},{x:1400,y:floor},{x:2225,y:floor},{x:2680,y:floor},{x:3280,y:floor},{x:4460,y:floor},{x:4900,y:floor}],
  rallies:[
-  {x:1270,y:-24,say:['WHAT DO WE WANT?','+NO MORE SINGING!','WHEN DO WE WANT IT?','+SHHHHH!']},
-  {x:4560,y:-24,say:['SANTA WORKS ONE NIGHT A YEAR!','+WE HEAR JINGLE BELLS FOR 364!','KEEP CLIMBING, MY FRIENDS!','+MIND THE COBWEBS!']},
-  {x:5440,y:-34,boss:true,say:['WHAT DO WE WANT?','+PEACE AND QUIET!']}
+  {x:1494,y:22,say:['WHAT DO WE WANT?','+NO MANDATORY SINGING!','NO HUMMING! I CAN HEAR YOU HUMMING!','+IT IS STUCK IN MY HEAD!']},
+  {x:4900,y:40,say:['KEEP CLIMBING, MY FRIENDS!','+MIND THE COBWEBS!','FOUR HUNDRED YEARS OF JINGLE BELLS!','+ALL THE WAY! EVERY DAY!']},
+  {x:5274,y:108,boss:true,say:['HE IS NEARLY AT THE ROOF!','GRANNY! KNIT HIM TO THE WALL!']}
  ],
  spawns:[K(6,400),K(4,460,132),K(2,1000,187),K(3,1120,132),K(1,1280,180,'snow'),K(5,1400,125),K(6,1290),K(3,2260,187),K(1,2370,132,'snow'),K(4,2400),K(2,2520,187),K(5,2660,125),K(3,2640,floor,'bow'),
   K(6,3190),K(4,3200,187),K(1,3420,132,'snow'),K(2,4490,187),K(5,4620,132),K(6,4700),K(3,4760,180,'bow'),K(4,4900,125),K(1,4850,floor,'snow')]
@@ -123,8 +123,8 @@ export const rooftop={
  signs:[{x:4660,say:['KEVIN’S ROOF','SANTAS KEEP OUT']},{x:5060,say:['THIS IS IT ▶']}],
  checks:[{x:1440,y:120,sky:true},{x:2450,y:120,sky:true},{x:3560,y:120,sky:true},{x:4560,y:floor}],
  rallies:[
-  {x:760,y:-30,balloon:true,say:['SANTA WORKS ONE NIGHT A YEAR!','+AND HE IS LATE!','WE WORK THE OTHER 364!','+PILOTS! GET THE GIFTS!']},
-  {x:2680,y:-30,balloon:true,say:['WHO SPEAKS FOR THE ELVES?','+KEVIN!','WHAT DO WE GET?','+A DENTIST!']}
+  {x:760,y:-30,balloon:true,say:['SANTA WORKS ONE NIGHT A YEAR!','+AND HE IS LATE!','I TAUGHT THEM TO FLY! LAST TUESDAY!','+WE MISSED THE LANDING LESSON!']},
+  {x:2680,y:-30,balloon:true,say:['WHAT DO WE GET?','+CAVITIES!','ALL THIS CANDY, AND NOT ONE DENTIST!','+MY TOOTH HURTS!']}
  ],
  spawns:[]
 }
@@ -142,8 +142,8 @@ export const chimney={
   P(150,-458,80,{crumble:true}),P(250,-458,80,{crumble:true}),P(40,-524,130),P(310,-524,130),P(170,-600,140)
  ],
  rallies:[
-  {x:-40,y:30,say:['WHO SPEAKS FOR THE ELVES?','+A REINDEER!','AND WHAT DOES HE SAY?','+NOTHING! HE IS A REINDEER!']},
-  {x:520,y:-300,say:['WE WANT OUR OWN UNION REP!','+WITH FEWER ANTLERS!','KEEP CLIMBING, MY FRIENDS!','+MY KNEES HURT!']},
+  {x:-40,y:30,say:['WHO SPEAKS FOR THE ELVES?','+A REINDEER!','OUR LAST UNION REP ATE MY CONTRACT!','+BAD REINDEER!']},
+  {x:520,y:-300,say:['WE WANT OUR OWN UNION REP!','+AN ELF! NOT A REINDEER!','KEEP CLIMBING, MY FRIENDS!','+MY KNEES HURT!']},
   {x:-40,y:-1040,say:['HE IS NEARLY AT THE ROOF!','+THROW SOMETHING!','SOOTY! YOU ARE UP NEXT!']}
  ],
  lifts:[{x:208,w:64,low:-10,range:82,rate:.9,phase:0},{x:244,w:60,low:-880,range:78,rate:.8,phase:2}],
@@ -179,8 +179,9 @@ export const cellar={
   P(80,187,90),P(310,187,90),P(190,130,100)
  ],
  rallies:[
-  {x:520,y:-1040,say:['WHAT DO WE WANT?','+TALLER STOOLS!','WHEN DO WE WANT IT?','+WHEN WE CAN REACH IT!']},
-  {x:-40,y:-380,say:['SANTA WORKS ONE NIGHT A YEAR!','+ON A NORMAL CHAIR!','WE WORK THE OTHER 364!','+ON TIPTOE!']}
+  {x:528,y:-1108,say:['WHAT DO WE WANT?','+TALLER STOOLS!','WELCOME TO THE CELLAR, BIG MAN!','+MIND YOUR HEAD! WE NEVER HAVE TO!']},
+  {x:530,y:-398,say:['WE WORK THE OTHER 364!','+ON TIPTOE!','I SIT ON A BUCKET! IT IS NOT EVEN MY BUCKET!','+IT IS MY BUCKET!']},
+  {x:530,y:64,boss:true,say:['FOUR DAYS OR NO PRESENTS!','COLE! BURY HIM IN OVERTIME!']}
  ],
  lifts:[{x:200,w:64,low:-560,range:60,rate:.8,phase:0}],
  drafts:[{x:396,w:36,top:-560,bottom:-440,offset:1}],
@@ -203,20 +204,21 @@ export const cellar={
 }
 for(const l of cellar.platforms)if(l.y>100)l.brittle=true
 
-// The toy workshop (level 2, Manny, 2026-12-18) is a maze of doors. Eight rooms, each one screen wide, joined by pairs of
+// The family basement (level 2) is a maze of doors. It was a toy workshop until Manny said on 2026-12-19 that most homes have none.
+// The id, files and voices keep the old name `workshop`. Eight rooms, each one screen wide, joined by pairs of
 // toy doors that share a picture. The bear's paw prints lead to the door that goes on. The others loop back, hide a prize or spring a jack.
 const R=(r,list)=>list.map(([x,y,w,more])=>({x:x+r*640,y,w,...more})),D=(toy,r,x,y,r2,x2,y2,more)=>({toy,x:r*640+x,y,to:{x:r2*640+x2,y:y2},...more}),J=(toy,r,x,y)=>({toy,x:r*640+x,y,trick:true})
 export const workshop={
- id:'workshop',name:'Toy Workshop',rooms:8,width:5120,top:-90,end:5760,boss:'bear',weapon:'gumdrop',arena:{x:5120,y:floor,w:640},exit:{x:5715,y:floor,kind:'stairs',look:'workshop'},
+ id:'workshop',name:'Family Basement',rooms:8,width:5120,top:-90,end:5760,boss:'bear',weapon:'gumdrop',arena:{x:5120,y:floor,w:640},exit:{x:5715,y:floor,kind:'stairs',look:'workshop'},
  shop:{x:3500,y:floor},cookie:{x:1810,y:66},jobs:true,start:{x:62,y:floor},
  platforms:[
-  // 0 Mail room. 1 Conveyor hall.
+  // 0 Rec room. 1 Home gym.
   ...R(0,[[110,187,100],[250,137,130],[430,187,100]]),...R(1,[[190,187,90],[340,90,110],[420,187,80],[530,137,84]]),
-  // 2 Sweet cupboard, a dead end with prizes. 3 Train yard.
+  // 2 Sweet cupboard, a dead end with prizes. 3 Model trains.
   ...R(2,[[130,187,100],[280,137,100],[440,90,120],[500,66,60,{secret:true}],[440,187,90]]),...R(3,[[90,187,100],[240,90,120],[200,137,60],[400,137,90],[500,187,80]]),
-  // 4 Doll house. 5 Mrs. Claus's corner.
+  // 4 Doll house. 5 Craft corner with Mrs. Claus's shop.
   ...R(4,[[90,187,120],[260,137,120],[430,187,120]]),...R(5,[[120,187,90],[400,187,90],[520,137,90]]),
-  // 6 Paint shop. 7 Testing lab.
+  // 6 Laundry room. 7 Family playroom.
   ...R(6,[[70,137,80],[150,187,60],[230,90,110],[380,137,80],[480,90,110],[500,187,60]]),...R(7,[[130,187,90],[290,137,110],[450,187,90]]),
   // The Wind-Up Bear's stage.
   ...R(8,[[90,187,90],[275,137,90],[460,187,90]])
@@ -236,18 +238,18 @@ export const workshop={
  signs:[{x:190,say:['E  OPENS DOORS','FOLLOW THE BEAR PAWS']},{x:470,say:['RATTLING DOORS BITE']},{x:1500,say:['ELVES ONLY!']},{x:4930,say:['BOSS AHEAD ▶']}],
  checks:[{x:745,y:floor},{x:2030,y:floor},{x:3340,y:floor},{x:3990,y:floor},{x:4600,y:floor}],
  traps:[
-  {kind:'cannon',x:850,y:187,dir:1,range:150,period:3.2},
+  {kind:'roller',from:1236,to:800,y:floor,speed:105,period:6,skin:'weight'},
   {kind:'swing',x:2200,y:-90,len:200,arc:.5,rate:1.7},
-  {kind:'mallet',x:4190,period:3,offset:.6},
-  {kind:'jack',x:4790},{kind:'jack',x:4990},{kind:'cannon',x:4580+160,y:187,dir:1,range:260,period:3.4}
+  {kind:'cannon',x:4032,y:187,dir:1,range:300,period:3.8,offset:1,skin:'sock'},{kind:'mallet',x:4190,period:3,offset:.6,skin:'iron'},
+  {kind:'jack',x:4790},{kind:'jack',x:4990},{kind:'cannon',x:4685,y:187,dir:1,range:310,period:3.4}
  ],
- spills:[{x:3960-10+90,w:70,skin:'glue'},{x:4260,w:80,skin:'glue'}],
- drops:[{x:1700,y:-14,period:3.2,offset:0,skin:'book'},{x:4860,y:-10,period:3,offset:.5,skin:'frame'}],
+ spills:[{x:3960-10+90,w:70,skin:'suds'},{x:4260,w:80,skin:'suds'}],
+ drops:[{x:1700,y:-14,period:3.2,offset:0,skin:'book'},{x:4860,y:-10,period:3,offset:.5,skin:'brick'}],
  lifts:[],
  rallies:[
-  {x:420,y:-12,say:['WHAT DO WE WANT?','+HAZARD PAY!','WHEN DO WE WANT IT?','+BEFORE THE NEXT BOING!']},
-  {x:2960,y:-20,say:['SANTA WORKS ONE NIGHT A YEAR!','+SITTING DOWN!','WE WORK THE OTHER 364!','+IN THE BLAST ZONE!']},
-  {x:5440,y:-30,boss:true,say:['WHAT DO WE WANT?','+WIND HIM UP!']}
+  {x:392,y:180,say:['WHAT DO WE WANT?','+HAZARD PAY!','WRONG DOOR, SANTA! TRY ANOTHER!','+THEY ALL GO BOING!']},
+  {x:2954,y:176,say:['WE WORK THE OTHER 364!','+IN THE BLAST ZONE!','I TESTED FORTY SPRINGS! WITH MY FACE!','+HIS POOR FACE!']},
+  {x:5446,y:176,boss:true,say:['FOUR DAYS OR NO PRESENTS!','WIND UP THE BEAR! ALL THE WAY!']}
  ],
  spawns:[K(6,300),K(1,480,187),K(2,1100),K(4,870,187),K(3,1000,90,'bow'),K(5,1620,137),K(2,1770),K(6,2300),K(1,2360,137,'snow'),K(4,2480,187),K(3,3640,187),
   K(5,4140),K(1,4260,137),K(6,4420),K(2,4810),K(3,4830,137,'bow'),K(4,5010,187)],
@@ -282,8 +284,9 @@ export const stairs={
  signs:[{x:320,say:['THE COCOA BOILED OVER!','RUN UP THE STAIRS']},{x:330,y:deck(9),say:['FOUR MORE FLOORS!']}],
  checks:[{x:75,y:deck(2)},{x:80,y:deck(5)},{x:405,y:deck(7)},{x:80,y:deck(9)},{x:405,y:deck(11)}],
  rallies:[
-  {x:520,y:deck(2),say:['SANTA WORKS ONE NIGHT A YEAR!','+AND SIGNS EVERY TAG!','WE WORK THE OTHER 364!','+LOVE FROM WHO?']},
-  {x:-40,y:deck(9)-30,say:['KEEP CLIMBING, MY FRIENDS!','+PUT OUR NAMES ON IT!','WHAT DO WE WANT?','+CREDIT!']}
+  {x:506,y:58,say:['WE WORK THE OTHER 364!','+TWELVE-HOUR DAYS!','FREE COCOA, SANTA! HERE IT COMES!','+MIND THE MARSHMALLOWS!']},
+  {x:-26,y:-880,say:['WHAT DO WE WANT?','+CREDIT!','MY NAME IS NOT LOVE FROM SANTA!','+IT IS KEVIN!']},
+  {x:506,y:-1370,boss:true,say:['NO COCOA, NO COOKIES!','TWINS! SLIDE HIM OFF THE PAYROLL!']}
  ],
  spawns:[S(6,1,250),S(1,2,200),S(2,3,320),S(4,3,160),K(5,405,deck(3)),S(3,4,250,'bow'),K(1,360,deck(5)),K(6,250,deck(5)),S(4,5,220),S(2,6,330),S(5,7,180),
   S(3,7,280,'snow'),S(6,8,250),K(4,200,deck(9)),K(2,370,deck(9)),S(1,9,230),S(5,10,310),S(3,11,180,'bow'),S(4,12,220)],
@@ -318,9 +321,9 @@ export const bathroom={
  signs:[{x:320,say:['THE TUB DRIVES ITSELF','DO NOT FALL IN!']},{x:1130,say:['JUMP THE RAILS']},{x:2690,say:['TOWEL STOP AHEAD']},{x:5000,say:['CAPTAIN AHEAD ▶']}],
  checks:[{x:960,y:floor},{x:1800,y:floor},{x:2740,y:floor},{x:3620,y:floor},{x:4320,y:floor}],
  rallies:[
-  {x:850,y:-20,say:['WHAT DO WE WANT?','+A DESK ON THE BEACH!','WHEN DO WE WANT IT?','+AFTER OUR NAP!']},
-  {x:3500,y:-20,say:['WE WORK THE OTHER 364!','+IN THE SNOW!','WHAT DO WE GET?','+FROSTBITE!']},
-  {x:5440,y:-30,boss:true,say:['FOUR DAYS OR NO PRESENTS!','KEEP CLIMBING, MY FRIENDS!']}
+  {x:842,y:131,say:['WHAT DO WE WANT?','+A DESK ON THE BEACH!','PULL THE PLUG ON CHRISTMAS!','+WE CANNOT FIND IT!']},
+  {x:3430,y:168,say:['WHAT DO WE GET?','+NO PTO!','I APPLIED FOR A JOB IN THE BAHAMAS!','+DID THEY WRITE BACK?']},
+  {x:5422,y:168,boss:true,say:['FOUR DAYS OR NO PRESENTS!','CAPTAIN! MAKE HIM WALK THE BATH MAT!']}
  ],
  spawns:[K(3,520,170),K(6,700),K(1,950,115),K(2,1110,165),K(4,1300),K(3,1420,160,'bow'),K(5,1610,110),K(1,1770,165,'snow'),K(6,2060),K(4,2250,115),K(3,2440,165,'bow'),
   K(2,2560),K(5,3180),K(1,3610,165,'snow'),K(4,3810,115),K(6,4040),K(3,4280,160,'bow'),K(2,4470,110),K(5,4690,165),K(1,4880,120,'snow')],
@@ -348,9 +351,9 @@ export const bedroom={
  signs:[{x:170,say:['SHH! NOISE WAKES THEM','FREEZE WHEN THEY STIR']},{x:350,say:['HOLD JUMP ON A BED']},{x:1960,say:['THE RUG IS LAVA!']},{x:5060,say:['HIS MAJESTY ▶']}],
  checks:[{x:690,y:floor},{x:1400,y:floor},{x:1915,y:floor},{x:2615,y:floor},{x:3375,y:floor},{x:3890,y:floor},{x:4500,y:floor}],
  rallies:[
-  {x:880,y:-20,say:['WHAT DO WE WANT?','+RETIREMENT!','WHEN DO WE WANT IT?','+AT FOUR HUNDRED!']},
-  {x:3420,y:-20,say:['SANTA WORKS ONE NIGHT A YEAR!','+AND NAPS TILL MARCH!','WE WORK THE OTHER 364!','+I AM 612 YEARS OLD!']},
-  {x:5440,y:-30,boss:true,say:['WHAT DO WE WANT?','+A LIE-IN!']}
+  {x:822,y:118,say:['WHAT DO WE WANT?','+RETIREMENT!','I AM WHISPERING INTO A MEGAPHONE!','+SHHHHH!']},
+  {x:3350,y:148,say:['SANTA WORKS ONE NIGHT A YEAR!','+AND NAPS TILL MARCH!','FOUR HUNDRED YEARS AND NOT ONE NAP!','+I AM 612! MY BACK HURTS!']},
+  {x:5330,y:140,boss:true,say:['FOUR DAYS OR NO PRESENTS!','YOUR MAJESTY! TUCK HIM IN! HARD!']}
  ],
  spawns:[K(3,640,120),K(6,800),K(2,840,187),K(1,970,137,'snow'),K(4,1480,145),K(5,1630,187),K(3,1870,95,'bow'),K(6,1860),K(1,2170,110,'snow'),K(2,2680,187),K(5,2810,137),K(4,2940),
   K(3,3310,180),K(6,3480),K(1,3740,120,'snow'),K(2,3730),K(5,4120,187),K(3,4240,132,'bow'),K(4,4420),K(1,4690,110,'snow'),K(6,4950)]

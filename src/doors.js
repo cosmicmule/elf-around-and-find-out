@@ -1,6 +1,7 @@
 // The toy workshop is a maze. Every room fills one screen, and toy doors come in pairs: each pair shares a picture.
 // A trick door hides a jack-in-the-box. It costs a heart and pays out hazard pay, which is all the elves are asking for.
 import {paint} from './route.js'
+import {pic,stamp} from './pics.js'
 const ink='#1d1022'
 export const ROOM=640
 export const roomAt=(level,x)=>level.rooms?Math.min(level.rooms,Math.floor(x/ROOM)):0
@@ -62,6 +63,7 @@ export function drawDoors(c,g,t){
  const near=nearDoor(g)?.e
  for(const s of g.stash){
   const y=s.y-3+Math.round(Math.sin(t*4+s.x)*2);glow(s.x,y-10,24,'#ff9ad066')
+  if(stamp(c,'candy',0,0,22,18,s.x-11,y-16,22,18))continue
   rect(s.x-11,y-12,22,14,ink);rect(s.x-10,y-11,20,12,'#fff6ec');for(let i=0;i<4;i++)rect(s.x-9+i*5,y-11,3,12,'#e8324a');rect(s.x-11,y-16,22,5,ink);rect(s.x-10,y-15,20,3,'#ffd548')
  }
  for(const d of level.doors)for(const {x,y} of ends(d)){
@@ -71,6 +73,12 @@ export function drawDoors(c,g,t){
   const shake=d.trick&&since===null&&t%2.6<.45?Math.round(Math.sin(t*60)*1.5):0
   if(lit||d.paws)glow(x,y-28,lit?52:40,lit?'#ffe37488':'#ffb85044')
   c.save();c.translate(x,y)
+  if(pic('doors')){
+   // One painted cell per toy, then the open doorway, then the jack hanging out of it.
+   const cell=since===null?Object.keys(toys).indexOf(d.toy):since<.12?9:10
+   stamp(c,'doors',cell*46,0,46,70,-23+(since===null?shake:since<.7?Math.round(Math.sin(t*50)*2):0),-69,46,70)
+   c.restore();continue
+  }
   // Round-topped frame like a toy block house.
   for(const [w,h,k] of [[23,66,ink],[21,64,'#e0a052'],[17,60,ink]]){c.fillStyle=k;c.beginPath();c.arc(0,-h+w,w,Math.PI,0);c.lineTo(w,0);c.lineTo(-w,0);c.fill()}
   for(let i=0;i<4;i++){const k=['#e8324a','#2f9a6a','#57c8ff','#ffd548'][i];rect(-21,-38+i*10,4,9,k);rect(17,-38+i*10,4,9,k)}
@@ -96,6 +104,7 @@ export function drawPaws(c,level,t){
  const {rect}=paint(c)
  for(const path of level.paws||[])for(let i=0;i<path.n;i++){
   const u=(i+.5)/path.n,x=Math.round(path.x+(path.to-path.x)*u),y=path.y??244,k=Math.sin(t*3-i*.7)>.6?'#ffe7a8':'#e8b25c',o=i%2?-3:0
+  if(pic('paw')){if(k==='#ffe7a8')paint(c).glow(x,y+9,12,'#ffe7a888');stamp(c,'paw',0,0,16,14,x-8,y+3+o,16,14);continue}
   rect(x-7,y+3+o,14,13,'#2a1018');rect(x-5,y+9+o,10,6,k);for(const q of [-6,-2,3])rect(x+q,y+4+o,4,4,k)
  }
 }

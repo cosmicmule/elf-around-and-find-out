@@ -1,5 +1,6 @@
 // The runaway bathtub. It drifts through the flooded bathroom by itself, and the view goes with it.
 // The tub is one of the moving lifts, so Santa stands on it like any other lift.
+import {pic,stamp,tile} from './pics.js'
 import {floor} from './surfaces.js'
 import {hurt} from './hazards.js'
 import {paint} from './route.js'
@@ -113,16 +114,19 @@ export function drawTubFront(c,g){
  if(!g.ride||!l||g.fight||g.cleared)return
  const {rect}=paint(c),x=Math.round(l.x),y=Math.round(l.y),w=HALF*2,t=g.time
  // White enamel with brass feet. Foam spills over the rim.
+ if(!stamp(c,'tub',0,0,440,160,x+HALF-220/3,y-5)){
  rect(x-5,y-5,w+10,8,ink);rect(x-4,y-4,w+8,6,'#fff');rect(x-4,y,w+8,2,'#b9c6e4')
  for(let j=0;j<24;j+=4){const q=Math.round(j*j/44);rect(x+q-2,y+3+j,w+4-q*2,5,ink);rect(x+q,y+3+j,w-q*2,4,j>15?'#c3cfe8':'#eef3ff');rect(x+q,y+3+j,5,4,'#fff')}
  rect(x+w/2-12,y+8,24,11,'#e0a43a');rect(x+w/2-10,y+10,20,7,'#b5273c');rect(x+w/2-6,y+12,12,2,'#ffe08a')
+ }
  for(let i=0;i<13;i++){const u=x+4+i*10.4,q=4+Math.sin(t*2+i*1.9)*1.5;c.fillStyle='#8fb6e055';c.beginPath();c.arc(u,y-2,q+1.4,0,7);c.fill();c.fillStyle=i%4?'#fff':'#ffe3f0';c.beginPath();c.arc(u,y-3,q,0,7);c.fill()}
 }
 // The water lies in front of the tub and the floating elves.
 export function drawWater(c,g,cam){
  if(!g.ride)return
  const {rect,glow}=paint(c),t=g.time,end=g.level.arena.x-105
- for(let x=Math.floor((cam-8)/8)*8;x<Math.min(end,cam+648);x+=8){
+ if(pic('water')){c.save();c.globalAlpha=.86;tile(c,'water',640,96,cam-8,Math.min(end,cam+648),floor-9+Math.round(Math.sin(t*2.2)*5)/3,t*9);c.restore()}
+ else for(let x=Math.floor((cam-8)/8)*8;x<Math.min(end,cam+648);x+=8){
   const h=Math.round(Math.sin(t*2.2+x*.045)*2+Math.sin(t*3.4+x*.11)),w=Math.min(8,end-x)
   rect(x,floor-4+h,w,40,'#2f8fc4b8');rect(x,floor-4+h,w,3,'#a9ecff');rect(x,floor+8+h,w,30,'#1f6aa088')
  }
@@ -134,6 +138,7 @@ export function drawWater(c,g,cam){
 export function drawDuck(c,e,t){
  const {rect}=paint(c),s=e.dx>0?1:-1
  c.save();c.translate(Math.round(e.x),Math.round(e.y+Math.sin(t*2.4+e.x*.05)*1.5));c.scale(s,1)
+ if(pic('duck')){c.scale(-1,1);stamp(c,'duck',Math.floor(t*3+e.x*.02)%2*144,0,144,108,-27,-29);c.restore();return}
  const oval=(x,y,a,b,k)=>{c.fillStyle=k;c.beginPath();c.ellipse(x,y,a,b,0,0,7);c.fill()}
  oval(0,-6,20,9,ink);oval(0,-6,18,7.5,'#ffcf33');oval(-3,-8,12,3.5,'#ffe98a')
  oval(17,-17,8.5,8.5,ink);oval(17,-17,7,7,'#ffcf33');rect(23,-17,9,5,ink);rect(23,-16,8,3,'#ff8a2e');rect(18,-20,3,3,ink);rect(18,-20,1,1,'#fff')

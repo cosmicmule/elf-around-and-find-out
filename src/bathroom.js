@@ -1,13 +1,20 @@
-// The flooded bathroom, one 640-wide scene after another. Placeholder scenery by Claude until Codex paints
-// art/rooms/bathroom-0.png to bathroom-8.png. Set painted[i]=true when a file exists.
+// The flooded bathroom, one 640-wide scene after another. Codex painted art/rooms/bathroom-0.png to bathroom-8.png.
+// The drawn scenes stay as loading fallbacks.
+import {picture} from './picture.js'
 import {paint,ready} from './route.js'
 import {bathroom} from './levels.js'
 import {W,CEILING} from './view.js'
 import {shopArt} from './workshop.js'
+import {keep} from './baked.js'
+import {alive} from './moves.js'
+import {bathroomMoves} from './alive-rooms.js'
 const ink='#1d1022',F=244
-const load=url=>{if(typeof Image==='undefined')return null;const im=new Image();im.src='./art/'+url+'.png';return im}
-export const painted={8:true}
-const walls=Array.from({length:9},(_,i)=>painted[i]?load('rooms/bathroom-'+i):null)
+const load=url=>{if(typeof Image==='undefined')return null;const im=new Image();im.src=picture(url);return im}
+const walls=[]
+export function fetchBath(){for(let i=walls.length;i<9;i++)walls.push(load('rooms/bathroom-'+i));return [...walls,moonlit]}
+fetchBath.drop=()=>{walls.length=0}
+// Words on the boards and labels that the paintings leave blank, as [text, x, y, size, colour].
+const words={2:[['S. +',435,86,7,'#7a2532'],['MRS. C.',435,94,7,'#7a2532']],6:[['DO NOT',418,30,8,'#3a1d12'],['TURN',418,38,8,'#3a1d12']],7:[['CAPTAIN BUBBLES',320,8,15,'#ffe08a'],['WORKING FROM THE BATH',320,22,9,'#fff4d2']]}
 const moonlit=load('moonlit')
 const looks=[
  {a:'#2d7f86',b:'#37929a',trim:'#f4e3c1'},{a:'#a94b6a',b:'#b85a7a',trim:'#ffe3ec'},{a:'#33558f',b:'#3d64a3',trim:'#ffe08a'},
@@ -17,7 +24,7 @@ const looks=[
 function kit(c){
  const {rect,glow}=paint(c),box=(x,y,w,h,k,lit)=>{rect(x-2,y-2,w+4,h+4,ink);rect(x,y,w,h,k);if(lit)rect(x,y,w,2,lit)}
  const disc=(x,y,r,k,lit)=>{c.fillStyle=ink;c.beginPath();c.arc(x,y,r+2,0,7);c.fill();c.fillStyle=k;c.beginPath();c.arc(x,y,r,0,7);c.fill();if(lit){c.fillStyle=lit;c.beginPath();c.arc(x-r*.3,y-r*.35,r*.35,0,7);c.fill()}}
- const write=(s,x,y,n,k)=>{c.font='bold '+n+'px monospace';c.textAlign='center';c.fillStyle='#00000066';c.fillText(s,x+1,y+1);c.fillStyle=k;c.fillText(s,x,y)}
+ const write=(s,x,y,n,k)=>{c.font='bold '+n+'px Fredoka,sans-serif';c.textAlign='center';c.fillStyle='#00000066';c.fillText(s,x+1,y+1);c.fillStyle=k;c.fillText(s,x,y)}
  const mirror=(x,y,r)=>{disc(x,y,r+6,'#e0a43a');disc(x,y,r,'#bfe4f2');c.save();c.beginPath();c.arc(x,y,r,0,7);c.clip();c.fillStyle='#ffffff77';for(const q of [-.5,.1])c.fillRect(x+r*q,y-r,r*.25,r*2);c.restore()}
  const towel=(x,y,w,h,k,stripe)=>{rect(x-9,y-4,w+18,5,ink);rect(x-8,y-3,w+16,3,'#e0a43a');box(x,y,w,h,k,'#ffffff66');rect(x,y+h-16,w,4,stripe);rect(x,y+h-9,w,2,stripe);for(let u=0;u<w;u+=4)rect(x+u,y+h,2,4,k)}
  const pipe=(x,y,w,h,k='#c98343')=>{rect(x-2,y-2,w+4,h+4,ink);rect(x,y,w,h,k);w>h?rect(x,y+1,w,3,'#ffd9a0'):rect(x+1,y,3,h,'#ffd9a0')}
@@ -72,7 +79,7 @@ function bake(i){
  const cv=document.createElement('canvas');cv.width=1920;cv.height=(270-CEILING)*3
  const c=cv.getContext('2d');c.scale(3,3);c.translate(0,-CEILING)
  const k=kit(c),{rect}=k,{a,b,trim}=looks[i]
- if(ready(walls[i]))c.drawImage(walls[i],0,CEILING,640,334)
+ if(ready(walls[i])){c.drawImage(walls[i],0,CEILING,640,334);for(const w of words[i]||[])k.write(...w)}
  else{
   for(let y=CEILING;y<270;y+=20)for(let x=0;x<640;x+=20){rect(x,y,20,20,(x/20+(y-CEILING)/20)%2?a:b);rect(x,y,20,1,'#ffffff2c');rect(x,y,1,20,'#ffffff18');rect(x,y+19,20,1,'#00000030');if((x*7+y*3)%11===0)rect(x+4,y+4,6,2,'#ffffff44')}
   scenes[i](k)
@@ -80,7 +87,7 @@ function bake(i){
  }
  const shade=c.createLinearGradient(0,CEILING,0,F);shade.addColorStop(0,'#0c1a3428');shade.addColorStop(1,'#0c1a3466');rect(0,CEILING,640,360,shade)
  for(const l of bathroom.platforms){
-  if(l.crumble||l.brittle||Math.floor(l.x/640)!==i)continue
+  if(l.crumble||l.brittle||l.x+l.w+4<i*640||l.x-4>i*640+640)continue
   const x=l.x-i*640,{y,w}=l
   rect(x-1,y-1,w+2,12,ink);rect(x,y,w,9,'#eef3ff');rect(x,y,w,2,'#fff');for(let u=0;u<w;u+=12)rect(x+u,y+4,Math.min(6,w-u),4,(u/12)%2?'#57c8ff':'#ff8fb6')
   for(const u of [x+6,x+w-12]){rect(u-1,y+10,8,10,ink);rect(u,y+10,6,8,'#e0a43a')}
@@ -89,8 +96,9 @@ function bake(i){
 }
 export function drawBathroom(c,g,cam,t){
  const {rect,glow}=paint(c),A=bathroom.arena.x
+ fetchBath()
  for(let i=Math.max(0,Math.floor(cam/640));i<9&&i*640<cam+W;i++){
-  if(ready(shopArt)&&ready(moonlit)&&(!walls[i]||walls[i].complete)){cache[i]??=bake(i);c.save();c.imageSmoothingEnabled=true;c.drawImage(cache[i],i*640,CEILING,640,270-CEILING);c.restore()}
+  if(ready(shopArt)&&ready(moonlit)&&walls[i].complete){cache[i]??=bake(i);c.save();c.imageSmoothingEnabled=true;c.drawImage(keep(cache,i),i*640,CEILING,640,270-CEILING);if(ready(walls[i]))alive(c,cache[i],bathroomMoves[i],t,{k:3,x:i*640,top:CEILING,solid:bathroom.platforms,left:cam,right:cam+W});c.restore()}
   else rect(i*640,CEILING,640,360,looks[i].a)
  }
  // Steam in the sauna and glints on the tiles.

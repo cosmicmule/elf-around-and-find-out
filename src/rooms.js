@@ -1,6 +1,7 @@
 // Every stretch of the living-room floor and the kitchen is its own place.
 // Each function paints one 480-wide stretch, from CEILING down to the floor at 244.
 // Crops are pixels of the approved paintings in art/.
+import {picture} from './picture.js'
 import {CEILING} from './view.js'
 const ink='#1d1022',wood='#753125',oak='#8d5130',lit='#ec9a4a',gold='#ffd27a',F=244
 function kit(c,p,art){
@@ -129,9 +130,21 @@ export const parlorRooms=[
   const {rect,box,glow,frame,crop,disc,ball,c}=k
   rect(0,-90,480,334,'#7a6a3a');for(let x=0;x<480;x+=32)for(let y=-90;y<244;y+=32){rect(x,y,32,32,(x+y)/32%2?'#39586a':'#33505f');rect(x+14,y+8,4,16,'#58808f');rect(x+8,y+14,16,4,'#58808f')}dado(k,190,'#59493f','#42352e','#c9b27a')
   rect(0,-56,480,5,ink);rect(0,-55,480,3,gold)
-  // Generations of Clauses, each with a bigger beard.
-  const claus=(x,y,n)=>{for(const q of [x+8,x+50])rect(q,-52,1,y+46,ink);box(x-7,y-7,72,92,'#a8642f',gold);box(x-2,y-2,62,82,'#7a4427');rect(x,y,58,78,['#5a2438','#24485a','#3f5a34','#5a4a24'][n]);c.fillStyle='#a8203a';c.beginPath();c.ellipse(x+29,y+78,27,30,0,Math.PI,0);c.fill();disc(x+29,y+32,13,ink);disc(x+29,y+32,12,'#f0b890');const b=11+n*4;c.fillStyle='#fff';c.beginPath();c.moveTo(x+17,y+35);c.lineTo(x+41,y+35);c.lineTo(x+29+b*.6,y+42+b);c.lineTo(x+29,y+46+b*1.3);c.lineTo(x+29-b*.6,y+42+b);c.fill();rect(x+23,y+29,3,3,ink);rect(x+33,y+29,3,3,ink);rect(x+27,y+33,5,4,'#e07a6a');rect(x+20,y+38,18,3,'#fff');if(n%2){c.fillStyle='#b5273c';c.beginPath();c.moveTo(x+15,y+22);c.lineTo(x+34,y+4);c.lineTo(x+44,y+22);c.fill();rect(x+14,y+20,31,5,'#fff');disc(x+37,y+7,3,'#fff')}else{rect(x+17,y+14,24,10,'#2a2035');rect(x+12,y+22,34,4,'#2a2035')}box(x+14,y+82,30,7,gold)}
-  claus(24,-22,0);claus(122,2,1);claus(298,2,2);claus(396,-22,3)
+  // Family snapshots while the painted gallery loads.
+  const portrait=(x,y,shirt,hair,long)=>{
+   for(const q of [x+8,x+50])rect(q,-52,1,y+46,ink)
+   box(x-7,y-7,72,92,'#a8642f',gold);box(x-2,y-2,62,82,'#7a4427')
+   rect(x,y,58,78,'#24485a')
+   if(long)rect(x+10,y+29,39,36,hair)
+   disc(x+29,y+29,19,hair);disc(x+29,y+34,15,'#f0b890')
+   for(const dx of [17,24,31,38])disc(x+dx,y+19,6,hair)
+   for(const dx of [22,34])rect(x+dx,y+32,3,4,ink)
+   rect(x+25,y+41,9,2,'#9f3747')
+   c.fillStyle=shirt;c.beginPath();c.ellipse(x+29,y+78,26,27,0,Math.PI,0);c.fill()
+   box(x+14,y+82,30,7,gold)
+  }
+  portrait(24,-22,'#127c89','#392032',false);portrait(122,2,'#367054','#372135',false)
+  portrait(298,2,'#a02a46','#753d32',true);portrait(396,-22,'#842862','#683032',true)
   frame('house',478,294,66,66,209,-30,.94);for(const x of [108,372]){crop('net',655,15,60,115,x-12,34,.42);glow(x,60,54,'#ffb64a66')}for(const x of [240])glow(x,0,90,'#ffd98a44')
   // Velvet ropes, a bust and a suit of armour.
   for(const x of [150,200,280,330]){box(x-2,204,5,38,gold);ball(x,201,4,gold)}for(const x of [150,280]){c.strokeStyle=ink;c.lineWidth=6;c.beginPath();c.arc(x+25,196,27,.35,Math.PI-.35);c.stroke();c.strokeStyle='#b5273c';c.lineWidth=4;c.stroke()}
@@ -143,7 +156,7 @@ export const parlorRooms=[
   planks(k,'#1f4a3c','#16352c','#2f6a54',20);dado(k,184,'#5a2f22','#42211a',lit)
   // Dartboard, a scoreboard and pennants.
   disc(84,10,37,ink);disc(84,10,35,'#4a2420');for(const [r,q] of [[29,'#f7ebc8'],[22,'#b5273c'],[15,'#f7ebc8'],[8,'#2f7a4c'],[3,'#e8324a']])disc(84,10,r,q);for(let i=0;i<10;i++){const a=i*Math.PI/5;c.strokeStyle='#1d102266';c.lineWidth=1;c.beginPath();c.moveTo(84,10);c.lineTo(84+Math.cos(a)*29,10+Math.sin(a)*29);c.stroke()}for(const [a,b] of [[92,4],[70,20]]){rect(a,b,12,2,ink);rect(a+10,b-3,6,7,'#ffd24a')}
-  box(176,-40,128,74,'#16201a');box(172,-44,136,6,oak,lit);c.font='bold 11px monospace';c.textAlign='center';c.fillStyle='#f7ebc8';c.fillText('ELVES   364',240,-18);c.fillText('SANTA     1',240,-2);c.fillStyle='#ffd24a';c.fillText('DAYS WORKED',240,20)
+  box(176,-40,128,74,'#16201a');box(172,-44,136,6,oak,lit);c.font='bold 11px Fredoka,sans-serif';c.textAlign='center';c.fillStyle='#f7ebc8';c.fillText('ELVES   364',240,-18);c.fillText('SANTA     1',240,-2);c.fillStyle='#ffd24a';c.fillText('DAYS WORKED',240,20)
   for(let i=0;i<16;i++){const x=i*30+4,y=-66+Math.round(6*Math.sin(i));c.fillStyle=ink;c.beginPath();c.moveTo(x-1,y-1);c.lineTo(x+25,y-1);c.lineTo(x+12,y+25);c.fill();c.fillStyle=['#e8324a','#ffd24a','#57a0c8'][i%3];c.beginPath();c.moveTo(x+1,y);c.lineTo(x+23,y);c.lineTo(x+12,y+22);c.fill()}
   // A bagatelle machine, chess and a cue rack.
   box(340,-28,112,90,'#4a2420',lit);for(let i=0;i<5;i++){const x=354+i*20;box(x,-20,4,74,['#dca063','#c98343'][i%2]);rect(x,-20,4,14,'#fff4d2')}ball(444,48,6,'#e8324a')
@@ -173,7 +186,7 @@ export const parlorRooms=[
   for(const x of [100,284])for(const y of [60,132]){box(x,y+24,96,10,oak,lit);box(x+4,y+10,88,14,'#b5273c','#ff8a8a');rect(x+4,y+15,88,3,gold);box(x+6,y+4,22,9,'#fff4e6');if(y<100)for(const q of [x-5,x+95])box(q,44,7,200,oak,lit)}
   for(const x of [118,302]){disc(x+20,58,8,ink);disc(x+20,58,7,'#f0b890');box(x+10,42,20,12,'#2a2035','#5a5470');rect(x+16,59,2,2,ink);rect(x+23,59,2,2,ink);rect(x+17,63,8,2,'#fff')}
   // Drums, a rack of popguns and polished boots.
-  for(const x of [34,446]){box(x-22,206,44,36,'#b5273c','#ff8a8a');rect(x-22,204,44,5,'#fff4e6');rect(x-22,238,44,5,gold);c.strokeStyle='#fff4e6';c.lineWidth=2;c.beginPath();for(let i=0;i<=4;i++)c.lineTo(x-20+i*10,i%2?212:236);c.stroke();disc(x,176,19,ink);disc(x,176,17,gold);disc(x,176,13,'#fff4e6');c.font='bold 13px monospace';c.textAlign='center';c.fillStyle='#b5273c';c.fillText('N',x,181)}
+  for(const x of [34,446]){box(x-22,206,44,36,'#b5273c','#ff8a8a');rect(x-22,204,44,5,'#fff4e6');rect(x-22,238,44,5,gold);c.strokeStyle='#fff4e6';c.lineWidth=2;c.beginPath();for(let i=0;i<=4;i++)c.lineTo(x-20+i*10,i%2?212:236);c.stroke();disc(x,176,19,ink);disc(x,176,17,gold);disc(x,176,13,'#fff4e6');c.font='bold 13px Fredoka,sans-serif';c.textAlign='center';c.fillStyle='#b5273c';c.fillText('N',x,181)}
   box(202,120,76,8,oak,lit);for(let i=0;i<4;i++){const x=210+i*18;box(x,66,5,54,'#8d5130',lit);rect(x,60,5,7,'#dfe4f2');box(x-2,102,9,14,'#6a3527')}for(let i=0;i<4;i++){const x=206+i*19;box(x,214,9,24,'#2a2035','#7a86a8');box(x,232,14,9,'#2a2035')}
   for(const x of [92,388]){crop('net',655,15,60,115,x-12,-4,.36);glow(x,18,46,'#ffb64a55')}
  },
@@ -253,7 +266,7 @@ export const kitchenRooms=[
   rect(14,-46,452,5,ink);rect(14,-45,452,3,'#c9ccdd');for(let i=0;i<9;i++){const x=34+i*50;if(x>190&&x<290)continue;rect(x,-41,2,16,ink);c.fillStyle=ink;c.beginPath();c.ellipse(x+1,-4,12,24,0,0,7);c.fill();c.fillStyle=i%2?'#8fb4d8':'#e8a0a0';c.beginPath();c.ellipse(x+1,-4,10,22,0,0,7);c.fill();c.beginPath();c.moveTo(x+1,14);c.lineTo(x-9,30);c.lineTo(x+11,30);c.fill();rect(x-3,-18,4,4,'#fff');rect(x-2,-17,2,2,ink);for(let j=0;j<3;j++)rect(x-5,-8+j*7,12,1,'#ffffff88')}
   for(const [x,y] of [[30,244],[72,244],[51,196],[392,244],[434,244],[413,196]]){box(x-17,y-34,36,34,'#a8b6d0','#fff');box(x-11,y-44,24,10,'#8fa2c0','#fff');rect(x-12,y-30,3,26,'#e6eef8');rect(x-17,y-12,36,3,'#6f7c9c');rect(x-11,y-47,24,4,'#fff')}
   box(110,100,60,144,'#3a5f86','#bfe9ff');rect(116,108,48,60,'#1c3a5c');rect(116,174,48,64,'#1c3a5c');for(const y of [148,218])for(let i=0;i<3;i++){const q=['#ff9ad0','#fff4d2','#9be8a8'][i];disc(125+i*15,y,8,ink);disc(125+i*15,y,6,q);box(119+i*15,y+4,12,15,'#c98343','#ffd27a')}
-  box(314,104,52,140,'#dfe8ff','#fff');for(let y=116;y<240;y+=30)rect(314,y,52,2,'#8fb4d8');box(356,164,5,24,'#8fa2c0');c.font='bold 9px monospace';c.textAlign='center';c.fillStyle='#b5273c';c.fillText('SNOW',338,140);c.fillText('SPARES',338,154)
+  box(314,104,52,140,'#dfe8ff','#fff');for(let y=116;y<240;y+=30)rect(314,y,52,2,'#8fb4d8');box(356,164,5,24,'#8fa2c0');c.font='bold 9px Fredoka,sans-serif';c.textAlign='center';c.fillStyle='#b5273c';c.fillText('SNOW',338,140);c.fillText('SPARES',338,154)
   for(let x=2;x<478;x+=8){const h=10+x*11%26;rect(x,-82,7,h*.5,'#dff0ff');rect(x+1,-82,5,h*.8,'#bfe9ff');rect(x+2,-82,2,h,'#fff')}glow(240,120,180,'#bfe9ff33')
  },
  k=>{ // Chocolate works.
@@ -279,8 +292,8 @@ export const kitchenRooms=[
    for(let x=14+n*18;x<470;x+=38){const man=(x/38|0)%3;if(man){disc(x+6,y-7,9,ink);disc(x+6,y-7,8,'#c9742e');for(const [a,b] of [[2,-10],[8,-11],[5,-5],[10,-5]])rect(x+a,y+b,2,2,'#4a2420')}else{disc(x+6,y-21,7,ink);disc(x+6,y-21,6,'#c9742e');box(x+1,y-15,10,14,'#c9742e');rect(x-5,y-13,22,5,'#c9742e');rect(x+3,y-23,2,2,'#fff');rect(x+7,y-23,2,2,'#fff');rect(x+5,y-11,2,2,'#e8324a');rect(x+5,y-7,2,2,'#2f9a6a')}}}
   // The icing machine.
   box(200,-64,84,64,'#b5273c','#ff8a8a');rect(208,-56,68,24,'#16201a');for(let i=0;i<7;i++)rect(212+i*9,-36-i*5%16,6,i*5%16+2,['#4ee06f','#ffd24a','#ff4a56'][i%3]);for(const [x,q] of [[216,'#ffd24a'],[234,'#4ee06f'],[252,'#57c8ff'],[268,'#ff4a56']])ball(x,-16,5,q);for(const x of [214,240,264]){box(x-6,0,14,16,'#dfe4f2','#fff');c.fillStyle='#ffc4e0';c.beginPath();c.moveTo(x-4,17);c.lineTo(x+6,17);c.lineTo(x+1,44);c.fill()}
-  c.font='bold 10px monospace';c.textAlign='center';box(128,24,66,16,'#fff4d2');c.fillStyle='#b5273c';c.fillText('NO NAPS',161,36);box(294,24,74,16,'#fff4d2');c.fillStyle='#b5273c';c.fillText('BAKE FAST',331,36)
-  rect(0,196,480,48,ink);for(let x=0;x<480;x+=40){rect(x+1,198,38,45,'#6f5a78');rect(x+1,198,38,2,'#c4b0cc');rect(x+8,208,24,24,'#594864')}for(const x of [40,240,440]){box(x-18,206,36,38,'#cdb083','#efdcae');c.fillStyle='#7a4427';c.font='bold 8px monospace';c.fillText('FLOUR',x,228)}
+  c.font='bold 10px Fredoka,sans-serif';c.textAlign='center';box(128,24,66,16,'#fff4d2');c.fillStyle='#b5273c';c.fillText('NO NAPS',161,36);box(294,24,74,16,'#fff4d2');c.fillStyle='#b5273c';c.fillText('BAKE FAST',331,36)
+  rect(0,196,480,48,ink);for(let x=0;x<480;x+=40){rect(x+1,198,38,45,'#6f5a78');rect(x+1,198,38,2,'#c4b0cc');rect(x+8,208,24,24,'#594864')}for(const x of [40,240,440]){box(x-18,206,36,38,'#cdb083','#efdcae');c.fillStyle='#7a4427';c.font='bold 8px Fredoka,sans-serif';c.fillText('FLOUR',x,228)}
  },
  k=>{ // Tea room.
   const {rect,box,glow,disc,ball,frame,candle,pane,curtain,shelf,c}=k
@@ -317,11 +330,12 @@ function bakery(k,left){
 export function room(list,i,c,p,art){
  const image=wall(list,i)
  if(image){
-  // Ned's hall is one wide painting shared by the last two stretches.
-  if(list===parlorRooms&&i>=10)c.drawImage(image,i===10?0:1536,0,i===10?1536:512,1024,0,CEILING,i===10?480:160,F-CEILING)
+  // Ned's hall and Crumble's bakery are wide paintings shared by the last two stretches.
+  const wide=list===parlorRooms?10:8
+  if(i>=wide)c.drawImage(image,i===wide?0:1536,0,i===wide?1536:512,1024,0,CEILING,i===wide?480:160,F-CEILING)
   else c.drawImage(image,0,CEILING,480,F-CEILING)
   // The games-room blackboard is painted blank so the score stays real text.
-  if(list===parlorRooms&&i===7){c.font='bold 9px monospace';c.textAlign='center';c.fillStyle='#f7ebc8';c.fillText('ELVES  364',243,5);c.fillText('SANTA    1',243,16);c.fillStyle='#ffd24a';c.fillText('DAYS WORKED',243,28)}
+  if(list===parlorRooms&&i===7){c.font='bold 9px Fredoka,sans-serif';c.textAlign='center';c.fillStyle='#f7ebc8';c.fillText('ELVES  364',243,5);c.fillText('SANTA    1',243,16);c.fillStyle='#ffd24a';c.fillText('DAYS WORKED',243,28)}
   const shadow=c.createLinearGradient(0,CEILING,0,F)
   shadow.addColorStop(0,'#180d2510')
   shadow.addColorStop(.65,'#1a0c2750')
@@ -350,14 +364,19 @@ export function room(list,i,c,p,art){
 // Bake a new wall when its full-size painting arrives. The original drawn
 // scenery remains available while loading or if the file is unavailable.
 const walls={}
-if(typeof Image!=='undefined'){
- for(const name of ['hall','library','pantry','music','dining','garden','gallery','games','wrapping','barracks','fireside','parade']){
-  const im=walls[name]=new Image()
-  im.src='./art/rooms/'+name+'.png'
- }
-}
+const hang=names=>typeof Image==='undefined'?[]:names.map(name=>{
+ if(!walls[name]){walls[name]=new Image();walls[name].src=picture('rooms/'+name)}
+ return walls[name]
+})
+// The hall and the library are also behind the walks between rooms, so they come first and stay.
+export const halls=hang(['hall','library'])
+// Each room's other paintings are fetched with its level. See src/ready.js.
+export const fetchParlor=()=>hang(['music','dining','garden','gallery','games','wrapping','barracks','fireside','parade'])
+export const fetchKitchen=()=>hang(['pantry',...[1,2,3,4,5,6,7,8].map(i=>'kitchen-'+i)])
+fetchKitchen.drop=()=>{for(let i=1;i<9;i++)delete walls['kitchen-'+i];delete walls.pantry}
+fetchParlor.drop=()=>{for(const name in walls)if(!/^(hall|library|pantry|kitchen-.)$/.test(name))delete walls[name]}
 export function wall(list,i){
- const name=list===parlorRooms?['hall','library','fireside','music','dining','garden','gallery','games','wrapping','barracks','parade','parade'][i]:i===0?'pantry':null
+ const name=list===parlorRooms?['hall','library','fireside','music','dining','garden','gallery','games','wrapping','barracks','parade','parade'][i]:i===0?'pantry':'kitchen-'+Math.min(8,i)
  const im=walls[name]
  return im?.complete&&im.naturalWidth?im:null
 }

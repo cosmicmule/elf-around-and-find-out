@@ -1,5 +1,5 @@
-import {command} from './jobs.js'
-import {floor,roam} from './surfaces.js'
+import {command,settle} from './jobs.js'
+import {floor,roam,surfaceBelow,walls} from './surfaces.js'
 // Helpers can drop from shelves but
 // cannot reach a higher shelf unless they are already standing on it.
 function available(e){return !e.stun&&!e.carrying&&!e.help&&!e.slip&&!e.hopx}
@@ -37,6 +37,29 @@ function rushes(g){
   e.dx=Math.sign(p.x-e.x)
  })
  g.event('swarm',team[0])
+}
+// "Surround him! Both sides!" is a real order: fresh elves drop in on either side of Santa (Manny, 2026-12-19).
+// These come on top of the level's own count. Two on Normal, three on Hard. Returns how many found somewhere to land.
+export function surround(g){
+ const {player:p,level}=g
+ if(g.status!=='play'||g.fight||g.ambush||g.cleared||g.sleigh&&!g.sleigh.landed)return 0
+ const [l,r]=walls(level,p.x),want=g.mode.wits>1?3:2,taken=[]
+ const land=side=>{
+  for(const far of [120,150,95,180,210,70]){
+   const x=p.x+side*far
+   if(x<l+14||x>r-14||taken.some(q=>Math.abs(q-x)<26))continue
+   const s=surfaceBelow(level,x,p.y-70)
+   if(s.bounce||s.brittle||s.y>p.y+(level.tall?60:250)||s.ground&&(level.tall&&p.y<floor-60||level.spills?.some(q=>x>q.x-16&&x<q.x+q.w+16)))continue
+   return x
+  }
+ }
+ for(let i=0;i<want;i++){
+  const side=i%2?1:-1,x=land(side)??land(-side)
+  if(x===undefined)break
+  const e={voice:[3,1,4,2,5,6][(g.calls=(g.calls??-1)+1)%6],x,y:p.y-70,dx:Math.sign(p.x-x),stun:0,carrying:false,vy:0,speed:(44+Math.random()*16)*g.mode.pace}
+  settle(g,e);e.y=e.home-190-i*34;taken.push(x);g.enemies.push(e)
+ }
+ return taken.length
 }
 export function tactics(g,dt){
  const p=g.player,t=g.time,{jobs}=g.level

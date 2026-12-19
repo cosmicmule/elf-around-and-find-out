@@ -1,11 +1,13 @@
 // The last level starts in the air. The sleigh flies by itself over the town while Santa steers it with WASD and fires ribbons.
 // Elves in wooden toy planes rob him, throw snowballs and dive at him. Then he lands on Kevin's roof and walks.
+import {picture} from './picture.js'
+import {pic,stamp} from './pics.js'
 import {hurt} from './hazards.js'
 import {rallies} from './kevin.js'
 import {paint,ready} from './route.js'
 import {floor} from './surfaces.js'
 const ink='#1d1022',clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
-const load=url=>{if(typeof Image==='undefined')return null;const im=new Image();im.src='./art/'+url+'.png';return im}
+const load=url=>{if(typeof Image==='undefined')return null;const im=new Image();im.src=picture(url);return im}
 const house=load('concepts/house')
 export const startSleigh=level=>level.fly?{x:0,v:0,land:0,landed:false}:null
 export const aloft=g=>!!g.sleigh&&!g.sleigh.landed&&!g.fight&&!g.cleared
@@ -130,11 +132,22 @@ function reindeer(c,rect,t,run=true){
  oval(31,-38,11,7.5,ink);oval(31,-38,9.5,6,'#b5764a');oval(38,-36,5,4,'#dcae80');oval(42,-38,3.6,3.6,'#ff3148');rect(40,-40,1,1,'#fff');rect(30,-41,3,3,ink);oval(23,-43,5,3,'#8a5230')
  c.strokeStyle=ink;c.lineWidth=4.4;for(let z=0;z<2;z++){for(const u of [25,31]){c.beginPath();c.moveTo(u,-44);c.lineTo(u-3,-56);c.lineTo(u-9,-61);c.moveTo(u-3,-55);c.lineTo(u+4,-63);c.moveTo(u-1,-50);c.lineTo(u+5,-53);c.stroke()}c.strokeStyle='#e0b878';c.lineWidth=2}
 }
+// Kevin's striped balloon, with the basket floor at (x, y). `front` draws only the basket, over the rider.
+export function drawBalloon(c,x,y,w,front=false){
+ const k=w/280,cut=front?338:0
+ return stamp(c,'balloon',0,cut,280,420-cut,x-w/2,y-(420-cut)*k,w,(420-cut)*k)
+}
 export function drawRig(c,x,y,t,flying=true,front=false){
- const {rect,glow}=paint(c),bob=flying?Math.sin(t*4)*1.5:0
+ const {rect,glow}=paint(c),bob=flying?Math.sin(t*4)*1.5:0,name=front?'rig-front':'rig'
  c.save();c.translate(Math.round(x),Math.round(y+bob))
  if(!front){
   if(flying)for(let i=0;i<12;i++){const u=(t*1.4+i/12)%1;c.globalAlpha=1-u;rect(-50-u*70,-2+Math.sin(i*7+t*3)*9+u*8,3,3,i%2?'#ffe374':'#fff')}c.globalAlpha=1
+ }
+ if(pic(name)){
+  // Six galloping frames. The near side of the sleigh is a second sheet, drawn over the rider.
+  stamp(c,name,(flying?Math.floor(t*12)%6:3)*560,0,560,260,-49,-65);if(!front)glow(134,-41,14,'#ff4a5a88');c.restore();return
+ }
+ if(!front){
   c.strokeStyle='#8a5230';c.lineWidth=2;c.beginPath();c.moveTo(36,-14);c.quadraticCurveTo(54,-6,70,-18);c.stroke()
   c.save();c.translate(78,flying?-2+Math.sin(t*4+1)*2:8);reindeer(c,rect,t,flying);c.restore();glow(120,-38,14,'#ff4a5a88')
  }
@@ -149,11 +162,14 @@ export function drawPlane(c,e,t){
  c.save();c.translate(Math.round(e.x),Math.round(e.y))
  if(e.stun>0){
   // Parachute of wrapping paper.
+  if(stamp(c,'parachute',e.tint%4*168,0,168,168,-28,-90)){c.restore();return}
   c.strokeStyle='#fff4d2';c.lineWidth=1;for(const u of [-24,-10,10,24]){c.beginPath();c.moveTo(u,-72);c.lineTo(u*.25,-34);c.stroke()}
   c.fillStyle=ink;c.beginPath();c.arc(0,-70,28,Math.PI,0);c.fill();for(let i=0;i<4;i++){c.fillStyle=i%2?'#fff6ec':k;c.beginPath();c.moveTo(0,-70);c.arc(0,-70,26,Math.PI+i*Math.PI/4,Math.PI+(i+1)*Math.PI/4);c.fill()}
   c.restore();return
  }
  c.scale(s,1);c.rotate(Math.sin(t*3+e.age)*.06)
+ // The painted planes face left.
+ if(pic('planes')){c.scale(-1,1);stamp(c,'planes',Math.floor(t*16)%2*192,e.tint%4*120,192,120,-31,-25);c.restore();return}
  rect(-26,-13,46,15,ink);rect(-24,-11,42,11,k);rect(-24,-11,42,3,'#ffffff66');rect(-31,-24,10,16,ink);rect(-29,-22,6,13,k)
  rect(-10,-3,24,7,ink);rect(-8,-2,20,4,'#ffe08a');rect(17,-12,6,12,ink);rect(18,-11,4,10,'#c98343')
  const h=Math.abs(Math.sin(t*34))*15+2;rect(23,-6-h,3,h*2,ink);rect(23.5,-5-h,2,h*2-2,'#f4e3bd')
@@ -165,19 +181,23 @@ export function drawSky(c,g,cam,W){
  for(const o of g.level.sky){
   if(o.x<cam-60||o.x>cam+W+60)continue
   if(o.kind==='chimney'){
-   const y=floor-o.h;box(o.x-17,y,34,o.h+40,'#93493d');for(let j=0,v=y+6;v<270;v+=9,j++){rect(o.x-17,v,34,1,'#5e2a2a');for(let u=-17+(j%2)*8;u<17;u+=16)rect(o.x+u,v-8,1,8,'#5e2a2a')}
-   box(o.x-22,y-8,44,9,'#a85542');rect(o.x-23,y-13,46,6,'#fff');rect(o.x-16,y-8,5,5,'#fff')
+   const y=floor-o.h
+   // The top with its snow once, then bricks as far down as the view goes.
+   if(pic('chimney')){stamp(c,'chimney',0,0,132,460,o.x-22,y-13);for(let v=y-13+460/3;v<272;v+=100)stamp(c,'chimney',0,100,132,300,o.x-22,v)}
+   else{box(o.x-17,y,34,o.h+40,'#93493d');for(let j=0,v=y+6;v<270;v+=9,j++){rect(o.x-17,v,34,1,'#5e2a2a');for(let u=-17+(j%2)*8;u<17;u+=16)rect(o.x+u,v-8,1,8,'#5e2a2a')}
+   box(o.x-22,y-8,44,9,'#a85542');rect(o.x-23,y-13,46,6,'#fff');rect(o.x-16,y-8,5,5,'#fff')}
    for(let i=0;i<5;i++){const u=(t*.35+i/5+o.x*.01)%1;c.globalAlpha=(1-u)*.4;c.fillStyle='#c9cdf2';c.beginPath();c.arc(o.x+u*26,y-16-u*54,4+u*10,0,7);c.fill()}c.globalAlpha=1
   }else if(o.kind==='lights'){
-   for(let y=-90,i=0;y<o.h-30;y+=9,i++){const x=o.x+Math.sin(y*.06+t*1.4)*3;rect(x-1,y,2,9,'#1f5a38');const k=['#ff4a56','#4ee06f','#57c8ff','#ffd24a'][i%4];rect(x+(i%2?1:-6),y+2,5,6,ink);rect(x+(i%2?2:-5),y+3,3,4,k);if(Math.sin(t*5+i)>0)glow(x,y+4,11,k+'aa')}
+   if(pic('lights')){for(let y=-90;y<o.h-30;y+=4){const n=(y+90)*3%600;stamp(c,'lights',0,n,48,Math.min(12,(o.h-30-y)*3),o.x-8+Math.round(Math.sin(y*.06+t*1.4)*9)/3,y)}for(let y=-84,i=0;y<o.h-34;y+=13,i++)if(Math.sin(t*5+i)>0)glow(o.x+Math.sin(y*.06+t*1.4)*3,y,11,['#ff4a56','#4ee06f','#57c8ff','#b98aff'][i%4]+'aa')}
+   else for(let y=-90,i=0;y<o.h-30;y+=9,i++){const x=o.x+Math.sin(y*.06+t*1.4)*3;rect(x-1,y,2,9,'#1f5a38');const k=['#ff4a56','#4ee06f','#57c8ff','#ffd24a'][i%4];rect(x+(i%2?1:-6),y+2,5,6,ink);rect(x+(i%2?2:-5),y+3,3,4,k);if(Math.sin(t*5+i)>0)glow(x,y+4,11,k+'aa')}
    box(o.x-6,o.h-32,12,12,'#ffd548')
   }else{
-   const r=rocketAt(o,t);box(o.x-9,floor-16,18,40,'#8d5130','#ffd27a')
+   const r=rocketAt(o,t),shown=stamp(c,'rocket',60,0,60,120,o.x-10,floor-18);if(!shown)box(o.x-9,floor-16,18,40,'#8d5130','#ffd27a')
    if(r.warn){glow(o.x,floor-20,22,'#ff6a2acc');for(let i=0;i<3;i++)rect(o.x-3,floor-40-i*26-((t*50)%26),6,10,'#ff5a66aa')}
-   else if(r.y>-130&&o.broken!==r.n){box(o.x-5,r.y-10,10,22,'#e8324a','#fff');rect(o.x-3,r.y-17,6,6,'#ffd548');for(let i=0;i<6;i++)rect(o.x-3+Math.sin(t*40+i)*4,r.y+14+i*6,5,5,i%2?'#ffe374':'#ff8a2e')}
+   else if(r.y>-130&&o.broken!==r.n){if(!stamp(c,'rocket',0,0,60,120,o.x-10,r.y-22)){box(o.x-5,r.y-10,10,22,'#e8324a','#fff');rect(o.x-3,r.y-17,6,6,'#ffd548')}for(let i=0;i<6;i++)rect(o.x-3+Math.sin(t*40+i)*4,r.y+14+i*6,5,5,i%2?'#ffe374':'#ff8a2e')}
   }
  }
  // The lamps in the sky stand on little clouds.
  for(const k of g.checks)if(k.sky)for(const [dx,dy,r,f] of [[-16,6,11,'#b9c8f2'],[14,6,12,'#b9c8f2'],[-9,2,11,'#fff'],[6,1,13,'#fff'],[20,5,9,'#fff']]){c.fillStyle=f;c.beginPath();c.arc(k.x+dx,k.y+dy,r,0,7);c.fill()}
- for(const i of g.items)if(i.float){c.strokeStyle='#fff4d2';c.lineWidth=1;for(const u of [-11,0,11]){c.beginPath();c.moveTo(i.x+u,i.y-34);c.lineTo(i.x,i.y-16);c.stroke()}c.fillStyle=ink;c.beginPath();c.arc(i.x,i.y-33,14,Math.PI,0);c.fill();c.fillStyle='#57c8ff';c.beginPath();c.arc(i.x,i.y-33,12.5,Math.PI,0);c.fill();c.fillStyle='#fff6ec';c.beginPath();c.arc(i.x,i.y-33,5,Math.PI,0);c.fill()}
+ for(const i of g.items)if(i.float){if(stamp(c,'parachute',336,0,168,168,i.x-17,i.y-48,34,34))continue;c.strokeStyle='#fff4d2';c.lineWidth=1;for(const u of [-11,0,11]){c.beginPath();c.moveTo(i.x+u,i.y-34);c.lineTo(i.x,i.y-16);c.stroke()}c.fillStyle=ink;c.beginPath();c.arc(i.x,i.y-33,14,Math.PI,0);c.fill();c.fillStyle='#57c8ff';c.beginPath();c.arc(i.x,i.y-33,12.5,Math.PI,0);c.fill();c.fillStyle='#fff6ec';c.beginPath();c.arc(i.x,i.y-33,5,Math.PI,0);c.fill()}
 }

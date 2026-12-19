@@ -43,3 +43,23 @@ console.log('Panic, rescue, interruption and independent patrols passed')
  const he=hops('easy'),hh=hops('hard');assert.ok(hh>he&&hh>20,'hops easy '+he+' hard '+hh)
  console.log('Untie time and ribbon hops scale with difficulty: untie',easy.toFixed(1),'s on Easy,',hard.toFixed(1),'s on Hard; hops of 200:',he,'and',hh)
 }
+
+// "Surround him!" drops elves in on both sides of Santa, in every room and on every difficulty.
+{
+ const levels=await import('../src/levels.js'),{surround}=await import('../src/elf-team.js'),{modes}=await import('../src/difficulty.js')
+ for(const id of ['cellar','workshop','parlor','kitchen','stairs','bathroom','bedroom','attic','chimney'])for(const m of ['easy','normal','hard']){
+  let calls=0,none=0,both=0
+  const level=levels[id]
+  for(const k of [level.start||{x:400,y:244},...level.checks.filter(k=>!k.sky)])for(const off of [-90,0,90]){
+   const g=new Runner(()=>{},level,{gifts:9,candy:0,perks:new Set(),mode:modes[m]});g.enemies=[];Object.assign(g.player,{x:Math.max(60,Math.min(level.width-60,k.x+off)),y:k.y})
+   const n=surround(g),new_=g.enemies.slice();calls++;if(!n)none++
+   assert.ok(n<=(m==='hard'?3:2));assert.equal(n,new_.length)
+   if(new_.some(e=>e.x<g.player.x)&&new_.some(e=>e.x>g.player.x))both++
+   for(const e of new_){assert.ok(Math.abs(e.x-g.player.x)>=60,'never on top of him');assert.ok(e.y<e.home)}
+   for(let i=0;i<150;i++){g.hp=5;g.hit=1;g.update(1/60,new Set())}
+   for(const e of new_)if(g.enemies.includes(e))assert.ok(Number.isFinite(e.x)&&e.x>0&&e.y<=e.home+1&&e.y>e.home-160,id+' landed '+e.y+' '+e.home)
+   assert.equal(g.carried+g.lost+g.items.length+g.enemies.filter(e=>e.carrying).length,9,id+' gifts')
+  }
+  console.log('surround',id,m,'calls',calls,'both sides',both,'nowhere to land',none)
+ }
+}

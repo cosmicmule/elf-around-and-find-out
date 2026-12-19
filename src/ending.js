@@ -1,13 +1,16 @@
 // Kevin is in the sack. Santa puts the gifts he saved under the family's tree, and Kevin gets away to the next house
 // (Manny, 2026-12-17). Every spoken line was already recorded. Any key moves on.
+import {picture} from './picture.js'
 import {paint,ready,drawTrees} from './route.js'
 import {caption,figure,write,roofTop,sleigh,megaphone} from './intro.js'
 import {santa,elf,gift,sack,flap} from './sprites.js'
+import {pic} from './pics.js'
+import {drawBalloon} from './sleigh.js'
 import {wall,parlorRooms} from './rooms.js'
 import {W,H} from './view.js'
 const ink='#1d1022',FLOOR=302,TREE=404
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ease=u=>{u=clamp(u);return u*u*(3-2*u)}
-const skyline=typeof Image==='undefined'?null:Object.assign(new Image(),{src:'./art/skyline.png'})
+const skyline=typeof Image==='undefined'?null:Object.assign(new Image(),{src:picture('skyline')})
 export const verdict=n=>n===9?'All nine! Not one elf-sized fingerprint on them.':n>6?'Nearly all of them. The children will never know.':n>3?'Some are missing, but Christmas is saved.':n>1?'Not many left, but Christmas is saved.':n?'One present. They will have to share.':'The elves got the lot. Santa leaves a very nice card.'
 const spot=i=>[TREE-84+i%5*38+(i>4?19:0),FLOOR-(i>4?22:0)]
 export class Ending{
@@ -33,12 +36,16 @@ export class Ending{
   c.restore();c.imageSmoothingEnabled=false
  }
  tree(c,t,talk){
-  const {rect,glow}=paint(c),room=wall(parlorRooms,2)
+  const {rect,glow}=paint(c),room=pic('tree')||wall(parlorRooms,2)
   if(room){c.save();c.imageSmoothingEnabled=true;c.drawImage(room,0,0,W,H);c.restore()}
   else{rect(0,0,W,H,'#5b2631');for(let x=0;x<W;x+=20){rect(x,0,1,300,'#3f1a28');rect(x+1,0,1,300,'#793635')}}
+  if(!pic('tree')){
   rect(0,FLOOR-8,W,70,ink);rect(0,FLOOR-6,W,66,'#6e3c2c');rect(0,FLOOR-6,W,3,'#ffd27a');for(let x=0;x<W;x+=64)rect(x,FLOOR-3,1,60,'#4a2420')
-  glow(TREE,190,190,'#ffcf6a3a')
+  }
+  glow(TREE,190,190+6*Math.sin(t*2),'#ffcf6a3a')
+  if(!pic('tree')){
   c.save();c.translate(TREE,FLOOR);c.scale(2.2,2.2);drawTrees(c,-300,t,[{x:0,y:0}]);c.restore()
+  }
   for(let i=0;i<this.gifts;i++){
    const u=clamp((t-2-i*.42)/.4);if(!u)continue
    const [x,y]=spot(i),a=190+(x-190)*u,b=250+(y-250)*u-Math.sin(u*Math.PI)*60
@@ -60,23 +67,28 @@ export class Ending{
   if(out&&t<2)for(let i=0;i<10;i++)rect(bag-30+i*7+(i-5)*(t-1.5)*50,262-(t-1.5)*80+i%3*9,4,4,'#fff4d2')
   // His getaway balloon waits behind the chimney.
   const bx=592+Math.sin(t)*3-fly*150,by=236-ease(fly)*230
+  const art=drawBalloon(c,bx,by+8,108)
+  if(!art){
   c.strokeStyle=ink;c.lineWidth=2;for(const q of [-14,14]){c.beginPath();c.moveTo(bx+q*1.8,by-72);c.lineTo(bx+q,by-18);c.stroke()}
   for(let i=0;i<8;i++){c.fillStyle=i%2?'#fff4d2':'#e8324a';c.beginPath();c.moveTo(bx,by-60);c.ellipse(bx,by-112,44,50,0,Math.PI*2*i/8,Math.PI*2*(i+1)/8);c.fill()}c.beginPath();c.ellipse(bx,by-112,44,50,0,0,7);c.stroke()
+  }
   if(out){
    const x=run<1?bag+34+(bx-bag-34)*run:bx,y=run<1?296-Math.abs(Math.sin(run*9))*26-run*58:by-2
    figure(c,x,y,2,()=>{elf(c,0,0,run>0&&run<1?1:-1,run>0&&run<1,t,false,0,flap(talk));c.scale(-1,1);if(run===1)megaphone(c,false,t)})
   }
-  rect(bx-19,by-20,38,24,ink);rect(bx-17,by-18,34,20,'#c98343');for(let i=0;i<4;i++)rect(bx-17,by-14+i*5,34,1,'#7a4427')
+  if(art)drawBalloon(c,bx,by+8,108,true)
+  else{rect(bx-19,by-20,38,24,ink);rect(bx-17,by-18,34,20,'#c98343');for(let i=0;i<4;i++)rect(bx-17,by-14+i*5,34,1,'#7a4427')}
   caption(c,t<1.5?'Rrrrip!':t<4.9?'KEVIN: FINE! BUT I’M KEEPING THE SUNGLASSES!':'Kevin is off to the next house!',344)
  }
  town(c,t){
   const {rect,glow}=paint(c)
-  if(ready(skyline)){c.save();c.imageSmoothingEnabled=true;c.drawImage(skyline,0,0,W,H);c.restore()}else rect(0,0,W,H,'#131c58')
+  const art=pic('town'),sky=art||ready(skyline)&&skyline
+  if(sky){c.save();c.imageSmoothingEnabled=true;c.drawImage(sky,0,0,W,H);c.restore()}else rect(0,0,W,H,'#131c58')
   // One house shines. The rest of the town still waits for Christmas.
-  rect(0,170,W,H-170,'#070a2e8c');const k=ease(t/1.4)
-  c.save();c.beginPath();c.ellipse(258,286,66*k,44*k,0,0,7);c.clip();if(ready(skyline)){c.imageSmoothingEnabled=true;c.drawImage(skyline,0,0,W,H)}c.restore();glow(258,284,90*k,'#ffcf6a66')
+  if(!art)rect(0,170,W,H-170,'#070a2e8c');const k=ease(t/1.4)
+  c.save();c.beginPath();c.ellipse(258,286,66*k,44*k,0,0,7);c.clip();if(sky){c.imageSmoothingEnabled=true;c.drawImage(sky,0,0,W,H)}c.restore();glow(258,284,90*k,'#ffcf6a66')
   const bx=330+t*7,by=120+Math.sin(t)*5
-  for(let i=0;i<6;i++){c.fillStyle=i%2?'#fff4d2':'#e8324a';c.beginPath();c.moveTo(bx,by+6);c.ellipse(bx,by,10,12,0,Math.PI*2*i/6,Math.PI*2*(i+1)/6);c.fill()}rect(bx-4,by+15,8,6,'#c98343')
+  if(!drawBalloon(c,bx,by+20,24)){for(let i=0;i<6;i++){c.fillStyle=i%2?'#fff4d2':'#e8324a';c.beginPath();c.moveTo(bx,by+6);c.ellipse(bx,by,10,12,0,Math.PI*2*i/6,Math.PI*2*(i+1)/6);c.fill()}rect(bx-4,by+15,8,6,'#c98343')}
   rect(110,30,420,76,ink);rect(112,32,416,72,'#ffcf61');rect(114,34,412,68,'#2a1a38')
   write(c,'CHRISTMAS IS SAVED!',W/2,60,24,'#ffdc7f');write(c,'For one house. '+this.gifts+' of 9 gifts under the tree.',W/2,84,13)
   caption(c,t>1?'Kevin is already at the next one. To be continued! Press any key.':'One house bright, the rest still dark.',340)

@@ -1,5 +1,6 @@
 // Lantern ropes in the attic. They swing by the clock. Santa catches one in mid-air, rides it, and jumps off with its speed.
 // Every lantern he grabs stays lit and lights that part of the attic.
+import {stamp} from './pics.js'
 import {paint} from './route.js'
 const ink='#1d1022',HANDS=42
 export const grip=(r,t)=>{
@@ -50,6 +51,7 @@ export function drawRopes(c,g,cam=-1e9,W=2e9){
   const since=w.torn?t-w.torn:0;if(since>.6)continue
   c.save();c.globalAlpha=w.torn?1-since/.6:.85;c.strokeStyle='#e6e9ff';c.lineWidth=1.2
   const l=w.x-w.w/2,top=w.y-w.h,drop=since*60
+  if(stamp(c,'web',w.torn?132:0,0,132,222,l,top+drop,w.w,w.h)){c.restore();continue}
   c.beginPath();for(let i=0;i<=5;i++){c.moveTo(w.x,top+drop);c.lineTo(l+w.w*i/5,w.y+drop)}
   for(let j=1;j<6;j++)for(let i=0;i<5;i++){const u=j/6,a=w.x+(l+w.w*i/5-w.x)*u,b=w.x+(l+w.w*(i+1)/5-w.x)*u,y=top+w.h*u+drop;c.moveTo(a,y);c.quadraticCurveTo((a+b)/2,y-6,b,y)}
   c.stroke();c.restore()
@@ -61,9 +63,12 @@ export function drawRopes(c,g,cam=-1e9,W=2e9){
   for(let i=0;i<n;i++){const u=i/n;rect(r.x+(q.x-r.x)*u-2,r.y+(q.y-r.y)*u-1,5,10,ink);rect(r.x+(q.x-r.x)*u-1,r.y+(q.y-r.y)*u-1,3,9,i%2?'#e2bd7a':'#b98a4a')}
   glow(q.x,q.y-20,lit?58+4*Math.sin(t*8+r.x):24,lit?'#ffc45a99':'#ffb04a55')
   c.save();c.translate(q.x,q.y);c.rotate(-q.a)
+  if(stamp(c,'lantern',lit?66:0,0,66,120,-11,-37))c.restore()
+  else{
   rect(-9,-34,18,24,ink);rect(-7,-32,14,20,lit?'#ffdf7a':'#5a4a5c');rect(-1,-32,2,20,ink);rect(-11,-37,22,5,ink);rect(-10,-36,20,3,'#c98a3c');rect(-11,-12,22,5,ink);rect(-10,-11,20,3,'#c98a3c')
   if(lit)rect(-3,-27,6,10,'#fff8d0')
   c.strokeStyle=ink;c.lineWidth=5;c.beginPath();c.arc(0,-1,7,0,7);c.stroke();c.strokeStyle='#ffd548';c.lineWidth=2.5;c.stroke();c.restore()
+  }
   if(g.hang!==r&&Math.abs(g.player.x-r.x)<210&&!lit){const b=Math.round(Math.sin(t*6)*2);for(let i=0;i<6;i++)rect(q.x-i,q.y+20-i+b+6,i*2+1,1.4,'#ffe374')}
  }
 }

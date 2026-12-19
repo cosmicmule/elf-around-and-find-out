@@ -1,14 +1,19 @@
-// The attic, one 640-wide scene after another. Placeholder scenery by Claude until Codex paints art/rooms/attic-0.png to
-// attic-8.png. Add painted[i]=true when a file exists.
+// The attic, one 640-wide scene after another. Codex painted art/rooms/attic-0.png to attic-8.png.
+// The drawn scenes stay as loading fallbacks.
+import {picture} from './picture.js'
 import {paint,ready} from './route.js'
 import {attic} from './levels.js'
 import {W,H,CEILING} from './view.js'
 import {grip} from './ropes.js'
 import {shopArt} from './workshop.js'
+import {keep} from './baked.js'
+import {alive} from './moves.js'
+import {atticMoves} from './alive-rooms.js'
 const ink='#1d1022',F=244
-const load=url=>{if(typeof Image==='undefined')return null;const im=new Image();im.src='./art/'+url+'.png';return im}
-export const painted={}
-const walls=Array.from({length:9},(_,i)=>painted[i]?load('rooms/attic-'+i):null)
+const load=url=>{if(typeof Image==='undefined')return null;const im=new Image();im.src=picture(url);return im}
+const walls=[]
+export function fetchAttic(){for(let i=walls.length;i<9;i++)walls.push(load('rooms/attic-'+i));return walls}
+fetchAttic.drop=()=>{walls.length=0}
 const looks=[['#4b3040','#543648'],['#2c3558','#323c64'],['#54372c','#5f4034'],['#4a2f52','#54365d'],['#3c3a34','#46443c'],['#2f4644','#36504d'],['#55302f','#603837'],['#38344c','#413c58'],['#48293f','#532f48']]
 // Round windows let the moon in: x across the whole attic.
 const moons=[300,960,1290,2420,3060,4760]
@@ -16,7 +21,7 @@ function kit(c){
  const {rect,glow}=paint(c),box=(x,y,w,h,k,lit)=>{rect(x-2,y-2,w+4,h+4,ink);rect(x,y,w,h,k);if(lit)rect(x,y,w,2,lit)}
  const oval=(x,y,q,r,k)=>{c.fillStyle=k;c.beginPath();c.ellipse(x,y,q,r,0,0,7);c.fill()}
  const disc=(x,y,r,k,lit)=>{oval(x,y,r+2,r+2,ink);oval(x,y,r,r,k);if(lit)oval(x-r*.3,y-r*.35,r*.35,r*.3,lit)}
- const write=(s,x,y,n,k)=>{c.font='bold '+n+'px monospace';c.textAlign='center';c.fillStyle='#00000066';c.fillText(s,x+1,y+1);c.fillStyle=k;c.fillText(s,x,y)}
+ const write=(s,x,y,n,k)=>{c.font='bold '+n+'px Fredoka,sans-serif';c.textAlign='center';c.fillStyle='#00000066';c.fillText(s,x+1,y+1);c.fillStyle=k;c.fillText(s,x,y)}
  const line=(k,w,...p)=>{c.strokeStyle=k;c.lineWidth=w;c.beginPath();p.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke()}
  const trunk=(x,w,k='#8d5130')=>{box(x,162,w,44,k,'#d9954f');rect(x,176,w,3,ink);for(const u of [x+8,x+w-14])rect(u,162,6,44,'#d9a02c');box(x+w/2-6,172,12,12,'#ffd548')}
  const crate=(x,y,s,word)=>{box(x,y,s*1.3,s,'#a9743f','#dca86a');line('#7a4a26',2,[x,y],[x+s*1.3,y+s]);if(word)write(word,x+s*.65,y+s*.62,9,'#3a1d12')}
@@ -47,7 +52,11 @@ function bake(i){
  const cv=document.createElement('canvas');cv.width=1920;cv.height=(270-CEILING)*3
  const c=cv.getContext('2d');c.scale(3,3);c.translate(0,-CEILING)
  const k=kit(c),{rect,box}=k,[a,b]=looks[i]
- if(ready(walls[i]))c.drawImage(walls[i],0,CEILING,640,334)
+ if(ready(walls[i])){
+  c.drawImage(walls[i],0,CEILING,640,334)
+  if(i===3){box(236,24,168,30,'#f7dfa4','#fff6dc');k.write('WRONG HOLIDAYS',320,44,15,'#2a0f10')}
+  if(i===8){k.write('QUIET',320,-21,9,'#a32036');k.write('PLEASE',320,-12,9,'#a32036')}
+ }
  else{
   // Planks, rafters and a sloping roof at both ends of the beams.
   for(let y=CEILING,n=0;y<F;y+=18,n++){rect(0,y,640,18,n%2?a:b);rect(0,y,640,1,'#00000033');for(let x=(n%3)*70;x<640;x+=210)rect(x,y,1,18,'#00000044')}
@@ -63,7 +72,7 @@ function bake(i){
  rect(0,F,640,26,ink);for(let j=0;j<2;j++)for(let x=-(j%2)*50;x<640;x+=100){rect(x,F+j*13,98,12,j?'#5d3a2a':'#7a4c34');rect(x,F+j*13,98,1,'#b57a50');rect(x+4,F+4+j*13,2,2,ink);rect(x+92,F+4+j*13,2,2,ink)}
  rect(0,F,640,2,'#d39a66')
  for(const l of attic.platforms){
-  if(l.crumble||l.brittle||Math.floor(l.x/640)!==i)continue
+  if(l.crumble||l.brittle||l.x+l.w+4<i*640||l.x-4>i*640+640)continue
   const x=l.x-i*640,{y,w}=l
   box(x,y,w,8,'#a8703f','#ffd9a0');for(const u of [x+8,x+w-12]){rect(u,y+9,5,7,ink);rect(u+1,CEILING,1.5,y-CEILING,'#c9a06a')}
  }
@@ -71,12 +80,13 @@ function bake(i){
 }
 export function drawAttic(c,g,cam,t){
  const {rect,glow}=paint(c)
+ fetchAttic()
  for(let i=Math.max(0,Math.floor(cam/640));i<9&&i*640<cam+W;i++){
-  if(ready(shopArt)&&(!walls[i]||walls[i].complete)){cache[i]??=bake(i);c.save();c.imageSmoothingEnabled=true;c.drawImage(cache[i],i*640,CEILING,640,270-CEILING);c.restore()}
+  if(ready(shopArt)&&walls[i].complete){cache[i]??=bake(i);c.save();c.imageSmoothingEnabled=true;c.drawImage(keep(cache,i),i*640,CEILING,640,270-CEILING);if(ready(walls[i]))alive(c,cache[i],atticMoves[i],t,{k:3,x:i*640,top:CEILING,solid:attic.platforms,left:cam,right:cam+W});c.restore()}
   else rect(i*640,CEILING,640,360,looks[i][0])
  }
  // Dust drifts through the moonlight.
- for(const x of moons)if(x>cam-200&&x<cam+W+200&&!walls[Math.floor(x/640)]){
+ for(const x of moons)if(x>cam-200&&x<cam+W+200){
   glow(x,0,70,'#9fc4ff44')
   for(let i=0;i<9;i++){const u=(t*.06+i/9)%1;c.globalAlpha=.6*Math.sin(u*3.1);rect(x-10+Math.sin(i*2+t*.5)*26+u*60,u*230,2,2,'#dfe9ff')}c.globalAlpha=1
  }

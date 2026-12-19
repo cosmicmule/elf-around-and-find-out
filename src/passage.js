@@ -4,10 +4,10 @@ import {paint,net,parlor,house,ready} from './route.js'
 import {santa,elf} from './sprites.js'
 import {wall,parlorRooms} from './rooms.js'
 import {roofTop} from './intro.js'
-import {drawRig} from './sleigh.js'
+import {drawRig,drawBalloon} from './sleigh.js'
 import {W,H} from './view.js'
 import {sprite} from './cellar.js'
-import {shopArt} from './workshop.js'
+import {fetchShop} from './workshop.js'
 const ink='#1d1022',wood='#7a4427',lit='#d99a55'
 function arch(rect,x,y,w,h,inside){
  rect(x-w/2-6,y-h-7,w+12,h+7,ink);rect(x-w/2-5,y-h-6,w+10,h+6,wood);rect(x-w/2-5,y-h-6,w+10,2,lit)
@@ -80,11 +80,11 @@ export class Passage{
   c.drawImage(im,0,camY,960,540,0,0,W,H);rect(0,0,W,H,'#0d072058')
   c.scale(2/3,2/3);c.translate(0,-camY)
   for(const [x,y,r] of [[78,2175,130],[892,2175,130],[475,2240,110]])glow(x,y,r+4*Math.sin(t*9+x),'#ffac3558')
-  c.font='bold 22px monospace';c.textAlign='center';for(const [text,b] of [['TALLER STOOLS',2116],['OR NO COAL!',2142]]){c.fillStyle='#2a120c';c.fillText(text,350,b+2);c.fillStyle='#ffe0a0';c.fillText(text,348,b)}
+  c.font='bold 22px Fredoka,sans-serif';c.textAlign='center';for(const [text,b] of [['TALLER STOOLS',2116],['OR NO COAL!',2142]]){c.fillStyle='#2a120c';c.fillText(text,350,b+2);c.fillStyle='#ffe0a0';c.fillText(text,348,b)}
   const x=723,y=2168,w=134,h=285
   if(open>0){
-   // The toy workshop is warm and bright on the other side.
-   rect(x,y,w,h,'#ffc566');if(ready(shopArt))c.drawImage(shopArt,1240,130,263,560,x,y,w,h)
+   // The family basement is warm and bright on the other side: the craft corner's wall.
+   const den=fetchShop()[5];rect(x,y,w,h,'#ffc566');if(ready(den))c.drawImage(den,500,90,390,830,x,y,w,h)
    rect(x,y,w,h,'#ffc45a38')
    const leaf=Math.max(16,w*(1-open*.88));c.drawImage(im,x,y,w,h,x+w-leaf,y,leaf,h);rect(x+w-leaf-2,y,2,h,ink)
    c.save();c.globalCompositeOperation='lighter'
@@ -101,10 +101,10 @@ export class Passage{
  }
  // Santa climbs in, the reindeer pull, and off they go after Kevin's balloon.
  takeoff(c){
-  const t=this.t,up=Math.max(0,t-2),x=230+up*up*62,y=290-up*up*34-Math.max(0,up-.6)*10
+  const t=this.t,up=Math.max(0,t-2),x=230+up*up*62,y=283-up*up*34-Math.max(0,up-.6)*10
   c.save();c.imageSmoothingEnabled=false;roofTop(c,t)
-  const bx=430+t*22,by=110-t*7,{rect}=paint(c);for(let i=0;i<8;i++){c.fillStyle=i%2?'#fff4d2':'#e8324a';c.beginPath();c.moveTo(bx,by+14);c.ellipse(bx,by,22,26,0,Math.PI*2*i/8,Math.PI*2*(i+1)/8);c.fill()}rect(bx-9,by+34,18,12,ink);rect(bx-8,by+35,16,10,'#c98343')
-  c.save();c.translate(bx,by+36);c.scale(.8,.8);elf(c,0,0,-1,false,t,false,0);c.restore()
+  const bx=430+t*22,by=110-t*7,{rect}=paint(c),art=drawBalloon(c,bx,by+48,58);if(!art)for(let i=0;i<8;i++){c.fillStyle=i%2?'#fff4d2':'#e8324a';c.beginPath();c.moveTo(bx,by+14);c.ellipse(bx,by,22,26,0,Math.PI*2*i/8,Math.PI*2*(i+1)/8);c.fill()}if(!art){rect(bx-9,by+34,18,12,ink);rect(bx-8,by+35,16,10,'#c98343')}
+  c.save();c.translate(bx,by+36);c.scale(.8,.8);elf(c,0,0,-1,false,t,false,0);c.restore();drawBalloon(c,bx,by+48,58,true)
   c.translate(x,y);c.rotate(-Math.min(.3,up*.2));c.scale(1.7,1.7);drawRig(c,0,0,t,up>0)
   if(t<1.5){c.restore();c.save();c.imageSmoothingEnabled=false;c.translate(Math.round(this.x),296);c.scale(2.2,2.2);santa(c,0,0,1,0,true,t,'blaster');c.restore();return}
   c.save();c.translate(-4,-6);c.scale(1.2,1.2);santa(c,0,0,1,0,false,t,'blaster');c.restore();drawRig(c,0,0,t,up>0,true);c.restore()
@@ -115,7 +115,8 @@ export class Passage{
   if(kind==='sleigh'){this.takeoff(c);return}
   c.save();c.imageSmoothingEnabled=false
   const backdrop=wall(parlorRooms,kind==='stairs'?1:0)
-  if(this.look==='workshop'&&ready(shopArt)){c.imageSmoothingEnabled=true;c.drawImage(shopArt,181,0,1218,685,0,0,W,H);rect(0,0,W,H,'#1a0c2755')}
+  const den=this.look==='workshop'&&(this.den??=fetchShop()[5])
+  if(ready(den)){c.imageSmoothingEnabled=true;c.drawImage(den,0,0,1781,1002,0,0,W,H);rect(0,0,W,H,'#1a0c2755')}
   else if(backdrop)c.drawImage(backdrop,0,0,W,H)
   else{
   rect(0,0,W,H,kind==='stairs'?'#4a2432':'#283f3c')

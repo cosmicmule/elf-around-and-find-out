@@ -4,10 +4,61 @@
 <title>Elf Around &amp; Find Out! • Ribbon Run</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:,">
+<link rel="preload" as="image" href="web/art/boot-wordmark.webp" fetchpriority="high">
+<link rel="preload" as="image" href="web/art/boot-moonlit.webp" fetchpriority="high">
+<link rel="preload" as="image" href="web/art/moonlit.avif">
+<link rel="preload" as="image" href="web/art/wordmark.webp">
+<style>
+#packing{position:absolute;inset:0;z-index:100;background:#061547 url(web/art/boot-moonlit.webp) center/cover;text-align:center}
+#packing .landing h1{animation:none}
+#packing .landing h1::after{display:none}
+#packing .cane{margin-top:1.25cqw}
+#packing .cane{position:relative;width:34%;height:1.55cqw;overflow:hidden;border:.2cqw solid #ffdb88;border-radius:2cqw;box-shadow:0 0 0 .24cqw #120d2a,0 .35cqw .6cqw #05062299}
+#packing .cane::before{content:"";position:absolute;inset:0 -5cqw;background:repeating-linear-gradient(135deg,#e31936 0 1.41421356cqw,#fff9ed 1.41421356cqw 2.82842712cqw);animation:wrap 1.15s linear infinite}
+#packing .cane::after{content:"";position:absolute;inset:0;background:linear-gradient(#ffffff66,transparent 40%,#64142533)}
+#ui[inert] button{visibility:hidden}
+@media(prefers-reduced-motion:no-preference){
+  #packing{transition:opacity .35s ease-in-out}
+  #ui:has(.landing) .landing h1{animation:hoverLogo 3s ease-in-out infinite}
+}
+#packing.leaving{pointer-events:none;opacity:0}
+@keyframes wrap{to{transform:translateX(4cqw)}}
+@media(prefers-reduced-motion:reduce){#packing .cane::before{animation:none}}
+
+#packing a{color:white}
+</style>
 <link rel="stylesheet" href="src/game.css">
 <main>
 <canvas width="1920" height="1080" aria-label="Elf Around &amp; Find Out!. Move with WASD and shoot with the arrow keys."></canvas>
-<div id="ui"></div>
+<div id="ui" inert></div>
+<div id="packing" role="status" aria-label="Packing the sleigh…">
+  <section class="landing">
+    <h1><img src="web/art/boot-wordmark.webp" width="432" height="144" style="height:auto" alt="Elf Around &amp; Find Out!"></h1>
+    <p>Tie ’em up. Bag ’em. Save Christmas.</p>
+    <span class="cane" aria-hidden="true"></span>
+  </section>
+</div>
 </main>
+<script>
+document.addEventListener('DOMContentLoaded',async()=>{
+  const cover=document.getElementById('packing'), menu=document.getElementById('ui')
+  const logo=menu.querySelector('h1 img')
+  if(!logo){
+    cover.removeAttribute('aria-label')
+    cover.innerHTML='The game couldn’t start. <a href="">Try again</a>'
+    return
+  }
+  const sky=new Image()
+  sky.src='web/art/moonlit.avif'
+  await Promise.allSettled([sky.decode(),logo.decode()])
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    const finish=()=>{menu.inert=false;cover.remove()}
+    cover.classList.add('leaving')
+    if(!matchMedia('(prefers-reduced-motion: no-preference)').matches)return finish()
+    cover.addEventListener('transitionend',finish,{once:true})
+    setTimeout(finish,450)
+  }))
+})
+</script>
 <script type="module" src="src/scroll.js"></script>
 </html>

@@ -30,6 +30,10 @@ Patrol counts exclude gate reinforcements. A rush recruits up to two eligible ne
 
 ## Art requests for Codex (Manny, 2026-12-18: Codex makes new art, Claude uses placeholders)
 
+**For Codex: keep delivering PNGs into art/ as before, then run `node tools/shrink.cjs`. The game loads the small copies it makes in web/.**
+
+**Status 2026-12-18 (Claude): everything Codex delivered for the first house is in the game, including the staircase, bathroom, kitchen, attic, rooftop and ending. No art request is open.**
+
 Claude draws placeholders in code so features can ship. Codex replaces them with finished art in the approved style. Add each request here as it comes up.
 
 | For | Placeholder now | What Codex should make | Where it is drawn |
@@ -41,6 +45,22 @@ Claude draws placeholders in code so features can ship. Codex replaces them with
 | Festive UI frames | Plain dark navy boxes with gold borders | Gingerbread frames with icing and snow, see “Codex task: gingerbread UI frames” | src/game.css, src/scroll.js |
 | Coal cellar (level 1) | Code drawings in src/cellar.js and `cole()` in src/boss-art.js | See “Codex task: art for the coal cellar” below for the full brief | src/cellar.js, src/boss-art.js, src/intro.js |
 | Ned, Crumble and Sooty's new moves | Drawn in code in src/boss-art.js | Optional polish: toy soldier, rolling pin, embers, icing flood, soot cloud and little Sooty | src/boss-art.js |
+
+## Santa's sleigh for the intro (done by Claude, 2026-12-19)
+
+Manny's approved picture is art/reference/intro-sleigh-05.png. tools/cut-sleigh.cjs cuts it into moving layers in art/intro/ and src/santas-sleigh.js puts them together. The rooftop level, the winning picture and the ending still use the older sleigh. Nothing is needed from Codex.
+
+## Codex task: Kevin's close-up in the intro (Manny, 2026-12-19)
+
+Manny could not tell that the close-up was Kevin. Claude replaced the blown-up 1-pixel elf with the bigger drawing from art/rooftop/kevin.png, a name card and a megaphone that pops into his hand. That version works in the game now. A painted close-up would be better still, because the sheet is enlarged about five times here.
+
+The scene is the second half of `straw` in src/intro.js, about 16 to 20 seconds into the story. Kevin says “That’s it. Where’s my megaphone?” and then has it.
+
+- `art/intro/kevin-close.png`, RGBA, four frames of 1200 × 960 in a row (4800 × 960), drawn at a third of that size in game. Same style and pixel size as art/cellar/fall.png.
+- Kevin from the belt up, three-quarter view facing right, filling most of the frame, with the whole hat and both ears inside it. Nothing cropped except at the belt. Keep his design exactly: green jacket with gold buttons, green cap with a red and white band and a gold bell, black sunglasses with blue glints, pointed ears, cocky half smile.
+- Frame 0: fed up, mouth shut, shades on, one arm out for the megaphone. Frames 1 and 2: the same pose, mouth half open and wide open, for talking. Frame 3: red and gold megaphone raised beside his mouth, not covering the face.
+- Head, hat and shades stay in exactly the same place in all four frames. Clear dark outline, no background, no text and no letterbox. Code draws the workshop, glow, name card and captions.
+- Run `node tools/shrink.cjs` afterwards. The folder art/intro is new, so add `intro` to `folders` at the top of that file. Claude hooks up the picture.
 
 ## Codex task: gingerbread UI frames (Manny, 2026-12-18)
 
@@ -141,7 +161,7 @@ Manny says level 1 looks uneven. Only the front hall and library are full painti
 | 3 | music.png | Music room | Purple striped wall, grand piano under a tall window, gramophone, cello, gold records | x50 y187 w100, x190 y137 w100, x320 y187 w92. Spilled cocoa on the floor at x50 to 134 |
 | 4 | dining.png | Dining room | Chandelier, long feast table with roast, pudding, jelly and candles, snowman portrait | x50 y187 w100, x190 y137 w100, x320 y187 w92 |
 | 5 | garden.png | Winter garden | Iron-ribbed glasshouse, night snow outside, orange trees, hanging baskets, snow-capped fountain | x104, x190 and x276 at y222 (stepping stones, the middle one crumbles), x150 y150 w110, x392 y187 w74. Ice pond on the floor from x88 to 380 |
-| 6 | gallery.png | Portrait gallery | Generations of Santa portraits with bigger beards, velvet ropes, a bust, suits of armour | x60 y187 w90, x190 y130 w120, x350 y187 w90 |
+| 6 | gallery.png | Portrait gallery | Family pets, a snow day and a family Christmas photo, velvet ropes, a bust, suits of armour | x60 y187 w90, x190 y130 w120, x350 y187 w90 |
 | 7 | games.png | Games room | Dartboard, ELVES 364 / SANTA 1 scoreboard, pennants, billiard table, cue rack | x40 y180 w84, x170 y126 w110, x330 y180 w90 |
 | 8 | wrapping.png | Wrapping room | Rolls of paper on pegs, ribbon spools, wrapping bench, scissors, parcel mountains | x60 y187 w70, x160 and x250 y140 w60 (both crumble), x350 y187 w90. Glue spill from x160 to 272 |
 | 9 | barracks.png | Elf barracks | Flags, bunks with blankets, drums, popgun rack, polished boots | x40 y187 w90, x180 y137 w130, x360 y187 w80 |
@@ -170,7 +190,51 @@ Two single-frame RGB paintings are ready for Claude to connect in src/rooms.js. 
 - Preload `art/rooms/parade.png` (2048 × 1024) once. Return that same image from wall() for parlorRooms indices 10 and 11 so both caches refresh. In room(), draw source (0, 0, 1536, 1024) to local (0, −90, 480, 334) for 10 and (1536, 0, 512, 1024) to (0, −90, 160, 334) for 11. This covers world x4800–5440. Check the join at x5280 and soldier visibility behind Ned in play.
 - Next background candidates in Kitchen Caper are the great range, breakfast corner, scullery, cold store, chocolate works, cookie factory, tea room and Crumble’s arena. The pantry already has a painting.
 
-## Codex task: art for the toy workshop
+## Codex task: turn the toy workshop into the family basement (Manny, 2026-12-19) — START HERE
+
+Manny said most homes have no toy workshop. Level 2 is now the family's finished basement, which the elves have taken over for the strike. The maze, paw prints, ledges and the Wind-Up Bear stay. Four rooms need a new wall, and the basement needs new props. The level is playable now from Practice > Basement with code-drawn props and the old walls.
+
+**Keep as they are:** workshop-2 (sweet cupboard), workshop-3 (model trains), workshop-4 (dollhouse), workshop-5 (craft corner), workshop-8 (toy theatre), `bear.png`, `box.png`, `paw.png`, `candy.png`. Do not overwrite or delete any workshop file. The old four walls stay as the fallback.
+
+**Mood.** A real family home at Christmas, loved and a bit messy, where elves have been having too much fun. Match workshop-2, workshop-4 and workshop-5 closely, because they are the rooms next door: warm, richly detailed cartoon pixel art, crisp pixels, timber beams, garlands and red bows at the top, dark wainscot panelling at the bottom. No pipes with gauges, cogs, warning stripes or anything that says factory. No words, letters or numbers anywhere (the game writes them). No people, elves or Santa, including in framed pictures. Keep every brand, game and toy original: plain toy bricks, not a known make, and invented arcade cabinets.
+
+**A. Four walls**, RGB PNG, 1920 × 1002 each, drawn at 640 × 334 in the game, from the ceiling to the floor line.
+
+- Top 30 px: a ceiling beam covers it. Fairy lights hang down to about y 70.
+- Left and right 54 px: thick timber posts cover them. Keep nothing important there.
+- y 668 to 1002: plain, dark wainscot or cupboard fronts, as in the rooms next door. Elves, doors, ledges and signs stand in front of it. Keep it calm and low in contrast.
+- Windows, if any, are small, high basement windows with snow piled against the glass.
+- Paint the blank sign large, flat and empty. The game writes on it.
+- Anything that should move later (dryer drums, a hanging lamp, a mirror ball) must be painted whole, with nothing crossing in front of it, so it can be cut out and animated.
+
+| File | Room | Look | Blank sign (x, y, width, height) | Keep clear |
+| --- | --- | --- | --- | --- |
+| `art/rooms/basement-0.png` | Rec room | The start of the maze. A row of three or four glowing arcade cabinets with abstract screens, a saggy old sofa with a crocheted blanket, a floor lamp, a popcorn cart, shelves of board games and bowling trophies, a small mirror ball. Plum and teal with amber lamplight. No pool table and no dartboard, the living room has those | Dark scoreboard with bulbs, (690, 140, 540, 130) | Bare panel for Kevin's hatch, a circle of radius 90 around (1176, 810). A door stands in front of x 870 to 1020, y 470 to 680 |
+| `art/rooms/basement-1.png` | Home gym | Big wall mirror showing only an empty room, weight racks, a punchbag hanging from a beam, yoga mats, skipping ropes, an exercise ball, a vintage exercise bike hung with tinsel, towels. Cool blue-green with warm bulbs. Do not paint a treadmill, the game draws two | Dark board, (640, 170, 640, 180) | Doors stand in front of x 1110 to 1260, y 330 to 540 and x 1650 to 1800, y 470 to 680 |
+| `art/rooms/basement-6.png` | Laundry room | Three big front-loading dryers with round glass doors and colourful tumbling clothes, stacked baskets, a mountain of odd socks, shelves of plain soap boxes and bottles, an ironing board, a warm bare bulb. Soft cream, mint and coral. No washing lines and no row of hanging boots, the bathroom has those | Cream enamel sign, (670, 160, 580, 130) | The big steam iron drops through the middle, so keep x 930 to 1170 simple. Doors stand in front of x 780 to 930, y 330 to 540, x 1530 to 1680, y 330 to 540, and x 1190 to 1330, y 470 to 680 |
+| `art/rooms/basement-7.png` | Family playroom | Walls of toy bricks, half-built brick towers, a ball pit, a toy kitchen, a car track looping round the wall, open toy chests with springs poking out, children's drawings of snowmen and trees. Bright primary colours, kept dark enough for elves to read | Chalkboard in a brick frame, (540, 170, 840, 340) | A ledge crosses x 870 to 1200, y 680 |
+
+**B. Props**, RGBA PNG with hard pixels and a dark outline, in `art/workshop/`. All are painted at three times their size in the game, except where it says otherwise. Leave at least 3 px clear at the edges of every cell.
+
+| File | Size | What |
+| --- | --- | --- |
+| `treadmill.png` | 4 cells of 36 × 14 in a row, painted at game size | Black rubber running belt. Tiles sideways. Arrows move right 3 px per frame, exactly like `belt.png` |
+| `treadmill-rail.png` | 126 × 216 | The upright, handrail and small screen. The runner faces right, so the post is on the right and the handrail points left. Bottom edge is the floor. Screen blank |
+| `weights.png` | 2 cells of 126 × 138 | A rack of round weights, resting and rattling. Bottom edge is the floor |
+| `weight.png` | 78 × 78 | One round weight seen from the side. It rolls, so centre it exactly and leave out any shadow |
+| `dryer.png` | 3 cells of 108 × 108 | A small dryer facing the player: running, shaking with a red light, door thrown open on the right. Bottom edge stands on a ledge |
+| `socks.png` | 4 cells of 48 × 48 | Four odd socks flying, each a different colour and pattern, toes to the right |
+| `iron.png` | 180 × 120 | A giant steam iron with a flat bottom edge, hung from above by its handle at the middle of the top |
+| `suds.png` | 960 × 78 | Blue detergent with white foam on top. Repeats sideways without a seam. The surface is about 12 px from the top |
+| `brick.png` | 3 cells of 84 × 72 | Plain toy bricks with round studs: red, yellow, blue |
+| `home-doors.png` | 11 cells of 138 × 210, floor on the last row | Real house doors to replace the toy-block ones: cream panelled wood with a brass knob and a small Christmas wreath. One per picture, shown on a hanging wooden plaque, in this order: star, train, drum, duck, ball, kite, moon, horse, bear. Then the open dark doorway, then the same doorway with a jack-in-the-box hanging out on its spring. Every picture must read at a glance, because players match them |
+| `home-ledge.png` | 96 × 20, painted at game size | A wooden wall shelf with a 16 px end on each side and a 64 px middle that repeats in steps of 16 |
+
+**C. Order.** The four walls first, then `home-doors.png`, then the rest. A wall appears in the game by itself as soon as it is saved and `node tools/shrink.cjs` has run, with its sign written on. Claude will wire in the props.
+
+**D. Check before handing over.** Right sizes and colour types, no lettering, the keep-clear areas, seamless suds, belt and ledge, and that each wall sits well beside workshop-2 to workshop-5. Look at each wall in Practice > Basement. Add a “Delivered by Codex” section below with any change to these layouts. Leave code, commits and pushes to Claude.
+
+## Codex task: art for the toy workshop (done, kept for its layouts)
 
 The level is built and playable from Practice > Workshop. Everything below replaces placeholder drawings. Match art/rooms/*.png and art/workshop.png: warm, richly detailed cartoon pixel art, crisp pixels, no text anywhere (the game draws all words), no characters in the walls, darker and calmer than the sprites. Keep it original.
 
@@ -209,6 +273,22 @@ The level is built and playable from Practice > Workshop. Everything below repla
 
 Add a “Delivered by Codex” section with file sizes and any change to these layouts. Claude will wire it in.
 
+**Wired in by Claude on 2026-12-18.** All nine walls and seven sprite files match the sizes above.
+
+### Delivered by Codex — toy workshop
+
+16 PNGs, roughly 24 MiB. Ready for Claude to integrate. Load walls on approach as for the bedroom. The drawing fallback currently contains the lettering, so draw it separately for painted walls.
+
+- `art/rooms/workshop-0.png` through `art/rooms/workshop-8.png` in A order, each a single 1920 × 1002 RGB frame. Draw full frame at room-local (0, −90), 640 × 334.
+- Approximate safe lettering rectangles in source pixels (x, y, width, height) differ from the targets above. Mail (870,170,320,65), conveyor (1490,500,290,85), sweets (690,140,535,48), train (290,215,285,80), lab upper (575,240,620,245), lab lower (590,570,590,55), theatre (640,320,640,190). Check these with the HUD and ledges. Convert with x/3 and y/3 − 90.
+- `art/workshop/bear.png` 768 × 672 RGBA. 8 columns × 7 rows, 96 × 96 cells, right-facing, anchor (48,90). Rows 0–6 use 6,6,4,6,4,6,4 frames per B. Last row 0–1 shout and 2–3 tied. Release the box on throw frame 3 (zero based). Spare cells transparent.
+- Single-row RGBA strips in `art/workshop/`: `doors.png` 506 × 70 (11 × 46 × 70 in C order), `box.png` 128 × 64 (4 × 32 × 64), `belt.png` 144 × 14 (4 × 36 × 14, arrows advance right 3 px per frame). Single RGBA props `ledge.png` 96 × 20 (16/64/16), `paw.png` 16 × 14 and `candy.png` 22 × 18.
+- Verified dimensions, color types, frame occupancy, shelf seam and all belt transitions. Gameplay hookup and Practice review pending.
+
+## Kitchen art delivered by Codex on December 18
+
+Keep pantry.png at index 0. art/rooms/kitchen-1.png through kitchen-7.png are 1536×1024 at (480i,−90), 480×334. In order these are Great Range, Breakfast Corner, Scullery, Cold Store, Chocolate Works, Cookie Factory and Tea Room. art/rooms/kitchen-8.png is Crumble’s bakery, 2048×1024 at (3840,−90), 640×334. For 480-wide chunks split the source at x 1536, drawing widths 480 and 160 at world x 3840 and 4320.
+
 ## Codex task: art for the grand staircase
 
 The level is built and playable from Practice > Staircase. Everything below replaces placeholder drawings. Match art/rooms/gallery.png: warm, detailed cartoon pixel art, lit by lamps.
@@ -218,8 +298,8 @@ The level is built and playable from Practice > Staircase. Everything below repl
 | File | Height | Scene |
 | --- | --- | --- |
 | stairs-0 | 918 | Front hall. Deep green damask paper, a tall snowy window, coats and wreaths, the bottom of a huge chandelier rope |
-| stairs-1 | 900 | Portrait landing. Crimson paper, gilt portraits of Santa's ancestors, one of them crooked |
-| stairs-2 | 1440 | The long gallery. Navy paper, winter landscapes, a tall clock, an elf-drawn moustache on one portrait |
+| stairs-1 | 900 | Portrait landing. Crimson paper, family beach trip, wedding and first bike ride in gilt frames, one crooked |
+| stairs-2 | 1440 | The long gallery. Navy paper, winter landscapes, a tall clock, a birthday with Grandma |
 | stairs-3 | 1350 | The quiet upper floor. Plum paper, two round stained-glass windows, children's drawings pinned up |
 | stairs-4 | 816 | The glass dome. Curved brass ribs over a starry night with a big moon. This is the boss arena, so keep the middle calm |
 
@@ -235,6 +315,12 @@ The level is built and playable from Practice > Staircase. Everything below repl
 | 5 | 2 | Tied in ribbon |
 
 **C. Props**, RGBA, in `art/stairs/`: `cocoa.png`, 640 × 96, a surface of hot cocoa with foam that repeats sideways; `marshmallows.png`, four 32 × 32 marshmallows; `tag.png`, one 40 × 24 gift tag; `chute.png`, two 96 × 96 frames of a wooden toy chute, still and rattling; `frame.png`, one 72 × 60 falling picture frame.
+
+### Delivered by Codex on December 18
+
+11 PNGs. Stack art/rooms/stairs-4.png through stairs-0.png top down, each 1920 wide with heights 816, 1350, 1440, 900, 918. Source offsets 0, 816, 2166, 3606, 4506. Draw at x −80, width 640, starting at y −1538, −1266, −816, −336, −36 respectively. Load these five instead of a joined stairs.png.
+
+In art/stairs/, twins.png is 384×1152, 4×12 cells of 96×96 facing left, anchor (48,90). Red then green, each with 4/4/2/4/4/2 frames per row. cocoa.png 640×96 tiles horizontally, marshmallows.png 128×32 has four 32×32 frames, tag.png 40×24, chute.png 192×96 has two 96×96 frames, frame.png 72×60.
 
 ## Codex task: art for the flooded bathroom
 
@@ -254,7 +340,7 @@ The level is built and playable from Practice > Bathroom. Everything below repla
 | 7 | The great shower room. Brass shower heads and a board reading CAPTAIN BUBBLES, WORKING FROM THE BATH |
 | 8 | The boss arena, the captain's cabin at the stern of a bathtub pirate ship. Plank walls, a great arched window over the snowy moonlit valley (match art/moonlit.png), striped shower curtains tied back like sails, a ship's wheel, lanterns, a chest of rubber ducks, and a desk with a laptop showing a beach. Keep the middle calm. Manny did not like the earlier beach mural |
 
-**Captain’s cabin option delivered by Codex.** `art/rooms/bathroom-8.png` is one 1920 × 1002 RGB frame. Use the full image at (5120, −90), 640 × 334. Hooked up by Claude on 2026-12-18 via painted[8] in src/bathroom.js. The drawn cabin stays as the loading fallback. Walls 0 to 7, the captain and the props are still to paint.
+**Captain’s cabin option delivered by Codex.** `art/rooms/bathroom-8.png` is one 1920 × 1002 RGB frame. Use the full image at (5120, −90), 640 × 334. Hooked up by Claude on 2026-12-18 via painted[8] in src/bathroom.js. The drawn cabin stays as the loading fallback.
 
 **B. Captain Bubbles**, `art/bathroom/bubbles.png`, RGBA, 96 × 96 cells, facing left, feet on row 90, about 78 px tall. An elf captain with a blue coat, an eye patch, a pink shower cap, a beard of soap foam and a long scrubbing brush.
 
@@ -270,6 +356,12 @@ The level is built and playable from Practice > Bathroom. Everything below repla
 | 6 | 2 | Tied in ribbon |
 
 **C. Props**, RGBA, in `art/bathroom/`: `tub.png`, 440 × 160, a white enamel tub with brass trim seen from the side, with no water; `duck.png`, two 144 × 108 frames of a rubber duck an elf can sit in; `water.png`, 640 × 96, foamy water that repeats sideways; `tap.png`, 160 × 130; `rail.png`, 90 × 160, a brass towel rail with a red towel; `soap.png`, 90 × 48; `roll.png`, 66 × 66, a loo roll trailing paper.
+
+### Delivered by Codex on December 18
+
+17 new PNGs. art/rooms/bathroom-0.png through bathroom-7.png are 1920×1002 each. Draw at (640i,−90), 640×334. Keep room 8. Place lettering on room 7 board near source (960,300).
+
+In art/bathroom/, bubbles.png is 576×768, 6×8 cells of 96×96 facing left, anchor (48,90), counts 4/4/2/4/6/0/2/2. Zero-based row 5 is deliberately empty. Use duck-ride.png 576×96 with four 144×96 combined rider and duck frames. tub.png 440×160, duck.png 288×108 with two 144×108 frames, water.png 640×96 horizontal tile, tap.png 160×130, rail.png 90×160, soap.png 90×48, roll.png 66×66.
 
 ## Codex task: art for the kids’ bedroom
 
@@ -304,6 +396,14 @@ The level is built and playable from Practice > Bedroom. Everything below replac
 
 **D. Props**, RGBA, in `art/bedroom/`: `wardrobe.png`, 162 × 450, a tall wooden wardrobe; `cushion.png`, four 180 × 90 floor cushions in a row; `squeaky.png`, two 72 × 96 frames of a rubber duck, normal and squashed; `pillow.png`, 72 × 48; `feather.png`, 84 × 48; `lava.png`, 320 × 78, a red and orange rug that looks like lava and repeats sideways.
 
+### Bedroom delivery by Codex — 19 PNGs, wired in by Claude on 2026-12-18
+
+- Walls in `art/rooms/`: `bedroom-0.png`, `bedroom-1.png`, `bedroom-2.png`, `bedroom-3.png`, `bedroom-4.png`, `bedroom-5.png`, `bedroom-6.png`, `bedroom-7.png`, `bedroom-8.png`. Each is a single 1920 × 1002 RGB frame in the order above. Draw at (640 × index, −90), 640 × 334. Room 0 has family pets in the portraits. Draw signs and bunk beds in code. The landing plaque is centered at local (587, 57), the dollhouse plaque near (320, −54). Verify the shop door and HUD overlays. Consider fetching these walls when approaching the bedroom to avoid roughly 22 MiB at startup.
+- All sprites below are RGBA in `art/bedroom/`, no gutters. Use nearest-neighbor. Draw `bed.png` (450 × 270) first. Mattress top y148. For a layer preview in source pixels draw one child at (50,39) and its quilt at (116,135) relative to the bed. Adjust for gameplay. `children.png` is 576 × 768, 6 × 8 cells of 96 × 96. Use columns 0–1 asleep, 2–3 stirring, 4–5 sitting. Match row to `quilts.png` (300 × 576, eight 300 × 72 rows).
+- `king.png` is 512 × 768, 4 × 6 cells of 128 × 128. Left facing, anchor (64,120). Use 4/2/2/4/4/2 frames by row per C, skipping transparent trailing cells. The first three throw frames include the held pillow. Release on the fourth.
+- `wardrobe.png` 162 × 450, `pillow.png` 72 × 48, `feather.png` 84 × 48 and `lava.png` 320 × 78 are singles. Tile lava horizontally. `cushion.png` 720 × 90 has four 180 × 90 color variants. `squeaky.png` 144 × 96 has two 72 × 96 frames, normal then compressed.
+- Verified all dimensions, color types, cell occupancy, matching rug edges and a composite bed preview. Connected in bedroom.js, pics.js, sleep.js, obstacles.js and boss-art.js. Bunk beds were left out so they do not cover the painted shelves.
+
 ## Codex task: art for the attic
 
 The level is built and playable from Practice > Attic. Everything below replaces placeholder drawings in src/attic.js, src/ropes.js, src/obstacles.js and src/boss-art.js. Same size and style rules as the kids’ bedroom: warm, detailed cartoon pixel art at night. Code lays darkness over the walls and cuts light around Santa and the lanterns, so paint the walls at normal brightness, as if lit by a warm lamp.
@@ -336,6 +436,12 @@ The level is built and playable from Practice > Attic. Everything below replaces
 
 **C. Props**, RGBA, in `art/attic/`: `lantern.png`, two 66 × 120 frames with a gold ring below, unlit and lit; `web.png`, two 132 × 222 frames of a cobweb curtain, whole and torn; `spider.png`, four 96 × 84 frames of a friendly purple wind-up spider in a red hat; `yarn.png`, three 54 × 54 balls; `bell.png`, two 96 × 108 frames of a sleigh bell, bright and cobwebbed; `fluff.png`, 320 × 78, pink loft insulation that repeats sideways.
 
+### Delivered by Codex on December 18
+
+16 PNGs. art/rooms/attic-0.png through attic-8.png are 1920×1002 each at (640i,−90), 640×334. Windows already painted at world x 300, 960, 1290, 2420, 3060, 4760 and y 0. Check the split across rooms 1 and 2. Keep signs and interactive webs separate.
+
+In art/attic/, granny.png is 512×896, 4×7 cells of 128×128 facing left, anchor (64,120), counts 4/3/2/2/4/2/2. Horizontal strips are lantern.png 132×120 (2), web.png 264×222 (2), spider.png 384×84 (4), yarn.png 162×54 (3), bell.png 192×108 (2). fluff.png 320×78 tiles horizontally.
+
 ## Codex task: art for the rooftop and the ending
 
 Playable from Practice > Rooftop. The first two thirds are a flight, then Santa walks on Kevin’s roof. Placeholders are in src/rooftop.js, src/sleigh.js, src/boss-art.js and src/ending.js. The far background is art/skyline.png and may stay.
@@ -358,6 +464,14 @@ Playable from Practice > Rooftop. The first two thirds are a flight, then Santa 
 | 5 | 2 | Tied in ribbon |
 
 **E. The ending**, RGB, 1920 × 1080, in `art/ending/`: `tree.png`, a living room on Christmas morning with a large tree centred at x 1212, floor line y 906, nothing under the tree; `town.png`, the whole town dark except one glowing house near (774, 852).
+
+### Delivered by Codex on December 18
+
+12 PNGs in art/rooftop/. homes.png 2880×500 (four 720×500 houses), ridge.png 960×90 horizontal tile at y 6, chimney.png 132×460, lights.png 48×600, rocket.png 120×120 (two 60×120 frames), list.png 528×432 blank with text area x 42–486 and y 62–390.
+
+rig.png and rig-front.png each 3360×260, six 560×260 frames facing right. Draw back, rider, then matching front with identical transform. Preview used Kevin at (44,41) within the frame, feet near (108,161). Mirror Kevin for rightward travel. Optional rider y offsets 0,2,3,1,−2,−3. kevin.png 512×768, 4×6 cells of 128×128 facing left, anchor (64,120), counts 4/3/3/2/4/2. planes.png 384×480, 2×4 cells of 192×120 facing left in red, green, blue, purple rows. parachute.png 672×168 (four 168×168 frames), balloon.png 280×420.
+
+Two ending paintings, art/ending/tree.png and art/ending/town.png, each 1920×1080 at 640×360. Tree base near source (1212,906), lit house near (774,852). Check alignment in game. Skip duplicate fallback scenery and retain animated gifts, captions and effects.
 
 ## Harder fights (December 18, committed)
 

@@ -1,14 +1,19 @@
 // The grand staircase. One tall picture from the front hall up to the glass dome.
-// Placeholder scenery by Claude until Codex paints the walls in “Codex task: art for the grand staircase” in ROADMAP.md.
-// `painted` expects the five walls joined into one 640-wide picture, art/rooms/stairs.png. The stairs are always drawn here.
+// Codex painted the five walls, stacked from the bottom up. The stairs, landings and lamps are always drawn here.
+import {alive} from './moves.js'
+import {stairsMoves} from './alive-rooms.js'
+import {picture} from './picture.js'
 import {paint,ready} from './route.js'
 import {stairs,floor} from './levels.js'
 import {W,H} from './view.js'
 import {shopArt} from './workshop.js'
 const ink='#1d1022',SIDE=(W-480)/2,top=stairs.top,TOP=stairs.arena.y
-const painted=false
-const load=url=>{if(typeof Image==='undefined')return null;const im=new Image();im.src='./art/'+url+'.png';return im}
-const wall=painted?load('rooms/stairs'):null,gallery=load('rooms/gallery')
+const load=url=>{if(typeof Image==='undefined')return null;const im=new Image();im.src=picture(url);return im}
+const gallery=load('rooms/gallery'),walls=[]
+// Top edge and height of each wall, from the front hall to the glass dome.
+const stack=[[-36,306],[-336,300],[-816,480],[-1266,450],[-1538,272]]
+export function fetchStairs(){for(let i=walls.length;i<5;i++)walls.push(load('rooms/stairs-'+i));return [...walls,gallery]}
+fetchStairs.drop=()=>{walls.length=0}
 // Each part of the stairwell has its own paper and pictures.
 const zones=[
  {y:270,k:'#24483a',m:'#2f5a48',wood:'#6a3524'},
@@ -19,11 +24,18 @@ const zones=[
 ]
 function deck(i){return floor-120*i}
 let cache=null
+// The flights cut across the walls in thin steps, so that nothing behind one is bent.
+const solid=[...stairs.platforms,...stairs.runs.flatMap(f=>Array.from({length:24},(_,i)=>({x:Math.min(f.x1,f.x2)+Math.abs(f.x2-f.x1)*i/24,w:Math.abs(f.x2-f.x1)/24,y:f.y1+(f.y2-f.y1)*(f.x2>f.x1?i+.5:23.5-i)/24})))]
 function bake(){
  const cv=document.createElement('canvas');cv.width=W*2;cv.height=(270-top)*2
  const c=cv.getContext('2d');c.scale(2,2);c.translate(SIDE,-top)
  const {rect,glow}=paint(c),box=(x,y,w,h,k,lit)=>{rect(x-1,y-1,w+2,h+2,ink);rect(x,y,w,h,k);if(lit)rect(x,y,w,2,lit)}
- if(ready(wall)){c.drawImage(wall,-SIDE,top,W,270-top)}
+ const painted=walls.every(ready);cv.painted=painted
+ if(painted){c.imageSmoothingEnabled=true;stack.forEach(([y,h],i)=>c.drawImage(walls[i],-SIDE,y,W,h));c.imageSmoothingEnabled=false;rect(-SIDE,top,W,270-top,'#0d061a33')
+  // The pillars cast a shadow on the house wall. It hides the straight cut where the painted side panels begin.
+  for(const [x,d] of [[0,-1],[480,1]]){const g=c.createLinearGradient(x,0,x+d*34,0);g.addColorStop(0,'#0d061af2');g.addColorStop(.35,'#0d061ab0');g.addColorStop(1,'#0d061a00');rect(Math.min(x,x+d*34),top,34,270-top,g)
+   rect(x-1.5,top,3,270-top,ink)}
+ }
  else{
  zones.forEach((z,i)=>{
   const end=zones[i+1]?.y??top
@@ -74,17 +86,19 @@ function bake(){
  // The twins' own banisters sweep down to the top landing.
  const a=stairs.arena
  for(const s of [-1,1]){const x0=s<0?a.x+22:a.x+a.w-22;for(let i=0;i<=60;i++){const k=i/60,e=k*k*(1.6-.6*k),x=x0-s*88*k,y=a.y-112*(1-e);if(i%6===0){rect(x-1,y,4,a.y-y,ink);rect(x,y,2,a.y-y,'#c98343')}rect(x-3,y-1,7,7,ink)}for(let i=0;i<=60;i++){const k=i/60,e=k*k*(1.6-.6*k),x=x0-s*88*k,y=a.y-112*(1-e);rect(x-2,y,5,3,'#e0a052');rect(x-2,y,5,1,'#fff0b0')}box(x0-14,a.y-112,28,7,'#8d5130','#ffd27a');rect(x0-2,a.y-105,5,105,ink)}
- // Outside the stairwell the house is thick, dark wall.
+ // Outside the stairwell the house is thick, dark wall. The paintings have their own.
+ if(!painted){
  for(const x of [-SIDE,480]){rect(x,top,SIDE,270-top,'#140c1ae0');for(let y=top;y<270;y+=14)for(let u=-(Math.abs(y/14|0)&1)*13;u<SIDE;u+=26){const l=Math.max(0,u),r=Math.min(SIDE,u+25);if(r>l)rect(x+l,y+1,r-l,12,'#33202a88')}}
  for(const x of [0,456]){rect(x,top,24,270-top,ink);rect(x+1,top,22,270-top,'#6b3a25');rect(x+3,top,3,270-top,'#a8653b');rect(x+17,top,3,270-top,'#4a2418')}
+ }
  rect(0,floor,480,26,ink);for(let x=0;x<480;x+=24)for(let j=0;j<2;j++)rect(x,floor+1+j*12,23,11,(x/24+j)%2?'#e8dcc8':'#6a2a3a');rect(0,floor,480,2,'#ffe598')
  const shade=c.createLinearGradient(0,0,480,0);shade.addColorStop(0,'#0d061a77');shade.addColorStop(.3,'#0d061a22');shade.addColorStop(.7,'#0d061a22');shade.addColorStop(1,'#0d061a77');rect(0,top,480,270-top,shade)
  return cv
 }
 export function drawStairs(c,camY,t){
  const {rect,glow}=paint(c)
- c.save();c.imageSmoothingEnabled=true
- if([shopArt,gallery].every(ready)){cache??=bake();c.drawImage(cache,0,(camY-top)*2,W*2,H*2,-SIDE,camY,W,H)}
+ c.save();c.imageSmoothingEnabled=true;fetchStairs()
+ if([shopArt,gallery].every(ready)&&walls.every(w=>w.complete)){if(!cache||!cache.painted&&walls.every(ready))cache=bake();c.drawImage(cache,0,(camY-top)*2,W*2,H*2,-SIDE,camY,W,H);if(cache.painted)alive(c,cache,stairsMoves,t,{k:2,x:-SIDE,top,solid,up:camY,down:camY+H})}
  else rect(-SIDE,camY,W,H,'#24483a')
  c.restore()
  for(let i=0;i<13;i++){const y=deck(i)-62;if(y>camY-60&&y<camY+H+60)glow(i%2?432:48,y,34+3*Math.sin(t*7+i),'#ffc45a55')}

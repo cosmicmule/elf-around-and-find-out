@@ -4,11 +4,13 @@ from pathlib import Path
 from urllib.parse import urlsplit
 import sys, subprocess, os
 os.chdir(Path(__file__).resolve().parent)
-URL='http://127.0.0.1:47251/'
+PORT=int(os.environ.get('PORT',47251))
+URL=f'http://127.0.0.1:{PORT}/'
 class Handler(SimpleHTTPRequestHandler):
+    extensions_map={**SimpleHTTPRequestHandler.extensions_map,'.webp':'image/webp','.avif':'image/avif','.woff2':'font/woff2'}
     def send_head(self):
         path=Path(self.translate_path(self.path)).resolve()
-        if not path.is_relative_to(Path.cwd()) or not path.is_file() or path.suffix not in {'.html','.js','.css','.mp3','.wav','.png'}:
+        if not path.is_relative_to(Path.cwd()) or not path.is_file() or path.suffix not in {'.html','.js','.css','.mp3','.wav','.png','.webp','.avif','.woff2'}:
             return self.send_error(404)
         return super().send_head()
     def translate_path(self,path):
@@ -20,7 +22,7 @@ class Handler(SimpleHTTPRequestHandler):
 def launch():
     subprocess.run(['open','-a','Brave Browser',URL],check=True)
 try:
-    server=ThreadingHTTPServer(('127.0.0.1',47251),Handler)
+    server=ThreadingHTTPServer(('127.0.0.1',PORT),Handler)
 except OSError:
     if '--brave' in sys.argv:
         import urllib.request

@@ -33,9 +33,9 @@ const {chromium}=require('playwright')
   if(n<9){
    // Walk out of the arena, through the house and into the next room with no menu in between.
    await wait(1200);await shot(level+'-exit');const from=await p.evaluate(()=>run.level.id)
-   await p.keyboard.down('KeyD')
+   const way=await p.evaluate(()=>run.level.exit&&run.level.exit.x<run.player.x?'KeyA':'KeyD');await p.keyboard.down(way)
    await p.waitForFunction(()=>document.querySelectorAll('#ui > *').length<2,null,{timeout:9000});await wait(250);await shot(level+'-slide')
-   await p.keyboard.up('KeyD');await wait(1100);await shot(level+'-passage')
+   await p.keyboard.up(way);await wait(1100);await shot(level+'-passage')
    await p.waitForFunction(id=>run.level.id!==id,from,{timeout:9000});await wait(250);await shot(level+'-arrive')
    console.log('moved from',from,'to',await p.evaluate(()=>run.level.id+' with '+run.gear.candy+' candy'),'and menus shown:',await p.evaluate(()=>document.querySelectorAll('.panel').length))
   }

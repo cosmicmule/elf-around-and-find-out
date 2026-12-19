@@ -1,6 +1,9 @@
 import {drawHazards,drawThrow} from './hazards.js'
 import {Captures,kevinLines} from './elf-lines.js'
+import {levelLines} from './level-lines.js'
 import {Runner} from './runner.js'
+import {surround} from './elf-team.js'
+import {defiance} from './defiance.js'
 import {drawRoute,paint} from './route.js'
 import {drawRibbon,drawWrap,drawScoop} from './ribbons.js'
 import {kitchen,parlor,chimney,cellar,workshop,stairs,bathroom,bedroom,attic,rooftop} from './levels.js'
@@ -14,6 +17,7 @@ import {drawBedroom} from './bedroom.js'
 import {drawBeds,drawPeek,drawNoise} from './sleep.js'
 import {rideView,drawTubBack,drawTubFront,drawWater,drawDuck} from './tub.js'
 import {drawStairs} from './stairs.js'
+import {gather,ready,wait,keepOnly} from './ready.js'
 import {drawFlood} from './flood.js'
 import {drawWorkshop} from './workshop.js'
 import {roomAt} from './doors.js'
@@ -24,14 +28,16 @@ import {crew} from './jobs.js'
 import {santa,elf,gift,flail,flap} from './sprites.js'
 import {Passage,drawExit} from './passage.js'
 import {winter,animated,toggleMotion} from './winter.js'
-import {Intro} from './intro.js'
+import {Intro,FONT,wrap} from './intro.js'
+import {linesOf} from './speech.js'
+import {open} from './boss.js'
 import {drawCave,drawBagged} from './scenes.js'
 import {drawChecks,drawSigns} from './checks.js'
 import {drawAmbush,bounds} from './ambush.js'
 import {drawObstacles,drawShelves} from './obstacles.js'
 import {Mixer} from './audio.js'
 import {drawKevin,beat} from './kevin.js'
-import {W,H,CEILING} from './view.js'
+import {W,H,CEILING,view,inView} from './view.js'
 import {drawBoss,drawGate,drawDark,shouting} from './boss-art.js'
 import {Shop,stock,drawDoor,drawCookie,cane,snow,gum} from './shop.js'
 import {stages,house,caveIn} from './stages.js'
@@ -58,7 +64,7 @@ const next=()=>stages.findIndex((s,i)=>s.level&&!trip.cleared.has(i))
 const keys=new Set()
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x))
 function screen(id,content){
- keys.clear();mode=id;ui.innerHTML=content;ui.className=['play','shop','passage','intro','scene'].includes(id)?'hud':id==='title'?'':'dim'
+ keys.clear();mode=id;ui.innerHTML=content;ui.className=['play','shop','passage','intro','scene','loading'].includes(id)?'hud':id==='title'?'':'dim'
 }
 const audioKey='seasons-beatings-volume'
 try{
@@ -95,7 +101,7 @@ function saveAudio(){
 }
 function menu(){
  run=null;trip=null;shop=null;passage=null;intro=null;scene=null;slide=0;captures.reset();mixer.theme('title')
- screen('title',`<img class="skyFlight" src="art/flight.png" alt=""><section class="landing"><h1><img src="art/wordmark.png" alt="Elf Around &amp; Find Out!"></h1>
+ screen('title',`<img class="skyFlight" src="web/art/flight.webp" alt=""><section class="landing"><h1><img src="web/art/wordmark.webp" alt="Elf Around &amp; Find Out!"></h1>
  <p>Tie ’em up. Bag ’em. Save Christmas.</p>
  <div class="row"><button class="primary" data-go="story">Play Game</button><button data-go="practice">Practice</button></div></section>
  <button class="animateMenu" data-go="animate">▶ Play animation</button>
@@ -118,7 +124,7 @@ function musicIcon(){
 }
 function practice(){
  screen('title',`<section class="story"><h1>Practice</h1>
- <div class="row"><button class="primary" data-go="cellar">Cellar</button><button data-go="workshop">Workshop</button><button data-go="parlor">Living room</button><button data-go="kitchen">Kitchen</button><button data-go="stairs">Staircase</button><button data-go="bathroom">Bathroom</button><button data-go="bedroom">Bedroom</button><button data-go="attic">Attic</button><button data-go="chimney">Chimney</button><button data-go="rooftop">Rooftop</button></div>
+ <div class="row"><button class="primary" data-go="cellar">Cellar</button><button data-go="workshop">Basement</button><button data-go="parlor">Living room</button><button data-go="kitchen">Kitchen</button><button data-go="stairs">Staircase</button><button data-go="bathroom">Bathroom</button><button data-go="bedroom">Bedroom</button><button data-go="attic">Attic</button><button data-go="chimney">Chimney</button><button data-go="rooftop">Rooftop</button></div>
  <div class="row"><button data-go="tale">Replay intro</button><button data-go="menu">Back</button></div></section>`)
 }
 // Walk out of one room, through the house and into the next without a break.
@@ -135,17 +141,20 @@ function arrive(){
 }
 // The opening story leads straight into the first room.
 function tell(){
- told=true;run=null;captures.reset();mixer.theme('title')
+ told=true;run=null;captures.reset();mixer.theme('title');gather('cellar') // Every picture of the story, long before its scene.
  intro=new Intro((cue,i)=>{
   if(cue==='kevin')captures.kevin(i,{kevin:i})
+  else if(cue==='line')captures.tell('intro/'+i)
   else if(cue==='santa')captures.santa('start',true)
   else mixer.play(cue)
  })
+ captures.fetch(['intro',first>=0?stages[first].level:'cellar'])
  screen('intro','')
 }
 function speech(){
  const i=captures.speaker?.kevin
- return {talk:!!captures.active,words:i!==undefined?kevinLines[i].toUpperCase():captures.subtitle}
+ const who=i!==undefined?'kevin':captures.santaTalks?'santa':captures.teller
+ return {talk:!!captures.active,who:captures.active?who:null,words:i!==undefined?kevinLines[i]:captures.subtitle}
 }
 function enterHouse(){
  const skipped=!intro?.done
@@ -161,9 +170,9 @@ function finish(){
   play({kind:'ending',show:new Ending(gifts,(cue,i)=>{if(cue==='kevin')captures.kevin(i,{kevin:i});else if(cue==='santa')captures.santa(i,true);else mixer.play(cue)}),then:'menu'});return
  }
  if(won){
-  trip.cleared.add(trip.stage);captures.reset();captures.santa('win',true);mixer.theme('title')
+  trip.cleared.add(trip.stage);captures.reset();sack(run.fight);mixer.theme('title')
   const more=trip.story&&next()>=0
-  play({kind:'bagged',title:s.boss.toUpperCase()+' IS IN THE SACK!',gifts:run.carried,last:trip.story&&!more,then:more?'onward':'menu'});return
+  play({kind:'bagged',title:s.boss.toUpperCase()+(level.boss==='twins'?' ARE':' IS')+' IN THE SACK!',line:levelLines[level.id].santa.win,gifts:run.carried,last:trip.story&&!more,then:more?'onward':'menu'});return
  }
  if(--trip.cookies<=0){caving();return}
  // One cookie buys another go, straight from the last lamp.
@@ -209,11 +218,12 @@ function event(sound,e){
  if(sound==='lantern'){notice=run.lanterns.size===1?'Got it! Jump to let go':'Lantern lit!';until=run.time+1.4;mixer.play('coin');return}
  if(sound==='bell'){mixer.play('cookie');return}
  if(sound==='landed'){headline('Kevin’s roof ▶','Out you hop. The flight is over');mixer.play('level');return}
- if(sound==='chant'){captures.kevin(e.i,e.who);return}
+ if(sound==='chant'){e.i<0?captures.chant(e.say,e.who):captures.kevin(e.i,e.who);return}
+ if(sound==='answer'){captures.chant(e.say,e.who);return}
  if(run?.rally&&sound==='theft'){mixer.play(sound);notice='Gift stolen! Wrap the thief!';until=run.time+1.7;return}
  if(sound==='megaphone'){mixer.play('boing');return}
  if(sound==='shop'){
-  shop=new Shop(trip.gear,stock(trip.gear,trip.cookies,level.weapon));screen('shop','<div class="bar"></div><div class="hint"></div>');lastHud=''
+  shop=new Shop(trip.gear,stock(trip.gear,trip.cookies,level.weapon),level.weapon);screen('shop','<div class="bar"></div><div class="hint"></div>');lastHud=''
   return
  }
  // Doors cut to the next room. The old picture slides away in the direction Santa went.
@@ -234,10 +244,10 @@ function event(sound,e){
  if(sound==='boss'){ui.querySelector('.banner')?.remove();mixer.play('theft');return}
  if(sound==='cleared'){
   grab.push({x:e.x,y:e.y,dx:1,color:e.color??0,boss:e,start:run.time})
-  notice=e.name+' is in the sack!';until=run.time+3;captures.reset();captures.santa('win',true);mixer.play('level');mixer.play('cookie');return
+  notice=e.name+(e.kind==='twins'?' are':' is')+' in the sack!';until=run.time+3;captures.after(()=>sack(e));mixer.play('level');mixer.play('cookie');return
  }
  if(sound==='tied'){notice='Bag the boss!';until=run.time+2;mixer.play('level');return}
- if(sound==='panic'){mixer.play('boing');return}
+ if(sound==='panic'){if(!captures.yell(e))e.panic=null;mixer.play('boing');return}
  if(sound==='expired'){notice=worn[e]+' worn out!'+(['boomerang','snowball','gumdrop'].includes(e)?' Back to ribbons':'');hearts=Math.min(hearts,run.hp);until=run.time+2;mixer.play('clank');return}
  if(sound==='weapon'){notice=({ribbon:'Ribbons',boomerang:'Boomerang',snowball:'Snowballs',gumdrop:'Gumdrops'})[e]+'!  Q to swap';until=run.time+1.4;mixer.play('clank');return}
  if(sound==='freed'){mixer.play('paper');notice='Ribbon undone!';until=run.time+1;return}
@@ -257,6 +267,44 @@ function fullscreen(){
 // Browsers may leave full screen on Escape without telling the game, so pause then too.
 document.onfullscreenchange=()=>{if(!document.fullscreenElement&&mode==='play'&&!leaving)action('pause');leaving=false}
 let leaving=false
+// Boss lines come in the order hello, demand, three jokes, dizzy, in the sack (tools/voice-script.mjs).
+const heckles=()=>linesOf(level.id).filter(l=>l.id.includes('/boss')).map(l=>l.text)
+function heckle(){
+ const b=run.fight,lines=heckles()
+ if(b?.tied){if(!b.defied&&!run.rally&&defiance[b.kind])b.defied=captures.defy(defiance[b.kind].tied,b.teller??={boss:b,get x(){return b.x},get y(){return b.y-b.h+40}});return}
+ if(!b||!lines.length||run.rally)return
+ const s=b.wit??={jokes:[2,3,4].sort(()=>Math.random()-.5),next:run.time+6,dizzy:-9,shouts:0}
+ const who=s.who??={get x(){return b.x},get y(){return b.y-b.h+63}},say=(i,words)=>captures.heckle(lines[i],who,words)
+ if(!s.hello){s.hello=b.state==='enter'?b.t>.3&&say(0):true;return}
+ const dizzy=open(b)===2,loud=shouting(b,run.time)
+ if(dizzy&&!s.was&&run.time-s.dizzy>14&&say(5))s.dizzy=run.time
+ // His demand is drawn as a sign already, so the words have no second caption.
+ else if(loud&&!s.loud&&s.shouts++%2===0)say(1,'')
+ else if(!loud&&!dizzy&&run.time>s.next){if(say(s.jokes[0])){s.jokes.push(s.jokes.shift());s.next=run.time+9+Math.random()*4}}
+ s.was=dizzy;s.loud=loud
+}
+// His last word from inside the sack, then Santa's remark.
+function sack(b){
+ const last=defiance[b.kind]?.bag
+ // In play it comes out of the sack. On the victory picture it needs his name.
+ if(last&&run.cleared)captures.defy(last,{boss:b,x:b.x,y:b.y})
+ else if(last)captures.heckle(last,null,b.name+': '+last)
+ if(!captures.remark('win'))captures.santa('win',true)
+}
+// The loading screen from scroll.html again, shown only when a level's pictures are not here yet. Escape goes back to the menu.
+let parcel=0
+// Kept ready, so the logo never arrives after the screen does.
+const logo=Object.assign(new Image(432,144),{src:'web/art/boot-wordmark.webp',alt:'Elf Around & Find Out!',style:'height:auto'})
+async function packing(greet){
+ const mine=++parcel,still=()=>mine===parcel&&mode==='loading'
+ slide=0;captures.stop();screen('loading','')
+ const show=setTimeout(()=>{if(!still())return;ui.innerHTML='<div id="packing" role="status" aria-label="Packing the sleigh…"><section class="landing"><h1></h1><p>Next stop: '+stages.find(s=>s.level===level.id).room+'</p><span class="cane" aria-hidden="true"></span></section></div>';ui.querySelector('h1').append(logo)},150)
+ await wait(level.id);clearTimeout(show)
+ if(!still())return
+ // Once it is up, it stays long enough to read.
+ if(ui.firstChild)await new Promise(done=>setTimeout(done,700))
+ if(still())action('start',greet)
+}
 function action(id,greet=true){
  if(id==='full'){leaving=!!document.fullscreenElement;fullscreen();return}
  if(id==='return'){if(run)info(true);else menu();ui.querySelector('[data-go=settings]')?.focus();return}
@@ -293,10 +341,16 @@ function action(id,greet=true){
  if(id==='onward'){run=null;trip.stage=next();id='enter'}
  if(id==='enter'){level=levels[stages[trip.stage].level];id='start'}
  if(id==='start'){
+ // This room's pictures must be here before Santa is. Then the next room's follow while he plays.
+ if(!ready(level.id)){packing(greet);return}
+ const here=stages.findIndex(s=>s.level===level.id)
+ const near=[level.id,stages[here+1]?.level].filter(Boolean)
+ keepOnly(near);near.forEach(gather)
  captures.reset();run=new Runner(event,level,trip.gear);run.linked=trip.story&&stages.some((s,i)=>s.level&&i!==trip.stage&&!trip.cleared.has(i));grab=[];cam=level.tall?(480-W)/2:0;camY=level.start?Math.max(level.top,Math.min(CEILING,level.start.y-228)):CEILING;lastHud='';until=0;facing=1;hearts=run.hp
  captures.hush=()=>!!run?.rally&&mode==='play'
- run.quiet=()=>!captures.active&&!captures.waiting.length
- if(greet)captures.santa('start',true)
+ captures.surround=()=>{if(run&&mode==='play'&&surround(run)){notice='SURROUNDED!';until=run.time+2;mixer.play('boing')}}
+ run.quiet=()=>!captures.active&&!captures.waiting.length&&!captures.cry
+ captures.enter(levelLines[level.id]);captures.fetch(near);if(!captures.remark('start')&&greet)captures.santa('start',true)
  mixer.theme('game')
  }
  if(id==='start'||id==='resume')screen('play','<div class="bar"></div>'+house(trip.stage,trip.cleared)+(id==='start'?banner():'')+'<div class="hint"></div>')
@@ -321,8 +375,8 @@ window.onkeydown=e=>{
 window.onkeyup=e=>keys.delete(e.code)
 window.onblur=()=>{if(mode==='play')action('pause')}
 function tag(text,x,y,paper=false){
- c.font='bold 9px monospace';c.textAlign='center'
- let w=c.measureText(text).width+10
+ c.font='bold 8px '+FONT;c.textAlign='center'
+ let w=Math.ceil(c.measureText(text).width)+10
  const left=shop?0:cam,up=shop?0:camY
  x=clamp(x,left+w/2+3,left+W-3-w/2);y=clamp(y,up+44,up+322)
  // Small gingerbread labels: brown edge, icing line, cocoa middle. Spoken lines are cream.
@@ -333,6 +387,22 @@ function tag(text,x,y,paper=false){
  c.fillStyle=paper?'#fff4d2':'#2a1418';c.fillRect(l,y-10,w,14)
  c.fillStyle='#eef6ff';for(let u=0;u<w+4;u+=7)c.fillRect(l-2+u,y-14+(u/7|0)%2,Math.min(7,w+4-u),3)
  c.fillStyle=paper?'#24152c':'#ffdb79';c.fillText(text,x,y)
+}
+// What somebody says: a round bubble with a tail that points at them. (x, y) is the top of their head.
+function bubble(text,x,y,yell=false){
+ c.save();c.font='bold 8px '+FONT;c.textAlign='center'
+ const rows=wrap(c,text,118),w=Math.round(Math.max(22,...rows.map(r=>c.measureText(r).width)))+14,h=rows.length*10+8
+ const left=shop?0:cam,up=shop?0:camY,tip=clamp(x,left+14,left+W-14),l=Math.round(clamp(x-w/2,left+4,left+W-4-w))
+ // Under the counters at the top there is no room, so the bubble hangs below with its tail up.
+ const under=y-h-8<up+34,t=Math.round(under?clamp(y+56,up+42,up+H-h-30):Math.min(y-h-8,up+H-h-40)),q=clamp(tip,l+9,l+w-9)
+ const shape=(g,color)=>{
+  c.fillStyle=color;const a=l-g,b=t-g,u=w+2*g,v=h+2*g
+  c.fillRect(a+5,b,u-10,v);c.fillRect(a+3,b+1,u-6,v-2);c.fillRect(a+2,b+2,u-4,v-4);c.fillRect(a+1,b+3,u-2,v-6);c.fillRect(a,b+5,u,v-10)
+  for(let i=0;i<7+g;i++){const n=Math.max(1,9+2*g-i*1.5),drift=Math.sign(tip-(l+w/2))*i*.4;c.fillRect(Math.round(q-n/2+drift),under?b-i-1+g:b+v+i-g,Math.ceil(n),1)}
+ }
+ shape(1.5,'#24152c');shape(0,yell?'#ffe9a8':'#fffaf0')
+ c.fillStyle=yell?'#b5152b':'#24152c';rows.forEach((r,i)=>c.fillText(r,l+w/2,t+12+i*10))
+ c.restore()
 }
 function figure(x,y,k,fn){
  c.save();c.translate(Math.round(x),Math.round(y));c.scale(k,k);fn();c.restore()
@@ -345,7 +415,7 @@ function drawWay(t){
 }
 function draw(){
  const {time:t,player:p}=run
- c.save();c.translate(-cam,-Math.round(camY*3)/3)
+ view.x=cam;view.y=camY;c.save();c.translate(-cam,-Math.round(camY*3)/3)
  if(level.ropes){drawAttic(c,run,cam,t);drawProps(c,run)}
  else if(level.fly)drawRooftop(c,run,cam,t)
  else if(level.id==='cellar'){drawCellar(c,Math.round(camY*3)/3,t);drawCellarProps(c,run)}
@@ -362,13 +432,14 @@ function draw(){
  if(level.ropes){drawAtticDark(c,run,cam,Math.round(camY*3)/3);drawSigns(c,run);drawDoor(c,run);drawRopes(c,run,cam,W)}
  drawTubBack(c,run);drawHazards(c,run)
  for(let item of run.items){
+ if(!inView(item.x-30,item.y-50,60,60))continue
  figure(item.x,item.y,1.45,()=>gift(c,0,0))
  if(item.y>camY&&item.y<camY+H)tag('GIFT',item.x,item.y-26)
  }
  for(let e of run.enemies){
  if(e.x<cam-45||e.x>cam+W+45||e.y<camY-20||e.y>camY+H+60)continue
  const yelling=e.stun>1.3&&e.panic
- const talks=!(run.sleep?.look>0)&&(yelling||captures.active&&captures.speaker===e||run.rally&&!e.stun&&e.vy!==undefined&&beat(run.rally)?.[0]==='+'&&Math.abs(e.x-run.rally.spot.x)<300&&Math.abs(e.y-run.rally.spot.y)<290)
+ const talks=!(run.sleep?.look>0)&&(yelling||captures.active&&captures.speaker===e||run.rally&&!e.stun&&e.vy!==undefined&&beat(run.rally)?.[0]==='+'&&run.rally.crowd===e)
  const readyRush=e.rushAt>t
  const still=run.sleep?.look>0||readyRush||e.stun||e.wind||e.squat||e.slip
  const pilot=e.sky&&!run.sleigh?.landed;if(pilot&&!e.stun)c.save(),c.beginPath(),c.rect(e.x-60,e.y-90,120,84),c.clip()
@@ -380,7 +451,7 @@ function draw(){
  if(e.stun)drawWrap(c,e.x,e.y,e.color,t)
  if(yelling){
   figure(e.x,e.y,1.25,()=>flail(c,0,0,e.dx,t,e.voice))
-  if(captures.speaker!==e)tag(e.panic,e.x+Math.round(Math.sin(t*40)),e.y-58,true)
+  if(captures.speaker!==e)bubble(e.panic,e.x+Math.round(Math.sin(t*40)),e.y-44,true)
  }
  if(e.help&&!e.stun){
   const x=e.x-19,y=e.y-49
@@ -392,7 +463,7 @@ function draw(){
  else if(e.wind&&e.weapon)tag(e.weapon==='bow'?'JUMP!':'SNOWBALL!',e.x,e.y-65)
  else if(e.carrying)tag('THIEF!',e.x,e.y-46)
  else if(e.slip)tag('WHOOPS!',e.x,e.y-46)
- else if(!yelling&&run.intro?.e===e&&!run.rally&&t<run.intro.until&&captures.speaker!==e)tag(crew[e.voice].name+' · '+(e.weapon==='bow'?'ARCHER':e.weapon==='snow'?'PITCHER':crew[e.voice].job),e.x,e.y-56)
+ else if(!yelling&&run.intro?.e===e&&!run.rally&&t<run.intro.until&&captures.speaker!==e)tag(crew[e.voice].name+' · '+(e.weapon==='bow'?'ARCHER':e.weapon==='snow'?'PITCHER':crew[e.voice].job),e.x,e.y-(run.enemies.some(q=>q!==e&&q.carrying&&Math.abs(q.x-e.x)<110&&Math.abs(q.y-e.y)<30)?72:56))
  }
  for(const f of run.fakes)if(Math.abs(f.x-run.player.x)<120&&Math.abs(f.y-run.player.y)<90)tag('GIFT?',f.x,f.y-26)
  for(let s of run.shots)if(!s.boom)drawRibbon(c,s,t)
@@ -415,16 +486,19 @@ function draw(){
  }
  const target=run.nearElf()
  const b=run.fight
- if(b?.line)tag('KEVIN: '+kevinLines[b.line.i].toUpperCase(),b.x,b.y-b.h-18-(Math.abs(b.x-p.x)<210?24:0))
- else if(b&&!run.rally&&shouting(b,t))tag(b.demand,b.x,b.y-b.h-18)
+ if(b?.line)bubble(kevinLines[b.line.i],b.x,b.y-b.h-4)
+ else if(b&&!run.rally&&shouting(b,t)&&!(captures.subtitle&&captures.speaker===b.wit?.who))bubble(b.demand,b.x,b.y-b.h-4,true)
  const voice=captures.speaker,chant=run.rally&&beat(run.rally)
  if(chant&&(voice!==run.rally.who||!captures.subtitle)){
   const all=chant[0]==='+',e=all?run.rally.crowd:run.rally.who
-  if(e)tag(all?chant.slice(1):'KEVIN: '+chant,e.x,all?e.y-62:e.y-5,!all)
+  if(e)bubble(all?chant.slice(1):chant,e.x,all?e.y-44:run.rally.spot.y-26)
  }
- if(captures.subtitle)tag(captures.subtitle,voice?.x??p.x,voice?voice.y-81:p.y-91,true)
+ // An elf who was bagged in mid-sentence finishes it from inside the sack.
+ const bagged=voice?.boss&&!run.fight||voice?.home!==undefined&&!run.enemies.includes(voice)
+ if(captures.subtitle&&bagged)bubble(captures.subtitle,p.x-14*(p.dx||1),p.y-44)
+ else if(captures.subtitle)bubble(captures.subtitle,voice?.x??p.x,voice?voice===run.fight?.wit?.who?run.fight.y-run.fight.h-4:voice.y-44:p.y-60)
  if(run.sleep&&(run.sleep.warn>0||run.sleep.look>0))tag(run.sleep.look>0?'FREEZE!':'SHH! GET READY TO FREEZE',p.x+(run.sleep.look>0?0:Math.round(Math.sin(t*40))),p.y-68)
- else if(run.nearBoss())tag('E  BAG THE BOSS',p.x,p.y-68)
+ else if(run.nearBoss()){if(!voice?.boss&&!b.line)tag('E  BAG THE BOSS',p.x,p.y-68)} // The bar below says it too, so the label waits for his last words.
  else if(target)tag('AUTO-BAG',p.x,p.y-68)
  else if(run.nearShop())tag('E  ENTER SHOP',p.x,p.y-68)
  else if(run.nearDoor())tag('E  OPEN DOOR',p.x,p.y-72)
@@ -433,7 +507,7 @@ function draw(){
  drawNoise(c,run,H)
 }
 let lastHud=''
-const pic=(name,label)=>'<img class="pic" src="art/ui/'+name+'.png" alt="'+label+'" title="'+label+'">'
+const pic=(name,label)=>'<img class="pic" src="web/art/ui/'+name+'.webp" alt="'+label+'" title="'+label+'">'
 const worn={fan:'FAN',magnet:'SACK',boots:'BOOTS',heart:'SCARF',boomerang:'BOOMERANG',snowball:'SNOWBALLS',gumdrop:'GUMDROPS'}
 const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')
 function hud(){
@@ -450,8 +524,31 @@ function hud(){
  ui.querySelector('.house').classList.toggle('away',!!b)
  ui.lastChild.innerHTML=b?b.tied?'<b>Press E to bag '+b.name+'</b>':'<b>'+b.name+'</b><progress value="'+b.wrapped+'" max="'+b.max+'"></progress>'+b.tip:run.ambush?'<b>'+run.gang+(run.gang===1?' elf':' elves')+' left to bag</b>':maze&&!missing?'Follow the bear paws':guide
 }
+// One bad frame must never freeze the night, so the next one is booked first and a mistake is only reported.
+let slips=0
+// Slow computers draw the game at two thirds of the size, stretched to fit. It changes by itself when most frames come late
+// for six seconds, and changes back for good if that did not help, as on a screen that only shows 30 frames a second.
+let size=3,beats=[],late=0,before=0,settled=false
+function resize(k){
+ size=k;c.canvas.width=snap.width=W*k;c.canvas.height=snap.height=H*k;c.canvas.classList.toggle('soft',k<3)
+ c.scale(k,k);c.imageSmoothingEnabled=false;slide=0
+}
+function pace(ms){
+ if(settled||document.hidden||mode==='loading'||ms>250){beats=[];return}
+ beats.push(ms);const total=beats.reduce((a,b)=>a+b,0)
+ if(total<2000)return
+ const middle=beats.sort((a,b)=>a-b)[beats.length>>1];beats=[]
+ if(size<3){settled=true;if(middle>before*.85)resize(3);return}
+ late=middle>21?late+1:0
+ if(late>2){before=middle;resize(2)}
+}
 function frame(now){
- const dt=Math.min(.05,(now-last)/1000);last=now
+ requestAnimationFrame(frame)
+ try{step(now)}catch(e){if(slips++<5)console.error(e);for(let i=0;i<40;i++)c.restore();c.globalAlpha=1}
+}
+function step(now){
+ const dt=Math.min(.05,(now-last)/1000);pace(now-last);last=now
+ if(mode==='loading')return
  if(intro){
  if(intro.update(dt))enterHouse()
  else intro.draw(c,speech())
@@ -471,8 +568,7 @@ function frame(now){
   if(shop){ui.firstChild.innerHTML='<div>'+pic('cookie','Cookies')+'<b>'+trip.cookies+'</b></div><div>MRS. CLAUS’S CUPBOARD</div><div>'+pic('cane','Candy canes')+'<b>'+trip.gear.candy+'</b></div>';ui.lastChild.textContent='A/D Browse · E Buy · Items last 30 seconds · Esc Leave'}
  }
  if(mode==='play'){
- run.update(dt,keys)
- if(captures.speaker?.stun||captures.speaker&&!run.enemies.includes(captures.speaker)&&captures.speaker.voice)captures.stop()
+ run.update(dt,keys);heckle()
  const p=run.player
  if(p.moving)facing=p.facing
  const end=p.x>level.arena.x-40&&level.end||level.width
@@ -511,7 +607,6 @@ function frame(now){
  c.restore()
  if(slide>0){slideUp?c.drawImage(snap,0,Math.round(ease*H),W,H):c.drawImage(snap,-Math.round(ease*W)*(slideBack?-1:1),0,W,H);slide=Math.max(0,slide-dt/.6)}
  }
- requestAnimationFrame(frame)
 }
 let lastVolume=mixer.options.music||30
 mixer.init()
@@ -526,3 +621,5 @@ if(mixer.ctx){
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&navigator.userActivation?.hasBeenActive&&mixer.ctx.state!=='running')mixer.ctx.resume()})
 }
 menu();requestAnimationFrame(frame)
+// The voices follow the pictures, so they are ready before the first click.
+addEventListener('load',()=>setTimeout(()=>captures.load(),600))

@@ -1,10 +1,13 @@
 // The kitchen backdrop reuses the approved house concept, cropped piece by piece.
+import {keep} from './baked.js'
+import {alive} from './moves.js'
+import {kitchenMoves} from './alive-rooms.js'
 import {net,parlor,house,ready,paint} from './route.js'
 import {W,CEILING} from './view.js'
 import {kitchen,floor} from './levels.js'
 import {steam,trainX} from './hazards.js'
 import {fakeGift} from './sprites.js'
-import {wall,room,kitchenRooms} from './rooms.js'
+import {wall,room,kitchenRooms,fetchKitchen} from './rooms.js'
 
 const ink='#1d1022',S=.79
 const cache=[]
@@ -56,7 +59,7 @@ function bake(i){
   c.restore()
   rect(x,l.y+8,1,49,ink);rect(x+l.w-1,l.y+8,1,49,ink)
  }
-  if(i===1){cut(122,122,71,75,164,187);glow(192,222,34,'#ff9a3a66')}
+  if(i===1&&!cv.wall){cut(122,122,71,75,164,187);glow(192,222,34,'#ff9a3a66')}
  for(const l of kitchen.platforms.filter(l=>!l.crumble&&!l.brittle&&l.x<left+480&&l.x+l.w>left))ledge(rect,l,l.x-left)
  for(const [a,b] of kitchen.ice)if(a<left+480&&b>left){puddle(rect,a-left,b-a)}
  return cv
@@ -84,17 +87,18 @@ function puddle(rect,x,w){
 export function drawKitchen(c,cameraX,time){
  const {rect,glow}=paint(c)
  const loaded=ready(house)&&ready(net)&&ready(parlor)
- c.save();c.imageSmoothingEnabled=true
+ fetchKitchen();c.save();c.imageSmoothingEnabled=true
  for(let i=Math.max(0,Math.floor(cameraX/480));i<10&&i*480<cameraX+W;i++){
   c.save();c.translate(i*480,0)
-  if(loaded)c.drawImage(cache[i]?.wall===wall(kitchenRooms,i)?cache[i]:(cache[i]=bake(i)),0,CEILING,480,270-CEILING)
+  if(loaded){if(cache[i]?.wall!==wall(kitchenRooms,i))cache[i]=bake(i);c.drawImage(keep(cache,i),0,CEILING,480,270-CEILING);if(cache[i].wall)alive(c,cache[i],kitchenMoves[i],time,{k:3,top:CEILING,solid:kitchen.platforms.map(l=>({...l,x:l.x-i*480})),left:cameraX-i*480,right:cameraX-i*480+W})}
   else{rect(0,CEILING,480,270-CEILING,'#26352c');rect(0,244,480,26,'#cd7252')}
   for(let x=3;x<480;x+=14){
    const y=CEILING+13+10*Math.sin(((x-3)%120)/120*Math.PI)
    if(Math.sin(time*3+x)>.1){rect(x,y-1,2,2,'#fff9ad');glow(x+1,y,6,'#ffc040b8')}
   }
-  if(i===1)glow(192,224,26+3*Math.sin(time*9),'#ffa23e55')
-  if(i===2)for(const x of [152,370])glow(x,88,40+2*Math.sin(time*2),'#ffd06a30')
+  const art=wall(kitchenRooms,i)
+  if(i===1)glow(art?314:192,art?168:224,26+3*Math.sin(time*9),'#ffa23e55')
+  if(i===2&&!art)for(const x of [152,370])glow(x,88,40+2*Math.sin(time*2),'#ffd06a30')
   c.restore()
  }
  // Moving glints make the slippery surfaces easy to spot.

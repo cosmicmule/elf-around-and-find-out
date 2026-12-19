@@ -1,3 +1,5 @@
+import {quicken,ELF_TEMPO} from './tempo.js'
+import {spoken,line,linesOf,pitches} from './speech.js'
 export const lines=[
  "I'm not a present!",
  "I want my lawyer!",
@@ -55,8 +57,8 @@ export const kevinLines=[
  "So, big man. You finally found the guy with the megaphone.","Ten demands, Santa! I laminated them!",
  "Dental insurance! And no more short jokes!","You can't bag an idea! Wait. Is that a bag?","Fine! But I'm keeping the sunglasses!"
 ]
-// Clip lengths in seconds, so the chant waits for each line to finish.
-export const kevinTimes=[1.11,1.04,2.31,2.93,2.09,2.38,1.67,0.97,2.31,2.73,1.74,2.52,1.61,1.25,1.88,1.68,1.95,1.96,4.28,2.44,3.2,3.91,2.73]
+// Clip lengths in seconds as they are played, so the chant waits for each line to finish.
+export const kevinTimes=[1.11,1.04,2.31,2.93,2.09,2.38,1.67,0.97,2.31,2.73,1.74,2.52,1.61,1.25,1.88,1.68,1.95,1.96,4.28,2.44,3.2,3.91,2.73].map(s=>s/ELF_TEMPO)
 export const kevinLine=text=>kevinLines.findIndex(l=>l.toUpperCase()===text)
 // Chance to speak, then the quiet time in seconds before the same kind repeats.
 const santaCues={
@@ -78,9 +80,11 @@ export const voices=[
 ]
 export class Captures{
  constructor(mixer){
-  this.mixer=mixer;this.buffers=voices.map(()=>[]);this.santaBuffers=[];this.kevinBuffers=[];this.caveBuffers=[];this.rested={};this.pools={};this.previous={}
+  this.mixer=mixer;this.buffers=voices.map(()=>[]);this.santaBuffers=[];this.kevinBuffers=[];this.caveBuffers=[];this.clips=new Map();this.parts=['intro','cellar'];this.rested={};this.pools={};this.previous={};this.words=null;this.unsaid={}
   this.reset()
  }
+ // Called when a room starts, with what people say there.
+ enter(words,part){this.part=part;this.words=words&&{...words,bag:words.santa.bag};this.unsaid={}}
  // Kevin has the floor while he chants. Between chants the elves speak rarely.
  quiet(){return !this.chatty&&!!this.hush?.()}
  free(kind,gap){
@@ -96,22 +100,87 @@ export class Captures{
   this.active=null;this.subtitle='';this.speaker=null;this.santaTalks=false
   this.mixer.speech?.stop()
  }
+ // The recordings of these rooms (or 'intro') are fetched, and those of every other room are let go.
+ fetch(parts){
+  parts=this.parts=[...new Set([...parts,'yells'])];const c=this.mixer.ctx
+  if(!c||!this.loading)return
+  for(const id of this.clips.keys())if(!parts.includes(id.split('/')[0]))this.clips.delete(id)
+  for(const l of parts.flatMap(linesOf))if(!this.clips.has(l.id)){
+   this.clips.set(l.id,null)
+   ;(async()=>{
+    try{
+     const raw=await c.decodeAudioData(await (await fetch('./web/audio/lines/'+l.id+'.mp3')).arrayBuffer())
+     // One take serves all four boys: each gets a copy that keeps the same speed once it plays at his pitch.
+     let clip=raw
+     if(l.who==='solo'){
+      clip={0:raw}
+      for(const v in l.girls)clip[v]=await c.decodeAudioData(await (await fetch('./web/audio/lines/'+l.id.split('/')[0]+'/'+l.girls[v]+'.mp3')).arrayBuffer())
+     }
+     if(l.who==='elf'){clip={};for(const v in pitches)clip[v]=await quicken(c,raw,l.tempo/pitches[v])}
+     else if(l.tempo!==1)clip=await quicken(c,raw,l.tempo)
+     if(this.clips.has(l.id))this.clips.set(l.id,clip)
+    }catch(err){this.clips.delete(l.id);console.warn('Could not load',l.id,err)}
+   })()
+  }
+ }
+ has(text){const l=spoken(text);return !!l&&!!this.clips.get(l.id)}
+ // Plays a recorded line. Returns false when it has no voice yet.
+ speak(text,who=null,{santa=false,words,voice=0}={}){
+  const l=spoken(text);let clip=l&&this.clips.get(l.id)
+  if(!clip)return false
+  let rate=1
+  if(l.who==='elf'){if(!clip[voice])voice=0;rate=pitches[voice];clip=clip[voice]}
+  // Answers are sped up like a tape, so the boys differ a little in pace as well as pitch.
+  if(l.who==='solo'){rate=clip[voice]?1:(pitches[voice]??1)**.6;clip=clip[voice]||clip[0]}
+  this.play(clip,words??l.text,who,santa);this.active.playbackRate.value=rate
+  return true
+ }
+ // One line of the story, whatever else is being said.
+ tell(id,words){
+  this.reset();const l=line(id);this.teller=l.who
+  if(!this.speak(l.text,null,{santa:l.who==='santa',words}))this.show(words??l.text,null,l.who==='santa')
+ }
+ // A tied elf's yell. It only sounds when nobody else is talking, is never cut off, and the next line waits for it.
+ // Returns false when there is nothing to hear, so that no silent bubble shows.
+ yell(e){
+  const l=spoken(e.panic),clips=l&&this.clips.get(l.id),c=this.mixer.ctx
+  if(!c)return true
+  if(!clips||this.cry||this.active||this.quiet())return false
+  const s=this.cry=c.createBufferSource(),own=clips[e.voice]
+  s.buffer=own||clips[0];s.playbackRate.value=own?1:(pitches[e.voice]??1)**.6
+  s.connect(this.mixer.voices);s.onended=()=>{if(this.cry===s){this.cry=null;this.next()}};s.start()
+  return true
+ }
+ // Runs once the line being said is over. Anything still waiting is dropped.
+ after(then){
+  this.waiting=[];this.pending=null
+  if(this.active?.addEventListener)this.active.addEventListener('ended',()=>setTimeout(then,20));else if(this.active)this.active.then=then;else then()
+ }
+ // Kevin's new chants and the crew's answers. The chant draws its own caption.
+ chant(say,who){if(!this.active&&!this.cry&&!this.waiting.length)this.speak(say,who,{words:'',voice:who?.voice??0})}
+ // A boss only talks when nobody else does.
+ defy(text,who){
+  if(this.active||this.cry||this.waiting.length)return false
+  if(!this.speak(text,who))this.show(text.replace(/\[.*?\]\s*/g,''),who)
+  return true
+ }
+ heckle(text,who,words){return !this.active&&!this.cry&&!this.waiting.length&&this.speak(text,who,{words})}
  load(){
   const c=this.mixer.ctx
   if(!c||this.loading)return
-  this.loading=true
+  this.loading=true;this.fetch(this.parts)
   this.remaining=voices.reduce((n,v)=>n+v.lines.length,santaLines.length+kevinLines.length+11)
   const extra=(name,list,count)=>{for(let i=0;i<count;i++)(async()=>{
    try{
-    const res=await fetch('./assets/audio/'+name+i+'.mp3')
-    list[i]=await c.decodeAudioData(await res.arrayBuffer())
+    const res=await fetch('./web/audio/'+name+i+'.mp3')
+    const clip=await c.decodeAudioData(await res.arrayBuffer());list[i]=list===this.kevinBuffers?await quicken(c,clip):clip
    }catch(err){console.warn('Could not load',name+i,err)}
    this.remaining--;this.next()
   })()}
   extra('kevin/',this.kevinBuffers,kevinLines.length);extra('santa/cave-',this.caveBuffers,11)
   santaLines.forEach(async(_,i)=>{
    try{
-    const res=await fetch('./assets/audio/santa/'+i+'.mp3')
+    const res=await fetch('./web/audio/santa/'+i+'.mp3')
     this.santaBuffers[i]=await c.decodeAudioData(await res.arrayBuffer())
    }catch(err){console.warn('Could not load Santa line',i,err)}
    this.remaining--;this.next()
@@ -119,15 +188,15 @@ export class Captures{
   voices.forEach(({folder,lines:ids},voice)=>ids.forEach(async i=>{
    try{
     const file=i>10?'elf-'+String(i-11).padStart(2,'0')+'.mp3':i===10?'dental.mp3':'capture'+i+'.mp3'
-    const res=await fetch('./assets/audio/'+folder+file)
-    this.buffers[voice][i]=await c.decodeAudioData(await res.arrayBuffer())
+    const res=await fetch('./web/audio/'+folder+file)
+    this.buffers[voice][i]=await quicken(c,await c.decodeAudioData(await res.arrayBuffer()))
    }catch(err){console.warn('Could not load elf line',i,err)}
    this.remaining--;this.next()
   }))
  }
  // Kevin's chant draws its own caption. It never talks over a bagging or Santa.
  kevin(i,who){
-  if(this.remaining||this.active||this.waiting.length||!this.kevinBuffers[i])return
+  if(this.remaining||this.active||this.cry||this.waiting.length||!this.kevinBuffers[i])return
   this.play(this.kevinBuffers[i],'',who)
  }
  // Santa gives in, one promise at a time. Returns false when the clip is missing.
@@ -141,7 +210,8 @@ export class Captures{
  }
  scoop(elf){
   if(this.quiet())return
-  if(this.speaker)this.stop()
+  // Nobody is cut off. Whoever is talking finishes first, and a long queue gets no longer.
+  if(this.waiting.length>1&&!this.chatty)return
   this.santa('bag',true)
   if(!this.free('capture',9))return
   this.waiting.push({kind:'capture',e:null,voice:elf?.voice??0});this.next()
@@ -156,7 +226,8 @@ export class Captures{
   this.rested[cue]=now+rest
   const pool=ids.filter(i=>ids.length===1||i!==this.lastBag),i=pool[Math.floor(Math.random()*pool.length)]
   if(cue==='bag')this.lastBag=i
-  this.waiting.push({santa:i});this.next()
+  const text=cue==='bag'&&this.room('bag',0)
+  this.waiting.push(text?{text,santa:true}:{santa:i});this.next()
  }
  say(kind,e){
   if(!this.free(kind,15))return
@@ -165,15 +236,18 @@ export class Captures{
   this.pending={kind,e};this.next()
  }
  next(){
-  if(this.remaining||this.active||(!this.waiting.length&&!this.pending))return
-  const {santa,kind,e=null,voice=e?.voice??0}=this.waiting.length?this.waiting.shift():this.pending
+  if(this.remaining||this.active||this.cry||(!this.waiting.length&&!this.pending))return
+  const {santa,text,kind,e=null,voice=e?.voice??0}=this.waiting.length?this.waiting.shift():this.pending
   this.pending=null
+  if(text){if(!this.speak(text,null,{santa:true}))this.next();return}
   if(santa!==undefined){
    if(this.santaBuffers[santa])this.play(this.santaBuffers[santa],santaLines[santa],null,true)
    else this.next()
    return
   }
   if(e?.stun){this.next();return}
+  const words=this.room(kind,voice)
+  if(words&&this.speak(words,e,{voice}))return
   const {solo}=voices[voice],key=solo?kind+voice:kind,source=this.buffers[solo?voice:0]
   const pool=this.pools[key]??=[]
   if(!pool.length){
@@ -189,15 +263,35 @@ export class Captures{
   const i=this.previous[key]=pool.pop()
   this.play(this.buffers[voice][i]??source[i],lines[i],e)
  }
+ // A line written for this room (src/level-lines.js), about half the time, if it has a voice. The girls keep to their own lines.
+ room(kind,voice){
+  const list=this.words?.[kind]?.filter(s=>this.has(s))
+  if(!list?.length||voices[voice].solo||Math.random()<.5)return null
+  const left=this.unsaid[kind]?.length?this.unsaid[kind]:this.unsaid[kind]=[...list]
+  return left.splice(Math.floor(Math.random()*left.length),1)[0]
+ }
+ show(text,e,santa=false){
+  this.santaTalks=santa;this.subtitle=text;this.speaker=e
+  const turn=this.active={}
+  setTimeout(()=>this.finish(turn),1300+text.length*45)
+ }
+ finish(turn){
+  if(this.active!==turn)return
+  this.active=null;this.subtitle='';this.speaker=null;this.santaTalks=false;this.next();turn.then?.()
+ }
+ // Santa's one remark about the room, after anything already waiting. Pass 'start' or 'win'. Says whether he has one with a voice.
+ remark(when){
+  const text=this.words?.santa[when]
+  if(!text||!spoken(text))return false
+  this.waiting.push({text,santa:true});this.next();return true
+ }
  play(buffer,text,e,santa=false){
   this.santaTalks=santa
   this.subtitle=text;this.speaker=e
+  if(text===lines[groups.swarm[0]])this.surround?.(e) // The order itself calls them in.
   const m=this.mixer
   m.buffers.voice=buffer;m.play('voice')
   const clip=this.active=m.speech
-  clip.addEventListener('ended',()=>{
-   if(this.active!==clip)return
-   this.active=null;this.subtitle='';this.speaker=null;this.santaTalks=false;this.next()
-  })
+  clip.addEventListener('ended',()=>this.finish(clip))
  }
 }

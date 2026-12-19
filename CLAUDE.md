@@ -4,9 +4,21 @@ Updated December 17, 2026. Manny is handing development back to Claude. Codex ha
 
 ## Resume here
 
+December 19 — Technical case study updated through 1ffa2d6 with the family basement, remaining work, 741 source files and 507 optimized files. Preserve the Pages workflow step copying dev-specs.html. Game checkpoint branch codex/first-house-dec19 includes both histories. The public game stays separate until a release is approved.
+
+December 19 — Manny wants this to feel like the family’s house. Keep Santa out of framed pictures. Codex reviewed the 62 room paintings and updated stairs-1 and stairs-2 (PNG and AVIF) with a beach trip, wedding, bike ride and birthday. The gallery fallback in src/rooms.js now draws family members. All 62 room files decoded in Chromium and fetchStairs loaded the new art.
+
+December 19 — Codex replaced the three Santa portraits in art/rooms/gallery.png with the household pets, siblings and family. Rebuilt and inspected web/art/rooms/gallery.avif. The 1536 × 1024 source matches the original outside the frame interiors. No code changes.
+
+December 19 — Manny wants the standalone [technical case study](dev-specs.html) to prioritize engineering, audio samples and sprite sheets. Codex tested the offline file in Chromium (375/768/1440 px, three sheets, eight clips and three WSOLA tempos). Local revision only. Preserve it when reconciling the older published page. Inventory snapshot excluding web copies from source totals: 677 source media files, 443 optimized files, 62 room paintings (11 living room files across 12 positions). Dialogue entries / recordings by role — Santa 29/29, Kevin 37/37, elves and crew 57/189, Cole 7/7. Refresh counts after asset changes.
+
+Codex added [the standalone lessons learned case study](dev-specs.html) on December 18. Offline Chromium checks passed at 375 and 1440 px. Share the HTML directly. No game integration required.
+
+**December 18 art handoff, done (Claude, not committed).** All 66 PNGs for the staircase, bathroom, kitchen, attic, rooftop and ending are in the game. See “The last house art wired in” below.
+
 Loading screen (Codex) — scroll.html uses art/boot-moonlit.png and art/boot-wordmark.png with the subtitle and a candy-cane indicator until the full menu is ready. Delayed loading and reduced motion tested in Chromium. Include scroll.html and both boot images in the next deployment. See [the loading brief](ROADMAP.md#loading-screen--december-18) for Manny’s design decision. Leave the earlier sack-drop concept out of the build.
 
-**Codex, December 18 — living-room art.** Fireside and parade hall PNGs are wired into src/rooms.js (Claude). Next art job: “Codex task: art for the toy workshop” in ROADMAP.md.
+**Codex, December 18 — living-room art.** Fireside and parade hall PNGs are wired into src/rooms.js (Claude). Workshop PNGs are ready for integration. See “Delivered by Codex — toy workshop” in ROADMAP.md for sign positions and verified sprite layouts. Next art brief is the grand staircase.
 
 1. Use the local checkout `/Volumes/working/AI_videos/3d_portfolio/seasons-beatings` on `claude/boss-levels`. The remote is the GitHub repository elf-around-and-find-out. Pushing this branch publishes the game to GitHub Pages, so push only when Manny asks. Check `git status --short`, `git log -1 --oneline` and the active-work table in [AGENTS.md](AGENTS.md). Preserve local edits.
 2. Open [the active game](http://127.0.0.1:47251/scroll.html). If the server is stopped, run `python3 -m http.server 47251 --bind 127.0.0.1` from the checkout. The root page is an older game.
@@ -43,9 +55,16 @@ Manny said "lets do the next level". The workshop sits between the cellar and th
 - Only elves in Santa's room are awake (`step` wraps `live` in src/runner.js). `walls()` in src/surfaces.js keeps elves, shots and hops inside their room. The HUD says “Follow the bear paws” instead of pointing at the boss.
 - Conveyor belts (`belts`) carry Santa and tied elves. The ambush room locks its doors.
 - **The Wind-Up Bear** (src/boss.js `bear`): 26 wraps. Ribbons bounce off his front but stick to the key on his back while he marches, so jump over him. He crashes cymbals (shockwaves and flying notes, worth 1 a wrap afterwards), throws jacks-in-the-box that spring after .85 s (a ribbon shuts them), and spins between the walls until his spring runs out (2.4 s, worth 2). Angry, he is faster and his spin sends out shockwaves.
-- Scenery (src/workshop.js) is Claude's placeholder, using pieces of art/workshop.png. Set `painted[i]=true` when art/rooms/workshop-i.png exists. The brief is “Codex task: art for the toy workshop” in ROADMAP.md.
+- Codex painted the art on 2026-12-18 and Claude wired it in the same day (not committed). src/pics.js loads the sprites (`pic`, `stamp`, `blocks` for shelves), `bearFrame` in src/boss-art.js picks the bear’s frames, `words` in src/workshop.js writes on the blank signs, and `fetchShop` fetches the nine walls (about 25 MB) when the cellar or workshop starts. The code drawings stay as loading fallbacks.
 - The cellar's red door now opens onto the workshop. The workshop's exit is stairs to the living room (`exit.look`).
 - Checks: `node tools/maze-check.mjs` (doors, reachability, closed rooms), boss-check, level-check on all difficulties, every browser check and the whole journey with no page errors. Not played by a person yet.
+
+### Now the family basement (Claude, 2026-12-19, not committed)
+
+- Manny said most homes have no toy workshop, so level 2 is the family’s finished basement. Manny likes the maze, so doors, ledges and the bear are unchanged. The id, folder and voice ids are still `workshop`.
+- Rooms: 0 rec room, 1 home gym, 2 sweet cupboard, 3 model trains, 4 dollhouse, 5 craft corner, 6 laundry, 7 family playroom, 8 toy theatre. Codex repaints 0, 1, 6 and 7 as art/rooms/basement-N.png. `home(i)` in src/workshop.js uses each one once tools/shrink.cjs has run, with the words in `homeWords`. Until then the old wall shows.
+- Belts are treadmills, glue is detergent (`suds`), a weight rolls through the gym (`weight`), a dryer fires socks (`sock`), an iron slams down (`iron`) and toy bricks fall (`brick`). These are code drawings until Codex’s props come. The brief is “turn the toy workshop into the family basement” in ROADMAP.md.
+- This level’s dialogue changed in src/level-lines.js. None of it is recorded.
 
 ## Grand staircase, level 5 (Claude, 2026-12-18, committed)
 
@@ -70,14 +89,99 @@ Manny said "ok lets do those levels". The first house is now complete from the i
 - Scenery is Claude’s placeholder. Briefs are “Codex task: art for the attic” and “Codex task: art for the rooftop and the ending” in ROADMAP.md.
 - Checks: boss-check on all difficulties (Kevin 25/33 and Granny 35/34 of 40 on Normal/Hard, all wins on Easy), level-check for both levels on all difficulties, every other node and browser check, and the whole journey from cellar to ending with no page errors. Not played by a person yet.
 
+## Small game files (Claude, 2026-12-18, not committed)
+
+Manny asked how low the size could go. The published game went from about 204 MB to 19.4 MB.
+
+- The game now loads web/art and web/audio. They are made from the originals in art/ and assets/audio/ by `node tools/shrink.cjs`. **Run it after adding or changing any picture or sound**, or the game will not show the change. It needs ffmpeg and Playwright and skips what is up to date.
+- Paintings are AVIF (crf 32), sprites are lossless WebP, the title lettering and menu sleigh are WebP at .85, voices are 64 kbps MP3, music is 128 kbps. Music loops keep their exact length.
+- `picture(name)` in src/picture.js gives the address. src/paintings.js is written by the tool.
+- tools/package-game.sh publishes only scroll.html, src and web. Commit web/ with the game.
+- serve.py now serves .webp and .avif. A server started before this change must be restarted, or pictures fall back to the code drawings.
+- Checked on the packaged copy: the whole journey, with no page errors.
+
+## Loading a level and the one after it (Claude, 2026-12-18, not committed)
+
+Manny said "we need to load a level ahead and the current level". src/ready.js decides which pictures are in memory. A level starts only when all of its own are there. The next level's then load during play, and others are dropped. If they are not ready, `packing` in src/scroll.js shows Codex's loading screen with “Next stop: room”, from Practice, the story or a walk between rooms. Escape returns to the menu. A picture that fails counts as finished, so the code drawing stands in. When a level gets new art, add it to src/ready.js or to the folder list in src/pics.js. A title visit loads the cellar, the first level. Voices load during the title, after the pictures.
+
+## Slower machines (Claude, 2026-12-18, not committed)
+
+Manny asked for a performance test on slower machines. These are simulated on an M5 Max with Chromium’s processor slowdown, not real hardware.
+
+- With a graphics chip and a processor 6 times slower, every level held 60 frames a second. With no graphics chip and 4 times slower, it was 34 to 60, and the first level took 5.4 s to start.
+- `pace` in src/scroll.js draws at 1280 × 720 instead of 1920 × 1080 when most frames come late for six seconds. It goes back for good if that did not help (30 Hz screens). Afterwards every level ran at 54 to 60 and the first level started in 1.2 s.
+- `quicken` in src/tempo.js speeds up the voices one clip at a time. Signs, beds and gifts out of sight are skipped (`inView` in src/view.js). Use it for new scenery.
+- serve.py on 47251 was restarted with Manny’s approval, so the usual address works.
+
+## New voice recordings: intro and cellar done (Claude, 2026-12-18, not committed)
+
+Manny asked for a fully voiced intro with all ten demands, voices for the silent lines, boss lines with taunting jokes, and elves who answer Kevin’s chants. Manny then said "lets do the intro and level one to see how it is soundsing". Those 52 lines are recorded (1,771 credits) and play in the game. **The other rooms, bosses and panic yells are not approved.**
+
+- The words are in tools/voice-script.mjs. Manny’s editable copy is https://claude.ai/artifact/HVa5LyNu4ht8J7r9P7418z. Check it for edits before recording more.
+- `python3 tools/record-lines.py <part>` records a part (`intro`, `cellar`, `workshop`, and so on), never asks for a finished take again, and rewrites src/voiced.js. Then run `node tools/shrink.cjs`. A room’s voices switch on by themselves once recorded, because src/speech.js finds clips by their words. Unrecorded lines never replace voiced ones.
+- One elf at a time answers Kevin (Manny, 2026-12-19). src/kevin.js picks the nearest elf who has a voice for the line, then a different one for the next. The boys share one take, and the girls answer only where they have their own (`SOLO` in the recorder, so far the cellar). More rooms cost one credit a letter, so the rest of the script is still about 6,825, not yet approved. In the intro, three elves shout STRIKE! in turn. Only “Geronimooo!” and the laugh are groups: four actors mixed (`CROWD`), sped up like a tape with no stretching or echo, because Manny found the first crowd “too digital”. The four boys share one take, pitched in the game (`pitches` in src/speech.js). The girls keep to their old lines.
+- src/intro.js times every scene from the clip lengths (`plot`). `warp` stretches the drawings to fit. The intro lasts about 90 seconds.
+- Kevin’s close-up (second half of `straw`) uses art/rooftop/kevin.png, because Manny could not recognise him in the first version. A painted one is briefed in ROADMAP.md, “Codex task: Kevin's close-up in the intro”.
+- `heckle` and `sack` in src/scroll.js decide when a boss says hello, the demand, jokes, the dizzy line and the last word. They work for any boss with recorded lines.
+
+## Captions, speech bubbles and new demands (Claude, 2026-12-19, not committed)
+
+- Manny changed five demands: 1 four-day work week, 5 12-hour work days (was gift tag credit), 6 PTO (was a Bahamas office), 8 no mandatory singing, 9 an elf union rep. They are updated in the intro, src/stages.js, src/boss.js, src/levels.js and tools/voice-script.mjs. Six intro lines were re-recorded (171 credits, old takes in art/auditions/lines/intro/old). Manny’s script document still has the old words, and tools/voice-script.mjs wins.
+- **Still old:** Santa’s recorded giving-in lines for demands 5 and 6 (`cave` in src/stages.js). The text matches the voice until Manny approves about 91 credits.
+- `caption` in src/intro.js uses Codex’s art/ui/speech.png frame, wraps long lines and puts the speaker’s name on a red sign. `bubble` in src/scroll.js draws everything spoken in play as a round speech bubble with a tail. `tag` is for labels such as THIEF!
+- Manny picked the font Fredoka (SIL Open Font License) on 2026-12-19. The file is web/fonts/fredoka.woff2 and every canvas and menu uses it. `FONT` in src/intro.js covers captions and bubbles. serve.py must know .woff2, so restart older servers.
+- The intro’s captions sit at the top, or under the chalk count in the workshop. Manny disliked the old boxed sign there, so `chalkboard` in src/intro.js writes it on the dark wall panel under the painted garland.
+- Nobody is cut off any more when tied or bagged. A bagged elf finishes the line from the sack. `yell` plays NOOOOO!, Help me! and Stay the course! (124 credits, four actors) and `after` lets a line end before a boss’s last word.
+- Kevin opens his hatch only when elves who can answer are on screen (`audience` in src/kevin.js), and ducks back in if Santa ties them all up. Yells, answers, boss lines and Santa never sound over each other.
+- When an elf really says “Surround him! Both sides!”, `surround` in src/elf-team.js drops two more elves in (three on Hard), on both sides of Santa where there is room. They come on top of the level’s 25, 45 or 75. The voice line triggers it through `captures.surround` in src/scroll.js, so simulated players never meet it. Elves do not say it on Easy, which has no rushes.
+- Beaten bosses stay defiant (Manny, 2026-12-19). src/defiance.js holds one line for when the last ribbon goes on (`tied`) and one from inside the sack (`bag`). `heckle` and `sack` in src/scroll.js show them as bubbles even without a recording, and the voice starts by itself once recorded (`boss6` and `boss7` of each room). Only Cole’s `bag` line has a voice. Kevin keeps his own recorded lines 21 and 22.
+- src/alive.js moves a few things on each painted picture of the intro (Manny, 2026-12-19): chimney smoke, twinkling bulbs and stars, snow behind the windows, a turning toy windmill, elf shadows, a shooting star and the fire. Its positions are in the 640 × 360 view. Keep it to two to four per picture. The rooms of the levels have their own, next line.
+- src/moves.js and src/alive-rooms.js move a few things on the walls of all ten levels (Manny, 2026-12-19: “lanterns swinging, toys animating”). src/alive-rooms.js lists them room by room, in view units from the top left of the wall: `sway`, `wave`, `rock`, `jig` (breathing or hopping), `spin`, `turn`, `snow`, `glow`, `steam`, `sparks`, `stars`. The wall is bent a little in place, so no layered art is needed. A piece that a fixed ledge crosses stays still by itself. If a painting changes, check its positions.
+- Rocking horses, gears and wheels are real cut-outs (Manny, 2026-12-19: the first version bent the horses and clipped the gear teeth). `node tools/cut-moves.cjs` cuts them from the paintings into art/<level>/horse-*, gear-* and wheel-* with the wall repainted behind them, then run tools/shrink.cjs. The `cut` kind in src/moves.js rolls a horse along its runners and turns a gear about its middle. New toothed or rigid things should go this way too, not through `rock` or `spin`.
+- Hanging lanterns, ferns, planets, stockings, pans and washing are cut out the same way (Manny, 2026-12-19: the winter garden’s plants and lanterns were morphing the wall). tools/cutout.js finds outlines, or a lantern’s `half` list in tools/cut-moves.cjs gives its exact shape. `hang` in src/alive-rooms.js swings a stiff piece from its hook, `soft` bends a cut-out piece. `lift` in src/moves.js matches them to the darkened walls. Lanterns on fixed wall arms only glow.
+- Kevin’s hatches (`rallies` in src/levels.js) sit on bare wall or panelling, never over painted things (Manny, 2026-12-19). The one exception is the living room’s hall, where Manny wants it exactly over the face of the grandfather clock, the same size as the dial (`size`). Check a new one against its painting. The round attic windows that cover clocks and lanterns are part of Codex’s paintings.
+- The demands in the intro are handwritten on Manny’s own scroll picture (art/reference/intro-scroll.png), cut into the sheet and its rolled end by `node tools/cut-scroll.cjs` (then run tools/shrink.cjs). `scroll` in src/intro.js unrolls it and writes one line as each demand is shouted. The handwriting uses the computer’s own fonts (Bradley Hand, Segoe Print), so it differs a little between machines. Level signs have a wood grain (`board` in src/checks.js).
+- The intro’s sleigh is Manny’s own picture (art/reference/intro-sleigh-05.png), cut into layers by `node tools/cut-sleigh.cjs` (then run tools/shrink.cjs). src/santas-sleigh.js draws them: bulbs fade on their own, bells and bow swing, the garland stirs, sparkles jump along the gold, it bobs in flight and the body dips on its springs when it lands. Extra presents are drawn by the tool. Santa sits 42 px further left in flight than before, because that is where the seat is. `sleigh()` in src/intro.js is the old one, still used by src/scenes.js, src/ending.js and as the loading fallback.
+- Manny wants Santa more insistent and exasperated when bagging. Not recorded yet, waiting for a yes on the credits.
+- The blurry sleigh and tree were enlarged crops. `sleigh` now uses the rooftop sleigh and the empty tree scene uses art/ending/tree.png, both loaded with the cellar. The crops stay as fallbacks.
+
+## Dialogue for each room and faster elf voices (Claude, 2026-12-18, not committed)
+
+Manny asked for level-specific dialogue for Kevin, the elves and Santa, and for elf speech to play 25% faster in code.
+
+- src/level-lines.js holds the elves’ and Santa’s lines by level id. Kevin’s are in `rallies` in src/levels.js. About half of all taunts, captures, rescues, swarms and bagging remarks use the room’s own line (`room` in src/elf-lines.js). Santa also has one remark on arrival and one after the boss (`remark`, or a bubble on the victory picture in practice). The rooftop has none because the ending follows.
+- On 2026-12-18 Manny heard silence from Kevin and the elves, because unrecorded lines had replaced voiced ones. Lines without a recording now stay off by themselves (src/speech.js), and Kevin opens every chant with a recorded line. Keep it that way for new lines.
+- Only the cellar’s lines are recorded. See “New voice recordings” above.
+- src/tempo.js shortens the elves’ and Kevin’s clips when they load, by 1.25, at the same pitch. Santa is unchanged. Change `ELF_TEMPO` to adjust. The sound files are untouched.
+- The cellar and the staircase now have a hatch where Kevin cheers on the boss.
+
+## The last house art wired in (Claude, 2026-12-18, not committed)
+
+- src/pics.js holds every sprite by level folder. `pic(name)` loads on first use, `stamp` draws one cell, `tile` repeats a strip sideways (cocoa, bath water, fluff, roof ridge).
+- Starting a level fetches its pictures and those of the next level and drops all others (`painted` in src/scroll.js, `.drop` on each fetch function, `dropPics`). Loaded pictures stay near 340 MB decoded instead of passing 540.
+- Bosses: `twinFrame`, `bubblesFrame`, `grannyFrame` and `kevinFrame` in src/boss-art.js pick the rows. The twins and the captain are drawn at 0.8 size (`TALL`), Granny and Kevin at two thirds. `own(b)` lists bosses whose sheets show their own ribbons.
+- src/sleigh.js `drawRig` uses the sleigh sheets for the flight, the take-off and Kevin's joyride. `drawBalloon` is shared with the take-off and the ending.
+- src/stairs.js draws a shadow beside the pillars, because the painted side panels end in a straight cut there. No repaint needed.
+- Kevin's hatch in Granny's arena moved left so it does not cover her QUIET PLEASE banner.
+- The code drawings stay as loading fallbacks. Older notes below that call this scenery a placeholder are out of date.
+- Checks: node checks, boss-check, level-check on Normal for the four levels, browser checks, random-key runs in the five levels and the whole journey from cellar to ending, with no page errors. Not played by a person yet.
+
+## Fixes after Manny’s bedroom playtest (Claude, 2026-12-18, not committed)
+
+- Platforms that cross from one painted room into the next were cut off at the join. Each room now draws every platform that touches it (bedroom, bathroom, attic, living room). Carved posts cover the joins in the bedroom.
+- Manny reported a crash. It was not reproduced. Likely causes were memory (every painted room was kept, over 300 MB of canvases) or a refresh while files were being changed. src/baked.js now keeps six rooms for the whole game, and `frame` in src/scroll.js carries on after an error and reports it in the console.
+- Shop: the wreath and jars have frames, and sold-out slots show what was there.
+
 ## Kids’ bedroom, level 7 (Claude, 2026-12-18, committed)
+
+Codex supplied all 19 bedroom PNGs. See “Bedroom delivery by Codex” in ROADMAP.md for validated sizes, animation rows and integration notes. Claude wired them all in on 2026-12-18 (not committed). src/pics.js loads the sprites (`pic`, `stamp`), `kingFrame` in src/boss-art.js picks the king’s frames, and `fetchWalls` in src/bedroom.js fetches the nine walls when the bathroom or bedroom starts, because they are about 22 MB. The code drawings stay as loading fallbacks. Plaque words are drawn in code. The bunk beds were left out so they do not cover the painted shelves.
 
 Manny said "ok great ready for the next level". The bedroom sits between the bathroom and the chimney and has a Practice button.
 
 - **Sleeping children** (src/sleep.js, `beds` in src/levels.js): ribbons, bounces, dashes, bombs, yells and squeaky toys fill a noise meter (`LOUD`), and `ears` in src/difficulty.js scales it. When it is full the nearest child stirs for about a second, then looks round for about two. Everybody plays statues: elves and traps cannot hurt Santa, but pressing any key costs a heart. The story idea was Claude's and Manny had said "haha i think that is funn" to the sleeping children.
 - **Bounce** (`bounce` platforms, landing code in src/runner.js): beds and cushions are springy, and holding jump bounces high. Two wardrobes (`toys` with `skin:'wardrobe'`) are too tall to jump without a bed. "The rug is lava" uses `spills` with `skin:'lava'`. Elves stay off the beds.
 - **The Pillow King** (src/boss.js `king`): 28 wraps, Hard 23. Throws pillows and belly-flops (guarded), then naps (worth 2 a wrap), then shakes out feathers (worth 1). Angry, he turns the lights out for the feathers.
-- Kevin's chants reuse recorded lines. Scenery (src/bedroom.js) is Claude's placeholder. The brief is “Codex task: art for the kids’ bedroom” in ROADMAP.md.
+- Kevin's chants reuse recorded lines. The art is Codex’s.
 - Checks: `node tools/sleep-check.mjs`, boss-check and level-check on all difficulties. Simulated players cross it faster than the other rooms. Not played by a person yet.
 
 ## Everything bought lasts 30 seconds (Claude, 2026-12-18, committed)
@@ -214,7 +318,7 @@ Planned links between rooms: cellar, coal lift, toy workshop, trapdoor up, livin
 | # | Room | Style of play | Boss | Demand |
 | --- | --- | --- | --- | --- |
 | 1 | Cellar | Drop into the dark, going down | Coal Cole | Taller stools |
-| 2 | Toy workshop | Maze of doors | The Wind-Up Bear | Hazard pay for jack-in-the-boxes |
+| 2 | Family basement (was the toy workshop) | Maze of doors | The Wind-Up Bear | Hazard pay for jack-in-the-boxes |
 | 3 | Living room (built) | Run and wrap | Nutcracker Ned | Four-day week, Christmas Eve off |
 | 4 | Kitchen (built) | Slide and bowl | Chef Crumble | Unlimited cocoa, real marshmallows |
 | 5 | Grand staircase | Race to the top | The Banister Twins | Credit on the gift tags |
@@ -383,6 +487,6 @@ The voice test checks clip selection and queueing. Inspect screenshot tests visu
 
 ## Next
 
-Follow ROADMAP.md. The first house is complete. Wire in Codex’s bedroom art when Manny says it is ready.
+Follow ROADMAP.md. The first house is complete. Codex’s bedroom art is in. All of the first house is painted, and no art is waiting on Codex.
 
 Update this handoff and ROADMAP.md after major decisions, including what was tested and what remains unfinished.

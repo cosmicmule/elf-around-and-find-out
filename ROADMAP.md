@@ -190,6 +190,36 @@ Two single-frame RGB paintings are ready for Claude to connect in src/rooms.js. 
 - Preload `art/rooms/parade.png` (2048 × 1024) once. Return that same image from wall() for parlorRooms indices 10 and 11 so both caches refresh. In room(), draw source (0, 0, 1536, 1024) to local (0, −90, 480, 334) for 10 and (1536, 0, 512, 1024) to (0, −90, 160, 334) for 11. This covers world x4800–5440. Check the join at x5280 and soldier visibility behind Ned in play.
 - Next background candidates in Kitchen Caper are the great range, breakfast corner, scullery, cold store, chocolate works, cookie factory, tea room and Crumble’s arena. The pantry already has a painting.
 
+## Codex task: a new red-nosed reindeer for Santa's sleigh (done 2026-12-19)
+
+**Delivered by Codex and in the game.** `santasRig`, `drawReindeer` and `hitch` in src/sleigh.js draw it. Not committed yet.
+
+Santa's rooftop sleigh is now Manny's painted one (art/reference/intro-sleigh-05.png). The reindeer in front of it is still the older, flatter drawing cut out of `art/rooftop/rig.png`, so the two do not match. Kevin keeps the old sleigh and the old reindeer. Do not change `rig.png` or `rig-front.png`.
+
+- **File:** `art/rooftop/reindeer.png`, RGBA, 2400 × 270. Eight cells of 300 × 270 in a row, at three times game size. Hard pixel edges, transparent background, 6 px clear round every cell, no shadow.
+- **Look:** as rich as the sleigh. Warm brown fur with light from the upper left, cream chest, muzzle and tail, a few pale spots, branching antlers, one round glowing red nose. A red leather harness with gold buckles, small gold bells and a sprig of holly, in the same red and gold as the sleigh. Friendly and determined. An original character: not a copy of any film, song or greeting-card reindeer, and no name on the collar.
+- **Cells 0 to 5:** one full gallop, facing right, legs stretching and gathering in a seamless loop. Keep the body within 6 px of the same height. The game adds the bobbing.
+- **Cells 6 and 7:** standing on the roof with all four hooves on row 258. The second is the same pose with the head a little lower and the ears back, as a breath.
+- **Harness point:** the rope joins the harness at pixel (30, 145) in every cell. The game draws the rope. The nose centre is at (264, 72) in cells 0 to 6, because the game adds a glow there.
+- **Placement:** the reindeer covers about 100 × 90 game units, and its hooves stand level with the sleigh's runners.
+
+Then run `node tools/shrink.cjs`. Claude hooks it up in `santasRig` in src/sleigh.js.
+
+## Codex task: repaint the top of the home gym (done 2026-12-19, checked in the game)
+
+Manny noticed that the top of `art/rooms/basement-1.png` looks stretched. The game draws the picture at exactly one third of its size both ways, so the stretching is in the picture itself.
+
+**What is wrong.** From y 0 to about 400, the garland, bows, pine cones, bulbs, braces and sign frame look pulled taller by roughly a third, and their pixels are bigger and softer than in the rest of the picture. The side bows are about 135 wide and 180 high. The same bows in `basement-rec.png` are a little wider than they are high. The orange exercise ball is squashed the other way (about 127 × 88) and should be round.
+
+**What to deliver.** The same file, `art/rooms/basement-1.png`, RGB PNG, 1920 × 1002, then run `node tools/shrink.cjs`.
+
+- Paint the top 400 px again at its true size. Do not enlarge or stretch existing art. Match the pixel size, bow shape and sharpness of `basement-rec.png` and `basement-7.png`.
+- Keep the dark blue sign where it is: frame about x 622 to 1205, y 155 to 362. The game writes on it, centred on x 921, between y 240 and 345.
+- The space saved above and beside the sign is plain green boards and timber. A thinner garland is fine.
+- Make the ball round, about 120 across, resting on the panelling line at y 668.
+- Leave everything else where it is: mirror, weights, mats, bike, towels, rope board and panelling. The punchbag (1350, 252) and the bike wheel (1521, 564) are separate sprites, so keep plain wall at the punchbag.
+- No words, letters, numbers, people, elves or Santa.
+
 ## Codex task: turn the toy workshop into the family basement (Manny, 2026-12-19) — START HERE
 
 Manny said most homes have no toy workshop. Level 2 is now the family's finished basement, which the elves have taken over for the strike. Santa comes up from the coal cellar, walks through the garage, and the maze starts in the recreation room (Manny’s nine-room brief of 2026-12-19). It ends at the stairs to the living room. The maze, paw prints, ledges and the Wind-Up Bear stay. Four rooms need a new wall, and the basement needs new props. The level is playable now from Practice > Basement with temporary walls (`art/rooms/standin-*.png`, made by `tools/stand-ins.cjs`) and code-drawn props. Use the temporary walls as a layout guide, not as a style guide. Do not paint over them: save the new files under the names below.
@@ -257,6 +287,41 @@ Manny said most homes have no toy workshop. Level 2 is now the family's finished
 **C. Order.** The five walls first (`basement-rec.png` before the others), then `home-doors.png`, then B2, then B. A wall replaces its temporary one by itself as soon as it is saved and `node tools/shrink.cjs` has run, with its sign written on. Claude will wire in B and B2.
 
 **D. Check before handing over.** Right sizes and colour types, no lettering, the keep-clear areas, seamless suds, belt and ledge, and that each wall sits well beside workshop-2 to workshop-5. Look at each wall in Practice > Basement. Add a “Delivered by Codex” section below with any change to these layouts. Leave code, commits and pushes to Claude.
+
+### Delivered by Codex — Family Basement, December 19
+
+Five RGB walls in **art/rooms/** at 1920 × 1002 each, with matching AVIF files in **web/art/rooms/**. Use basement-0.png for the garage passage, basement-rec.png for maze room 0, basement-1.png for the gym, basement-6.png for laundry and basement-7.png for the playroom. The socks sit beside the dryers to keep the iron path clear. Family photos follow the specific recreation room brief.
+
+All 24 RGBA strips in **art/workshop/** have lossless WebP copies in **web/art/workshop/**. Read left to right in the order above. Placement follows B2. Use 3× sources except treadmill and home-ledge at 1×. The three repeating pieces intentionally touch their tiling edges. The belt advances 3 pixels per frame, suds match at the seam and shelf pixels 16–79 repeat every 16 pixels. Door cells display at 46 × 70.
+
+| File | PNG pixels | Frames × cell pixels |
+| --- | --- | --- |
+| `home-doors.png` | 1518 × 210 | 11 × (138 × 210) |
+| `punchbag.png` | 96 × 279 | 1 × (96 × 279) |
+| `bike-wheel.png` | 90 × 90 | 1 × (90 × 90) |
+| `drum.png` | 816 × 102 | 8 × (102 × 102) |
+| `popcorn.png` | 612 × 120 | 6 × (102 × 120) |
+| `race-car.png` | 180 × 42 | 3 × (60 × 42) |
+| `ramp.png` | 276 × 99 | 2 × (138 × 99) |
+| `race-track.png` | 618 × 102 | 1 × (618 × 102) |
+| `village.png` | 540 × 120 | 5 × (108 × 120) |
+| `village-tree.png` | 72 × 120 | 1 × (72 × 120) |
+| `tunnel.png` | 210 × 126 | 1 × (210 × 126) |
+| `railway.png` | 450 × 75 | 5 × (90 × 75) |
+| `crossing.png` | 144 × 96 | 3 × (48 × 96) |
+| `cookies.png` | 504 × 72 | 3 × (168 × 72) |
+| `treadmill.png` | 144 × 14 | 4 × (36 × 14) |
+| `treadmill-rail.png` | 126 × 216 | 1 × (126 × 216) |
+| `weights.png` | 252 × 138 | 2 × (126 × 138) |
+| `weight.png` | 78 × 78 | 1 × (78 × 78) |
+| `dryer.png` | 324 × 108 | 3 × (108 × 108) |
+| `socks.png` | 192 × 48 | 4 × (48 × 48) |
+| `iron.png` | 180 × 120 | 1 × (180 × 120) |
+| `suds.png` | 960 × 78 | 1 × (960 × 78) |
+| `brick.png` | 252 × 72 | 3 × (84 × 72) |
+| `home-ledge.png` | 96 × 20 | 1 × (96 × 20) |
+
+Checked sprite bounds, formats, repeat seams, Practice rooms 0, 1, 6 and 7, and the garage renderer. Basement and maze checks passed. Claude’s integration is in progress. Check the remaining rooms and moving hazards through a full playthrough before publishing.
 
 ## Codex task: art for the toy workshop (done, kept for its layouts)
 

@@ -11,7 +11,7 @@ import {W,H} from './view.js'
 const ink='#1d1022',SIDE=(W-480)/2,FLOOR=244
 const hash=(a,b)=>{const n=Math.sin(a*127.1+b*311.7)*43758.5453;return n-Math.floor(n)}
 const art={}
-if(typeof Image!=='undefined')for(const name of ['cole','ledges','pile','lumps','warning','lift','chain','grate','steam','fall','wall']){
+if(typeof Image!=='undefined')for(const name of ['cole','ledges','pile','lumps','warning','lift','chain','grate','steam','fall-room','fall-santa','fall-arm-l','fall-arm-r','fall-sack','fall-lamp','fall-pile','fall-lumps','wall']){
  art[name]=new Image();art[name].src=picture(name==='wall'?'rooms/cellar':'cellar/'+name)
 }
 export const cellarArt=Object.values(art)

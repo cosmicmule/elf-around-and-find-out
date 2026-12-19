@@ -10,7 +10,7 @@ import {kitchen,parlor,chimney,cellar,workshop,stairs,bathroom,bedroom,attic,roo
 import {drawAttic,drawAtticDark} from './attic.js'
 import {drawRooftop} from './rooftop.js'
 import {drawRopes} from './ropes.js'
-import {aloft,skyView,drawRig,drawPlane} from './sleigh.js'
+import {aloft,skyView,santasRig,drawPlane} from './sleigh.js'
 import {Ending} from './ending.js'
 import {drawBathroom} from './bathroom.js'
 import {drawBedroom} from './bedroom.js'
@@ -275,6 +275,14 @@ function heckle(){
  if(!b||!lines.length||run.rally)return
  const s=b.wit??={jokes:[2,3,4].sort(()=>Math.random()-.5),next:run.time+6,dizzy:-9,shouts:0}
  const who=s.who??={get x(){return b.x},get y(){return b.y-b.h+63}},say=(i,words)=>captures.heckle(lines[i],who,words)
+ // Kevin's speech and list have their own lines. These are his jokes, one for a borrowed trick and one for the stolen sleigh.
+ if(b.kind==='kevin'){
+  if(b.state==='enter'||b.state==='speech'||b.line)return
+  const cue={borrow:4,joyride:5}[b.state]
+  if(cue&&s.at!==b.state&&run.time>(s.cued??-9)+12&&say(cue))s.cued=run.time
+  else if(!cue&&b.state!=='dizzy'&&run.time>s.next){const pool=s.pool??=[0,1,2,3].sort(()=>Math.random()-.5);if(say(pool[0])){pool.push(pool.shift());s.next=run.time+11+Math.random()*4}}
+  s.at=b.state;return
+ }
  if(!s.hello){s.hello=b.state==='enter'?b.t>.3&&say(0):true;return}
  const dizzy=open(b)===2,loud=shouting(b,run.time)
  if(dizzy&&!s.was&&run.time-s.dizzy>14&&say(5))s.dizzy=run.time
@@ -363,7 +371,7 @@ function action(id,greet=true){
  captures.hush=()=>!!run?.rally&&mode==='play'
  captures.surround=()=>{if(run&&mode==='play'&&surround(run)){notice='SURROUNDED!';until=run.time+2;mixer.play('boing')}}
  run.quiet=()=>!captures.active&&!captures.waiting.length&&!captures.cry
- captures.enter(levelLines[level.id]);captures.fetch(near);if(!captures.remark('start')&&greet)captures.santa('start',true)
+ captures.enter(levelLines[level.id],level.id);captures.fetch(near);if(!captures.remark('start')&&greet)captures.santa('start',true)
  mixer.theme('game')
  }
  if(id==='start'||id==='resume')screen('play','<div class="bar"></div>'+house(trip.stage,trip.cleared)+(id==='start'?banner():'')+'<div class="hint"></div>')
@@ -485,9 +493,9 @@ function draw(){
  drawDark(c,run)
  drawBoss(c,run)
  if(run.hit&&Math.floor(t*12)%2)c.globalAlpha=.5
- const flying=aloft(run);if(flying)drawRig(c,p.x,p.y,t)
+ const flying=aloft(run);if(flying)santasRig(c,p.x,p.y,t)
  figure(p.x,p.y-(flying?8:0)+(flying?Math.sin(t*4)*1.5:0),1.32,()=>santa(c,0,0,p.dx,p.dy,!flying&&(p.moving||!p.ground),t,'blaster',flap(captures.santaTalks)))
- if(flying)drawRig(c,p.x,p.y,t,true,true)
+ if(flying)santasRig(c,p.x,p.y,t,true,true)
  c.globalAlpha=1
  drawPeek(c,run,cam,W,camY,H);drawFlood(c,run,camY);drawTubFront(c,run);drawWater(c,run,cam)
  grab=grab.filter(e=>t-e.start<1.45)

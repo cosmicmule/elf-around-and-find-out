@@ -1,7 +1,7 @@
 // The family basement, one closed room per screen. Codex painted art/rooms/workshop-0.png to workshop-8.png when it was a toy workshop.
 // Rooms 0, 1, 6 and 7 are a recreation room, a gym, a laundry and a playroom. Each shows Codex's art/rooms/basement-*.png as soon as it
 // exists, and until then a temporary wall from tools/stand-ins.cjs with the moving things in src/basement.js.
-// The garage (basement-0.png) is the walk in from the cellar, in src/passage.js.
+// The level starts in the garage (basement-0.png), which is picture 9 here and the first room on screen: `face` turns one into the other.
 // The code scenes below stay as a fallback if a picture cannot load.
 // Pieces come from the approved workshop painting (art/workshop.png), shown through cupboards and windows.
 import {picture} from './picture.js'
@@ -20,10 +20,11 @@ const load=url=>{if(typeof Image==='undefined')return null;const im=new Image();
 export const shopArt=load('workshop')
 // The nine paintings are about 25 MB, so they are fetched when the cellar or the workshop starts.
 const homes={0:['rec','rec'],1:['1','gym'],6:['6','laundry'],7:['7','play'],9:['0','garage']}
+const face=slot=>slot?slot-1:9
 const walls=[],home=i=>!!homes[i]&&paintings.has('rooms/basement-'+homes[i][0]),standin=i=>!!homes[i]&&!home(i)&&paintings.has('rooms/standin-'+homes[i][1])
 const wallName=i=>home(i)?'basement-'+homes[i][0]:standin(i)?'standin-'+homes[i][1]:'workshop-'+Math.min(8,i)
 export function fetchShop(){for(let i=walls.length;i<10;i++)walls.push(load('rooms/'+wallName(i)));return walls}
-// What Santa sees through the cellar's red door, and then walks through: the garage.
+// What Santa sees through the cellar's red door: the garage.
 export const beyond=()=>fetchShop()[9]
 fetchShop.drop=()=>{walls.length=0}
 // Words for the signs the paintings leave blank, as [text, x, y, size, colour].
@@ -33,8 +34,8 @@ const words={
  8:[['HAZARD PAY',320,34,26,'#f6ead0'],['OR NO TOYS!',320,60,22,'#ffd548'],['ACCIDENTS THIS YEAR: 9,412',320,81,12,'#f3a0a8']]
 }
 const homeWords={
- 0:[['ELVES ONLY. NO BEDTIMES',320,-15,13,'#a32036']],1:[['DAYS SINCE THE LAST SIT-UP',320,-11,12,'#fff4d2'],['364',320,10,18,'#ffd548']],6:[['ODD SOCKS: 9,412',320,-8,14,'#a32036']],
- 7:[['JACK-IN-THE-BOX TESTING',320,-4,13,'#fff4d2'],['DAYS WITHOUT AN ACCIDENT',320,14,12,'#ffd548'],['0',320,60,42,'#ff5a66']]
+ 0:[['ELVES ONLY. NO BEDTIMES',320,-12,14,'#a32036']],1:[['DAYS SINCE THE LAST SIT-UP',307,-6,11,'#fff4d2'],['364',307,12,17,'#ffd548']],6:[['ODD SOCKS',283,-16,13,'#a32036'],['9,412',283,1,15,'#a32036']],
+ 7:[['PLAYROOM RULES:',234,-58,8.5,'#a32036'],['NONE',410,-58,8.5,'#a32036'],['JACK-IN-THE-BOX TESTING',320,-4,13,'#fff4d2'],['DAYS WITHOUT AN ACCIDENT',320,14,12,'#ffd548'],['0',320,60,42,'#ff5a66']]
 }
 // The temporary walls share one cream sign. The playroom has a blackboard too.
 const standinWords={
@@ -116,21 +117,22 @@ const rooms=[
  }
 ]
 const cache=[]
-function bake(i){
+function bake(slot){
+ const i=face(slot)
  const cv=document.createElement('canvas');cv.width=640*3;cv.height=(270-CEILING)*3
  const c=cv.getContext('2d');c.scale(3,3);c.translate(0,-CEILING);c.imageSmoothingEnabled=false
  const k=kit(c),{rect,box}=k
  if(ready(walls[i])){c.imageSmoothingEnabled=true;c.drawImage(walls[i],0,CEILING,640,334);c.imageSmoothingEnabled=false;for(const [s,x,y,n,q] of (home(i)?homeWords:standin(i)?standinWords:words)[i]||[])k.write(s,x,y,n,q)}
- else rooms[i](k)
+ else (rooms[i]||rooms[0])(k)
  const shade=c.createLinearGradient(0,CEILING,0,F);const art=ready(walls[i]);shade.addColorStop(0,art?'#180d2510':'#180d2530');shade.addColorStop(.6,art?'#1a0c2720':'#1a0c2740');shade.addColorStop(1,art?'#0d091c40':'#0d091c78');rect(0,CEILING,640,334,shade)
  // Ceiling beam and fairy lights.
  rect(0,CEILING,640,10,ink);rect(0,CEILING,640,8,'#753125');rect(0,CEILING+7,640,1,'#ffad4d')
  for(let j=0;j<5;j++)for(let x=-j%2*29;x<640;x+=58){rect(x,F+j*6,58,6,ink);rect(x+1,F+j*6,57,5,j?'#7a4a30':'#ffc46a');rect(x+2,F+1+j*6,55,1,j?'#b5763c':'#ffe9a8')}
  // Thick timber posts close each room in. The playroom opens towards the stage.
  const block=x=>{for(let y=CEILING,n=0;y<F;y+=18,n++){rect(x,y,18,18,ink);rect(x+1,y,16,18,'#7a4a30');rect(x+1,y,3,18,'#a8683f');rect(x+14,y,3,18,'#57321f');rect(x+6+n%3*2,y,1,18,'#5f3825');if(n%6===2){rect(x+1,y+4,16,8,'#3a3f58');rect(x+1,y+4,16,1,'#6a7090');rect(x+4,y+7,2,2,'#dfe4f4');rect(x+12,y+7,2,2,'#dfe4f4')}}}
- if(i<8){block(0);if(i<7)block(622)}else block(622)
- for(const l of workshop.platforms.filter(l=>!l.crumble&&!l.brittle&&Math.floor(l.x/640)===i)){
-  const x=l.x-i*640,{y,w}=l
+ if(i!==8){block(0);if(i!==7)block(622)}else block(622)
+ for(const l of workshop.platforms.filter(l=>!l.crumble&&!l.brittle&&Math.floor(l.x/640)===slot)){
+  const x=l.x-slot*640,{y,w}=l
   if(blocks(c,x,y,w))continue
   rect(x-1,y-1,w+2,11,ink);rect(x,y,w,8,'#b5763c');rect(x,y,w,2,'#ffe0a0');for(let u=0;u<w;u+=12){rect(x+u,y+3,Math.min(6,w-u),4,u/12%2?'#e8324a':'#2f9a6a')}
   for(const u of [x+6,x+w-12]){rect(u-1,y+9,8,9,ink);rect(u,y+9,6,7,'#8d5130')}
@@ -139,15 +141,16 @@ function bake(i){
 }
 // Ledges are part of the baked wall, so the ones in front of a moving thing go on again.
 const extras={2:'sweets',3:'trains',5:'craft'}
-function redraw(c,i){if(extras[i]||standin(i))for(const l of workshop.platforms)if(Math.floor(l.x/640)===i&&l.y-2<135&&!l.crumble)blocks(c,l.x,l.y,l.w)}
+function redraw(c,slot){const i=face(slot);if(extras[i]||homes[i])for(const l of workshop.platforms)if(Math.floor(l.x/640)===slot&&l.y-2<135&&!l.crumble)blocks(c,l.x,l.y,l.w)}
 export function drawWorkshop(c,g,cam,t){
  const {rect,glow}=paint(c)
  fetchShop()
- for(let i=Math.max(0,Math.floor(cam/640));i<9&&i*640<cam+W;i++){
+ for(let i=Math.max(0,Math.floor(cam/640));i<10&&i*640<cam+W;i++){
+  const n=face(i)
   if(ready(shopArt)){
-   if(!cache[i]||cache[i].done!==!!(ready(walls[i])&&pic('ledge'))){cache[i]=bake(i);cache[i].done=!!(ready(walls[i])&&pic('ledge'))}
-   c.save();c.imageSmoothingEnabled=true;c.drawImage(keep(cache,i),i*640,CEILING,640,270-CEILING);if(ready(walls[i]))alive(c,cache[i],home(i)||standin(i)?[]:workshopMoves[i],t,{k:3,x:i*640,top:CEILING,solid:workshop.platforms,left:cam,right:cam+W});c.restore()
-   if(ready(walls[i]))drawLive(c,extras[i]||(standin(i)?homes[i][1]:''),i*640,t)
+   if(!cache[i]||cache[i].done!==!!(ready(walls[n])&&(pic('home-ledge')||pic('ledge')))+!!pic('home-ledge')){cache[i]=bake(i);cache[i].done=!!(ready(walls[n])&&(pic('home-ledge')||pic('ledge')))+!!pic('home-ledge')}
+   c.save();c.imageSmoothingEnabled=true;c.drawImage(keep(cache,i),i*640,CEILING,640,270-CEILING);if(ready(walls[n]))alive(c,cache[i],home(n)||standin(n)?[]:workshopMoves[n],t,{k:3,x:i*640,top:CEILING,solid:workshop.platforms,left:cam,right:cam+W});c.restore()
+   if(ready(walls[n]))drawLive(c,extras[n]||(homes[n]?.[1]&&(home(n)||standin(n))?homes[n][1]:''),i*640,t,home(n))
    redraw(c,i)
   }else rect(i*640,CEILING,640,360,'#5b2631')
   for(let x=24;x<616;x+=20){const y=CEILING+14+8*Math.sin(x%100/100*Math.PI),k=['#ff4a56','#4ee06f','#57c8ff','#ffd24a'][x/20%4|0];rect(i*640+x,y,3,4,k);if(Math.sin(t*3+x)>0)glow(i*640+x+1,y+2,8,k+'99')}
@@ -155,13 +158,15 @@ export function drawWorkshop(c,g,cam,t){
  for(const b of workshop.belts){
   if(b.x>cam+W||b.x+b.w<cam)continue
   // Treadmills: a handrail and a screen stand at the end the runner faces.
-  {const low=(b.y??F)-F,d=b.v<0?1:-1,x=d>0?b.x+b.w-8:b.x+8,r=(a,y,w,h,k)=>rect(d>0?x+a:x-a-w,y+low,w,h,k);r(-3,186,7,58,ink);r(-2,187,5,57,'#8f94b4');r(-2,187,2,57,'#dfe4f4');r(-30,196,30,5,ink);r(-29,197,29,3,'#e8324a');r(-12,172,18,16,ink);r(-11,173,16,14,'#3a3f58');r(-9,175,12,7,'#1c4a3a');const u=Math.floor(t*8)%5;for(let i=0;i<4;i++)r(-8+i*3,180-(i+u)%5,2,1+(i+u)%5,'#6affa0')}
+  {const low=(b.y??F)-F,d=b.v<0?1:-1,x=d>0?b.x+b.w-8:b.x+8,r=(a,y,w,h,k)=>rect(d>0?x+a:x-a-w,y+low,w,h,k),u=Math.floor(t*8)%5;
+   if(pic('treadmill-rail')){c.save();c.translate(x,low);c.scale(d,1);stamp(c,'treadmill-rail',0,0,126,216,-34,172);c.restore();for(let i=0;i<5;i++)r(-15+i*3,186-(i+u)%5*1.6,2,1+(i+u)%5*1.6,'#6affa0')}else{r(-3,186,7,58,ink);r(-2,187,5,57,'#8f94b4');r(-2,187,2,57,'#dfe4f4');r(-30,196,30,5,ink);r(-29,197,29,3,'#e8324a');r(-12,172,18,16,ink);r(-11,173,16,14,'#3a3f58');r(-9,175,12,7,'#1c4a3a');for(let i=0;i<4;i++)r(-8+i*3,180-(i+u)%5,2,1+(i+u)%5,'#6affa0')}}
   const y=b.y??F;rect(b.x-3,y-1,b.w+6,15,ink);rect(b.x,y,b.w,12,'#4a4f68');rect(b.x,y,b.w,2,'#c9ccdd')
-  if(pic('belt')){
+  const belt=pic('treadmill')?'treadmill':'belt'
+  if(pic(belt)){
    // Four frames, with the arrows 12 pixels apart. Mirrored when the belt runs left.
    const f=Math.floor(t*Math.abs(b.v)/3)%4
    c.save();c.beginPath();c.rect(b.x,y-1,b.w,14);c.clip();if(b.v<0){c.translate(2*b.x+b.w,0);c.scale(-1,1)}
-   for(let u=0;u<b.w;u+=36)stamp(c,'belt',f*36,0,36,14,b.x+u,y-1,36,14)
+   for(let u=0;u<b.w;u+=36)stamp(c,belt,f*36,0,36,14,b.x+u,y-1,36,14)
    c.restore();continue
   }
   for(let u=((t*b.v)%18+18)%18;u<b.w-6;u+=18){const q=Math.sign(b.v);for(let j=0;j<4;j++)rect(b.x+u+(q>0?j:4-j),y+3+j,3,1,'#ffd548'),rect(b.x+u+(q>0?j:4-j),y+9-j,3,1,'#ffd548')}

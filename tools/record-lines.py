@@ -5,7 +5,12 @@ from pathlib import Path
 from subprocess import run, check_output
 import json, sys, urllib.request
 root = Path(__file__).resolve().parents[1]
+# `--without santa` leaves one speaker out, `--only crew,santa` leaves everybody else out, and `--dry` only says what it would cost.
 parts = sys.argv[1:]
+dry = '--dry' in parts
+only = parts.pop(parts.index('--only')+1).split(',') if '--only' in parts else None
+skip = parts.pop(parts.index('--without')+1) if '--without' in parts else None
+parts = [p for p in parts if p not in ('--without', '--only', '--dry', '--quips')]
 asked = json.loads(check_output(['node', '--input-type=module', '-e',
     f"import {{jobs}} from './tools/voice-script.mjs';console.log(JSON.stringify(jobs(...{json.dumps(parts)})))"], cwd=root))
 CALLUM, BRIAN = 'N2lVS1w4EtoT3dr4eOWO', 'nPczCjzI2devNBz1zQrb'
@@ -22,6 +27,11 @@ CAST = {
     'holly': ('FGY2WhTYpPnrIDTdsKH5', voice(1.35, 1.1)), 'ivy': ('pFZP5JQG7iQjIQuC4Bku', voice(1.5, 1.1)), 'noel': ('cgSgspJ2msm6clMCkdW9', voice(1.4, 1.1)),
     'santa': (BRIAN, voice(39290/44100, 42000/44100, 'highpass=f=65,equalizer=f=145:t=q:w=0.85:g=3,equalizer=f=3000:t=q:w=1:g=1.5,')),
     'cole': ('SOYHLrjzK2X1ezoPC6cr', voice(.86, 1.0, 'equalizer=f=120:t=q:w=1:g=4,')),
+    # Every other boss has an actor of their own, so no two sound alike. All are ElevenLabs stock voices.
+    'bear': ('iP95p4xoKVk53GoZ742B', voice(1.3, 1.08)), 'ned': ('onwK4e9ZLuTAKqWW03F9', voice(.94, 1.04)),
+    'crumble': ('pNInz6obpgDQGcFmaJgB', voice(.95, 1.08)), 'twins': ('TX3LPaxmHKxFdv7VOQHJ', voice(1.36, 1.1)),
+    'bubbles': ('IKne3meq5aSn9XLyUdCD', voice(1.1, 1.08)), 'king': ('pqHfZKP75CvOlQylNhV4', voice(.9, 1.02)),
+    'granny': ('Xb7hH8MSUJpSbSDYk0k2', voice(.88, 1.04, 'tremolo=f=7:d=0.18,')), 'sooty': ('CwhRBWXzGAHq8TQ4Fs17', voice(.84, 1.04, 'equalizer=f=130:t=q:w=1:g=3,')),
 }
 # A crowd is four different actors saying the line (folder, voice, tape speed, start in ms, loudness).
 # Speed and pitch rise together, like a tape played fast. Stretching, big pitch shifts and echo sounded digital to Manny.
@@ -57,12 +67,13 @@ def strike(takes, dest):
         long = (end-start)/CROWD[n][2]
         graph += f'[{n}]aresample=44100,atrim={start}:{end},asetpts=PTS-STARTPTS,loudnorm=I=-18:TP=-2:LRA=7,aresample=44100,asetrate={round(44100*CROWD[n][2])},aresample=44100,afade=t=out:st={long-.02:.3f}:d=0.02,apad=pad_dur=0.07[v{i}];'
     run(['ffmpeg', '-v', 'error', '-y', *[x for t in takes for x in ('-i', t)], '-filter_complex', graph+f'[v0][v1][v2]concat=n=3:v=0:a=1,{END}', '-ac', '1', '-b:a', '192k', dest], check=True)
-def record(take, actor, text):
+def record(take, actor, text, stability=.5):
     """One paid take, unless it is here already. Returns the credits it cost."""
     if take.exists(): return 0
+    if dry: return len(text)
     key = (Path.home()/'.config/seasons-beatings/elevenlabs.key').read_text().strip()
     req = urllib.request.Request(f'https://api.elevenlabs.io/v1/text-to-speech/{actor}?output_format=mp3_44100_128',
-        data=json.dumps({'text': text, 'model_id': 'eleven_v3', 'voice_settings': {'stability': .5}}).encode(),
+        data=json.dumps({'text': text, 'model_id': 'eleven_v3', 'voice_settings': {'stability': stability}}).encode(),
         headers={'xi-api-key': key, 'Content-Type': 'application/json'})
     try:
         with urllib.request.urlopen(req, timeout=120) as res:
@@ -71,6 +82,8 @@ def record(take, actor, text):
         sys.exit(f"stopped at {take.name}: HTTP {err.code} {err.read()[:300].decode('utf8', 'replace')}; credits spent before this {spent}")
 spent = 0
 for job in asked:
+    if '/quip' in job['id'] and '--quips' not in sys.argv: continue # Not approved yet.
+    if job['who'] == skip or only and job['who'] not in only: continue
     take, out = root/f"art/auditions/lines/{job['id']}.mp3", root/f"assets/audio/lines/{job['id']}.mp3"
     take.parent.mkdir(parents=True, exist_ok=True); out.parent.mkdir(parents=True, exist_ok=True)
     actor, filters = CAST[job['who']]
@@ -78,6 +91,9 @@ for job in asked:
         spent += record(take, CALLUM, job['text'])
         if job['id'].startswith('yells/'): # Panic yells have all four actors, Ivy's own included.
             for who in ('holly', 'ivy', 'noel'): spent += record(take.with_name(take.stem+GIRLS[who]+'.mp3'), CAST[who][0], job['text'])
+        else: # The girls answer Kevin too: Laura speaks for Holly and Ivy, Jessica for Noel.
+            for who in ('holly', 'noel'): spent += record(take.with_name(take.stem+GIRLS[who]+'.mp3'), CAST[who][0], job['text'])
+        if dry: continue
         for elf_name, (member, speed) in SOLO.items():
             source = take.with_name(take.stem+member+'.mp3')
             own = take.with_name(take.stem+'-lily.mp3')
@@ -88,9 +104,12 @@ for job in asked:
         takes = [take.with_name(take.stem+who+'.mp3') for who, *_ in CROWD]
         for file, (_, member, *_) in zip(takes, CROWD): spent += record(file, member, job['text'])
         (strike if job['text'].startswith('STRIKE') else crowd)(takes, out); continue
-    spent += record(take, actor, job['text'])
+    # The loosest setting follows the acting notes best. Santa's room lines use it (Manny wanted him angrier).
+    spent += record(take, actor, job['text'], 0 if '/santa' in job['id'] else .5)
+    if dry: continue
     run(['ffmpeg', '-v', 'error', '-y', '-i', take, '-af', filters, '-ac', '1', '-b:a', '192k', out], check=True)
-print('credits spent', spent)
+print('would cost' if dry else 'credits spent', spent)
+if dry: sys.exit()
 # Everything recorded so far, for the game: words -> file, who and length in seconds.
 every = json.loads(check_output(['node', '--input-type=module', '-e',
     "import {jobs} from './tools/voice-script.mjs';import {levelLines} from './src/level-lines.js';console.log(JSON.stringify(jobs('intro','yells',...Object.keys(levelLines))))"], cwd=root))

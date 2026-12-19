@@ -73,10 +73,13 @@ export function drawDoors(c,g,t){
   const shake=d.trick&&since===null&&t%2.6<.45?Math.round(Math.sin(t*60)*1.5):0
   if(lit||d.paws)glow(x,y-28,lit?52:40,lit?'#ffe37488':'#ffb85044')
   c.save();c.translate(x,y)
-  if(pic('doors')){
+  const real=pic('home-doors')
+  if(real||pic('doors')){
    // One painted cell per toy, then the open doorway, then the jack hanging out of it.
    const cell=since===null?Object.keys(toys).indexOf(d.toy):since<.12?9:10
-   stamp(c,'doors',cell*46,0,46,70,-23+(since===null?shake:since<.7?Math.round(Math.sin(t*50)*2):0),-69,46,70)
+   const x=-23+(since===null?shake:since<.7?Math.round(Math.sin(t*50)*2):0)
+   // Codex's house doors are three times as fine, with the floor on the last row.
+   real?stamp(c,'home-doors',cell*138,0,138,210,x,-70,46,70):stamp(c,'doors',cell*46,0,46,70,x,-69,46,70)
    c.restore();continue
   }
   // Round-topped frame like a toy block house.

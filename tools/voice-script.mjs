@@ -58,8 +58,10 @@ const names=/\b(santa|christmas|bahamas|kevin|march|tuesday|i)\b/g
 const tell=s=>s.toLowerCase().replace(/(^|[.!?] )([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(names,w=>w[0].toUpperCase()+w.slice(1))
 export const replies=[...new Set(all.filter(s=>s[0]==='+').map(s=>tell(s.slice(1))))]
 export const chants=[...new Set(all.filter(s=>s[0]!=='+'&&kevinLine(s)<0).map(tell))]
+// Holly, Ivy and Noel's own lines: who, words.
+const girlLines=l=>Object.entries(l.girls||{}).flatMap(([who,o])=>Object.values(o).map(text=>[who,text]))
 const rooms=Object.values(levelLines)
-export const elfRooms=rooms.flatMap(r=>[...r.taunt,...r.capture,...r.rescue,...r.swarm])
+export const elfRooms=rooms.flatMap(r=>[...r.taunt,...r.capture,...r.rescue,...r.swarm,...Object.values(r.more||{}).flat(),...girlLines(r).map(l=>l[1])])
 export const santaRooms=rooms.flatMap(r=>[r.santa.start,...r.santa.bag,r.santa.win].filter(Boolean))
 const size=a=>a.reduce((n,s)=>n+s.length,0)
 export const parts=[
@@ -72,6 +74,10 @@ if(process.argv[1]?.endsWith('voice-script.mjs')){
  for(const [name,list] of parts)console.log(name,list.length,'lines',size(list),'credits')
  console.log('TOTAL',parts.reduce((n,p)=>n+p[1].length,0),'lines',parts.reduce((n,p)=>n+size(p[1]),0),'credits')
 }
+// How Santa says his room lines (start, two while bagging, the win). Manny wants him angry and fed up, and quiet near the sleeping children.
+const santaMood={cellar:['exasperated','angry','shouting','exasperated'],workshop:['exasperated','angry','angry','exasperated'],parlor:['shouting','exasperated','angry','smug'],
+ kitchen:['exasperated','angry','exasperated','smug'],stairs:['exasperated','angry','angry','exasperated'],bathroom:['exasperated','angry','angry','smug'],
+ bedroom:['whispering','whispering','whispering','whispering'],attic:['exasperated','angry','angry','smug'],chimney:['exasperated','angry','exasperated','smug'],rooftop:['shouting','angry','angry']}
 // What one recording session covers: `jobs('intro','cellar')`. Ids are the file names under assets/audio/lines/.
 const bossOf={cellar:'cole',workshop:'bear',parlor:'ned',kitchen:'crumble',stairs:'twins',bathroom:'bubbles',bedroom:'king',attic:'granny',chimney:'sooty',rooftop:'kevin'}
 export function jobs(...wanted){
@@ -79,8 +85,10 @@ export function jobs(...wanted){
   if(id==='yells')return yells.map((text,i)=>({id:'yells/crew'+i,who:'crew',text}))
   if(id==='intro')return intro.filter(l=>!l[3]).map(([,who,text],i)=>({id:'intro/'+i,who,text}))
   const l=levelLines[id],said=[...new Set(levels[id].rallies.flatMap(r=>r.say))],list=(part,who,a)=>a.map((text,i)=>({id:id+'/'+part+i,who,text}))
-  return [...list('boss',bossOf[id],bosses[bossOf[id]].lines),...list('elf','elf',[...l.taunt,...l.capture,...l.rescue,...l.swarm]),
-   ...list('santa','santa',[l.santa.start,...l.santa.bag,l.santa.win].filter(Boolean)),
+  return [...list('boss',bossOf[id],bosses[bossOf[id]].lines),...list('elf','elf',[...l.taunt,...l.capture,...l.rescue,...l.swarm,...Object.values(l.more||{}).flat()]),...girlLines(l).map(([who,text])=>({id:id+'/'+who+0,who,text})),
+   // Remarks about each basement room. Not approved yet.
+   ...list('quip','elf',(l.rooms||[]).flat()),
+   ...list('santa','santa',[l.santa.start,...l.santa.bag,l.santa.win].filter(Boolean).map((text,i)=>`[${santaMood[id][i]}] ${text}`)),
    ...list('kevin','kevin',said.filter(s=>s[0]!=='+'&&kevinLine(s)<0).map(tell)),...list('crew','crew',said.filter(s=>s[0]==='+').map(s=>tell(s.slice(1))))]
  })
 }

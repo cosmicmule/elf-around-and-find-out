@@ -16,7 +16,7 @@ Read [CLAUDE.md](CLAUDE.md) first. It is the single handoff for every agent (Cla
 
 | Agent | Task | Files |
 | --- | --- | --- |
-| none | | |
+| Codex | Cream towel ends | basement-1.png and AVIF |
 
 ## Handover, 2026-12-17
 

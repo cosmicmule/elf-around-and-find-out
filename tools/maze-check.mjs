@@ -18,10 +18,10 @@ for(const d of workshop.doors)for(const e of ends(d)){
 }
 // Every room can be reached, and every room has a way on to the stage.
 const reach=from=>{const seen=new Set([from]),q=[from];while(q.length)for(const n of links.get(q.pop())||[])if(!seen.has(n)){seen.add(n);q.push(n)}return seen}
-assert.equal(reach(0).size,8);for(let i=0;i<8;i++)assert.ok(reach(i).has(7),'room '+i+' leads on')
+assert.equal(reach(0).size,9);for(let i=0;i<9;i++)assert.ok(reach(i).has(8),'room '+i+' leads on')
 for(const id of Object.keys(modes)){
  const g=fresh(id),home=new Map(g.enemies.map(e=>[e,roomAt(workshop,e.x)]));g.max=g.hp=99
- for(let r=0;r<8;r++){Object.assign(g.player,{x:r*640+320,y:100,vy:0});for(const a of workshop.ambushes)g.sprung.add(a);for(let i=0;i<900;i++){g.hp=99;step(g,1,i%40<20?'KeyD':'KeyA')}}
+ for(let r=0;r<9;r++){Object.assign(g.player,{x:r*640+320,y:100,vy:0});for(const a of workshop.ambushes)g.sprung.add(a);for(let i=0;i<900;i++){g.hp=99;step(g,1,i%40<20?'KeyD':'KeyA')}}
  for(const e of g.enemies)assert.equal(roomAt(workshop,e.x),home.get(e),id+' elf stays in its room')
  assert.equal(g.carried+g.items.length+g.enemies.filter(e=>e.carrying).length,9)
 }

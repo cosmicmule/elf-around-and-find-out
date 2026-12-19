@@ -208,7 +208,7 @@ for(const l of cellar.platforms)if(l.y>100)l.brittle=true
 // The id, files and voices keep the old name `workshop`. Eight rooms, each one screen wide, joined by pairs of
 // toy doors that share a picture. The bear's paw prints lead to the door that goes on. The others loop back, hide a prize or spring a jack.
 const R=(r,list)=>list.map(([x,y,w,more])=>({x:x+r*640,y,w,...more})),D=(toy,r,x,y,r2,x2,y2,more)=>({toy,x:r*640+x,y,to:{x:r2*640+x2,y:y2},...more}),J=(toy,r,x,y)=>({toy,x:r*640+x,y,trick:true})
-export const workshop={
+const basement={
  id:'workshop',name:'Family Basement',rooms:8,width:5120,top:-90,end:5760,boss:'bear',weapon:'gumdrop',arena:{x:5120,y:floor,w:640},exit:{x:5715,y:floor,kind:'stairs',look:'workshop'},
  shop:{x:3500,y:floor},cookie:{x:1810,y:66},jobs:true,start:{x:62,y:floor},
  platforms:[
@@ -235,7 +235,7 @@ export const workshop={
  stash:[{x:1500,y:90},{x:1780,y:187},{x:1610,y:137},{x:3870,y:187}],
  belts:[{x:750,w:170,v:-62},{x:990,w:170,v:58},{x:830,w:90,v:40,y:187}],
  ambushes:[{x:2890,waves:[[5,2]]}],
- signs:[{x:190,say:['E  OPENS DOORS','FOLLOW THE BEAR PAWS']},{x:470,say:['RATTLING DOORS BITE']},{x:1500,say:['ELVES ONLY!']},{x:4930,say:['BOSS AHEAD ▶']}],
+ signs:[{x:470,say:['RATTLING DOORS BITE']},{x:1500,say:['ELVES ONLY!']},{x:4930,say:['BOSS AHEAD ▶']}],
  checks:[{x:745,y:floor},{x:2030,y:floor},{x:3340,y:floor},{x:3990,y:floor},{x:4600,y:floor}],
  traps:[
   {kind:'roller',from:1236,to:800,y:floor,speed:105,period:6,skin:'weight'},
@@ -358,6 +358,17 @@ export const bedroom={
  spawns:[K(3,640,120),K(6,800),K(2,840,187),K(1,970,137,'snow'),K(4,1480,145),K(5,1630,187),K(3,1870,95,'bow'),K(6,1860),K(1,2170,110,'snow'),K(2,2680,187),K(5,2810,137),K(4,2940),
   K(3,3310,180),K(6,3480),K(1,3740,120,'snow'),K(2,3730),K(5,4120,187),K(3,4240,132,'bow'),K(4,4420),K(1,4690,110,'snow'),K(6,4950)]
 }
+// Manny, 2026-12-19: the level starts in the garage, so it is played and not only walked through. It is one more room in
+// front, so everything written for the basement above moves one room to the east.
+const ROOM=640,east=o=>({...o,...Object.fromEntries(['x','from','to'].filter(k=>typeof o[k]==='number').map(k=>[k,o[k]+ROOM])),...(o.to?.x?{to:east(o.to)}:{})})
+export const workshop={...basement,rooms:9,calm:0,width:basement.width+ROOM,end:basement.end+ROOM,...Object.fromEntries(['arena','exit','shop','cookie'].map(k=>[k,east(basement[k])])),
+ ...Object.fromEntries(['stash','belts','ambushes','checks','traps','spills','drops','rallies'].map(k=>[k,basement[k].map(east)])),
+ platforms:[...R(0,[[215,187,100],[335,137,100],[455,90,100]]),...basement.platforms.map(east)],
+ doors:[D('kite',0,580,floor,1,60,floor,{paws:true}),...basement.doors.map(east)],
+ paws:[{x:120,to:550,n:9},...basement.paws.map(east)],
+ signs:[{x:150,say:['E  OPENS DOORS','FOLLOW THE BEAR PAWS']},...basement.signs.map(east)],
+ spawns:[K(2,400),K(5,385,137),...basement.spawns.map(east)],
+ toys:()=>basement.toys().map(east)}
 // Shelves in a boss arena wear out under Santa, break and grow back, so nobody can hide up there (Manny, 2026-12-18).
 for(const level of [parlor,kitchen,workshop,attic,rooftop]){
  const a=level.arena

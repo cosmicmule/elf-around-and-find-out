@@ -6,9 +6,10 @@ import {paint,house,parlor,ready,drawTrees} from './route.js'
 import {santa,elf,gift,cap,sack,flap} from './sprites.js'
 import {stages} from './stages.js'
 import {W,H} from './view.js'
-import {sprite} from './cellar.js'
+import {landing,landingReady,HIT} from './landing.js'
 import {stamp,pic} from './pics.js'
 import {yardAlive,shopAlive,valleyAlive,roomAlive,hearthAlive,houseAlive} from './alive.js'
+import {hitch} from './sleigh.js'
 import {christmasSleigh,sleighReady,sleighLost} from './santas-sleigh.js'
 // One place to change the lettering of captions and speech bubbles.
 export const FONT='Fredoka,sans-serif'
@@ -160,7 +161,7 @@ export function megaphone(c,talk,t){
 // The sleigh, cut out of the house painting. (x, y) is where the runners rest.
 // Santa's own sleigh, waiting on the roof. Every scene on the roof shows this one.
 export function parkedSleigh(c,t,y){
- if(sleighReady())christmasSleigh(c,104,y,212,t);else if(sleighLost())sleigh(c,92,y,1.1)
+ if(sleighReady()){hitch(c,104,y,212,t,false);christmasSleigh(c,104,y,212,t)}else if(sleighLost())sleigh(c,92,y,1.1)
 }
 export function sleigh(c,x,y,k,a=0){
  if(pic('rig')&&pic('rig-front')){
@@ -205,6 +206,7 @@ const call=[[5.3,5]],unroll=after(call)+.1,demands=chain(unroll+.5,[6,7,8,9,10,1
 const load=[[.6,17]],peeking=after(load)+.1
 const leap=[[2.1,20]],shouted=[[Math.max(3.5,after(leap)+.1),19]]
 const hush=[[.3,21]],bare=Math.max(2.9,after(hush)+.2),empty=[[bare+.2,22]]
+const bonked=2.9+long(26)+.35 // The last lump of coal lands on his hat once he has had his say.
 const plot={
  pole:{len:after(moan)+.6,say:[...opening,...moan],warp:[[indoors,2.9]]},
  straw:{len:shades+MEGA+1.1,say:[...mug,...single,...enough],warp:[[plop-.8,.7],[plop,1.5],[shades,3.3]]},
@@ -214,7 +216,7 @@ const plot={
  sleep:{len:after(empty)+.5,say:[...hush,...empty],warp:[[bare,2.9]]},
  lights:{len:4.2,say:[[.1,23],[2.5,24]]},
  home:{len:7.4,say:[]},
- fall:{len:2.9+long(26)+.5,say:[[.05,25],[2.9,26]]}
+ fall:{len:2.9+long(26)+1.5,say:[[.05,25],[2.9,26]]}
 }
 function bend(id,t){
  let [a,b]=[0,0]
@@ -327,6 +329,7 @@ const art={
   if(sleighReady()){
    // It bobs in the air, then the body dips and bounces on its springs where the runners stop.
    const down=t-1.7,bob=land?0:Math.sin(t*7)*3*Math.min(1,(1-u)*4)
+   hitch(c,x,y+bob,212,t,!land)
    christmasSleigh(c,x,y+bob,212,t,{a:land?0:.16*(1-u),sway:land?Math.exp(-down*1.5):1,drop:land?Math.abs(Math.sin(down*13))*34*Math.exp(-down*4.5):0,rider:land?null:rider})
   }else{
    if(!land)rider()
@@ -402,7 +405,9 @@ const art={
   }
   snow(c,t,90)
  },
- fall(c,t){
+ fall(c,t,s){
+  // Out of the chute and into the coal (src/landing.js). The shaft before it and the plain room are drawn here.
+  if(t>HIT-.8&&landingReady()){landing(c,t,{talk:s.talk,bonk:bonked});return}
   const {rect}=paint(c),y=t*900
   rect(0,0,W,H,'#1a0d18')
   for(let j=-1;j<26;j++)for(let x=170-(j&1)*15;x<470;x+=30){const a=j*15-y%30,l=Math.max(170,x),r=Math.min(470,x+28);if(r>l){rect(l,a,r-l,13,(x+j)%4?'#5a2c2e':'#6b3634');rect(l,a,r-l,1,'#8d4a42')}}
@@ -412,13 +417,6 @@ const art={
   // Past the fireplace and all the way down the coal chute into the cellar (Manny, 2026-12-18).
   if(t>2.2){
    const u=clamp((t-2.2)/.5)
-   const im=sprite('fall')
-   if(im){
-    // The landing shakes the picture, then settles.
-    const k=(1-u)*5;c.save();c.imageSmoothingEnabled=true;c.translate(Math.sin(t*70)*k,Math.cos(t*83)*k);c.drawImage(im,-6,-4,W+12,H+8);c.restore()
-    c.globalAlpha=(1-u)*.8;rect(0,0,W,H,'#fff');c.globalAlpha=1
-    return
-   }
    rect(0,0,W,H,'#120e16')
    for(let i=0;i<46;i++){const x=i*14,h=30+Math.abs(Math.sin(i*1.7))*40;rect(x,H-h,13,h,i%2?'#2c2838':'#3d3650')}
    c.save();c.translate(320,H-58);c.scale(2.3,2.3);santa(c,0,20,1,-1,true,t,'blaster',3);c.restore()
@@ -443,7 +441,7 @@ export class Intro{
   if(id==='roof'){this.at(.1,'dash');this.at(1.7,'thud');for(let n=0;n<6;n++)this.at(2.2+n*.38,'boing')}
   if(id==='lights')for(let n=0;n<4;n++)this.at(.5+n*.62,'clank')
   if(id==='home'){this.at(1.5,'paper');this.at(2.2,'paper');this.at(2.9,'santa');this.at(6.1,'dash')}
-  if(id==='fall'){this.at(.05,'theft');this.at(2.2,'thud')}
+  if(id==='fall'){this.at(.05,'theft');this.at(HIT,'thud');this.at(HIT+.65,'thud');this.at(bonked,'clank')}
  }
  // `s` carries who is speaking: {talk, words}.
  draw(c,s){

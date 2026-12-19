@@ -4,16 +4,17 @@ from subprocess import run
 import json, urllib.request
 root = Path(__file__).resolve().parents[1]
 raw, out = root / 'art/auditions/santa', root / 'assets/audio/santa'
+# [Notes] tell Eleven v3 how to say it. The last delivery and winning lines stay cheerful and keep their first takes.
 LINES = [
-    "I got you, you little bad, bad elf!",
-    "Into the sack, you naughty little pickle!",
-    "Nighty night, jingle britches!",
-    "Tell the North Pole jail I said hello!",
-    "Hey! Get back here with that present!",
-    "Ow! Right in the cookies!",
-    "Oh, candy canes. Here they all come!",
+    "[exasperated] I got you, you little bad, bad elf!",
+    "[angry] Into the sack, you naughty little pickle!",
+    "[angry] Nighty night, jingle britches!",
+    "[exasperated] Tell the North Pole jail I said hello!",
+    "[shouting] Hey! Get back here with that present!",
+    "[shouting] Ow! Right in the cookies!",
+    "[exasperated] Oh, candy canes. Here they all come!",
     "Special delivery! Merry Christmas!",
-    "All right, you little troublemakers. Santa's home!",
+    "[angry] All right, you little troublemakers. Santa's home!",
     "Ho ho ho! Christmas is saved!",
 ]
 FILTER = ('aresample=44100,asetrate=39290,aresample=44100,atempo=42000/39290,highpass=f=65,'
@@ -26,7 +27,7 @@ for i, text in enumerate(LINES):
         key = (Path.home() / '.config/seasons-beatings/elevenlabs.key').read_text().strip()
         req = urllib.request.Request(
             'https://api.elevenlabs.io/v1/text-to-speech/nPczCjzI2devNBz1zQrb?output_format=mp3_44100_128',
-            data=json.dumps({'text': text, 'model_id': 'eleven_v3', 'voice_settings': {'stability': .5}}).encode(),
+            data=json.dumps({'text': text, 'model_id': 'eleven_v3', 'voice_settings': {'stability': 0}}).encode(),
             headers={'xi-api-key': key, 'Content-Type': 'application/json'})
         with urllib.request.urlopen(req, timeout=90) as res:
             take.write_bytes(res.read())

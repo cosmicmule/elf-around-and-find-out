@@ -18,9 +18,9 @@ function fork(g){
  return f
 }
 // The way through the toy workshop: the door to take in each room.
-const way=[['star',0],['train',1],null,['duck',3],['ball',4],['moon',5],['bear',6],null].map(w=>{if(!w)return;const d=workshop.doors.find(d=>d.toy===w[0]&&!d.trick&&[d,d.to].some(e=>roomAt(workshop,e.x)===w[1])),e=[d,d.to].find(e=>roomAt(workshop,e.x)===w[1]);return {d,x:e.x,y:e.y}})
-way[2]={d:workshop.doors.find(d=>d.toy==='drum'&&!d.trick),x:2*640+60,y:244}
-const order=[0,1,1.5,2,3,3.5,4,5,6]
+const way=[['kite',0],['star',1],['train',2],null,['duck',4],['ball',5],['moon',6],['bear',7],null].map(w=>{if(!w)return;const d=workshop.doors.find(d=>d.toy===w[0]&&!d.trick&&[d,d.to].some(e=>roomAt(workshop,e.x)===w[1])),e=[d,d.to].find(e=>roomAt(workshop,e.x)===w[1]);return {d,x:e.x,y:e.y}})
+way[3]={d:workshop.doors.find(d=>d.toy==='drum'&&!d.trick),x:3*640+60,y:244}
+const order=[0,1,2,2.5,3,4,4.5,5,6,7]
 const bouncy=[['KeyD','KeyW'],['KeyW'],['KeyA','KeyW']]
 const moves=[[],['KeyD'],['KeyA'],['KeyD','Space'],['KeyA','Space'],['Space'],['KeyD','ShiftLeft'],['KeyS'],['KeyD','KeyS'],['KeyA','KeyS']]
 const steer=[[],['KeyW'],['KeyS'],['KeyD'],['KeyA'],['KeyW','KeyD'],['KeyS','KeyD'],['KeyW','KeyA'],['KeyS','KeyA'],['KeyW','ShiftLeft'],['KeyS','ShiftLeft']]

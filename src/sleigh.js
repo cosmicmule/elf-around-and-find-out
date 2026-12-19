@@ -1,5 +1,6 @@
 // The last level starts in the air. The sleigh flies by itself over the town while Santa steers it with WASD and fires ribbons.
 // Elves in wooden toy planes rob him, throw snowballs and dive at him. Then he lands on Kevin's roof and walks.
+import {christmasSleigh,sleighReady} from './santas-sleigh.js'
 import {picture} from './picture.js'
 import {pic,stamp} from './pics.js'
 import {hurt} from './hazards.js'
@@ -136,6 +137,37 @@ function reindeer(c,rect,t,run=true){
 export function drawBalloon(c,x,y,w,front=false){
  const k=w/280,cut=front?338:0
  return stamp(c,'balloon',0,cut,280,420-cut,x-w/2,y-(420-cut)*k,w,(420-cut)*k)
+}
+// Santa's own sleigh is the one from the intro (Manny, 2026-12-19). Kevin keeps the older one, `drawRig`.
+// The seat is at (x, y). Codex's reindeer (art/rooftop/reindeer.png) pulls it: cells 0 to 5 gallop, 6 and 7 stand.
+export function santasRig(c,x,y,t,flying=true,front=false){
+ if(!sleighReady()){drawRig(c,x,y,t,flying,front);return}
+ const {rect}=paint(c),bob=flying?Math.sin(t*4)*1.5:0
+ c.save();c.translate(Math.round(x),Math.round(y+bob))
+ if(!front){
+  if(flying)for(let i=0;i<12;i++){const u=(t*1.4+i/12)%1;c.globalAlpha=1-u;rect(-62-u*70,2+Math.sin(i*7+t*3)*9+u*8,3,3,i%2?'#ffe374':'#fff')}c.globalAlpha=1
+  drawReindeer(c,-7,14,t,flying)
+ }
+ christmasSleigh(c,-7,14,125,t,{sway:flying?.5:0,half:front?'front':'back'});c.restore()
+}
+// The same team for a sleigh of another size, as the cutscenes draw it.
+export function hitch(c,x,y,w,t,flying=true){c.save();c.translate(x,y);c.scale(w/125,w/125);drawReindeer(c,0,0,t,flying);c.restore()}
+// The reindeer, its rope and its nose, for a sleigh 125 wide whose runners rest at (x, y).
+export function drawReindeer(c,x,y,t,flying=true){
+ if(!pic('reindeer'))return false
+ // Standing, it breathes and now and then lowers its head. Galloping, it rises as the legs gather, half a second a stride.
+ const stride=t*Math.PI*4,rest=t%4.6>3.1,cell=flying?Math.floor(t*12)%6:rest?7:6,lift=flying?Math.sin(stride)*2.2:0,lean=flying?Math.sin(stride+.9)*.035:0,breath=flying?1:1+Math.sin(t*2.4)*.009
+ const left=71,foot=y,hx=x+left+10,hy=foot-37.7+lift // Where the rope meets the harness.
+ c.save()
+ // The rope runs from the curl of the sleigh to the ring and ripples in the wind.
+ const ax=x+49,ay=y-43,sag=flying?9+Math.sin(t*7)*3:13+Math.sin(t*1.5)*.6,mx=(ax+hx)/2+(flying?Math.sin(t*9)*1.5:0),my=(ay+hy)/2+sag
+ c.lineCap='round';for(const [w,col] of [[3.4,'#24152a'],[1.8,'#a8201f'],[.7,'#ffcf5a']]){c.lineWidth=w;c.strokeStyle=col;c.beginPath();c.moveTo(ax,ay);c.quadraticCurveTo(mx,my,hx,hy);c.stroke()}
+ c.translate(hx,hy);c.rotate(lean);c.translate(0,37.7);c.scale(1,breath);c.translate(0,-37.7)
+ stamp(c,'reindeer',cell*300,0,300,270,-10,-48.3,100,90)
+ // The nose glows softly, and the light goes wherever the head goes.
+ const nx=78,ny=cell===7?-21.4:-24.3,pulse=.5+.5*Math.sin(t*3.2),r=11+pulse*5,g=c.createRadialGradient(nx,ny,1,nx,ny,r)
+ g.addColorStop(0,'rgba(255,90,80,'+(.5+pulse*.3)+')');g.addColorStop(.45,'rgba(255,50,60,'+(.2+pulse*.14)+')');g.addColorStop(1,'rgba(255,40,60,0)')
+ c.fillStyle=g;c.fillRect(nx-r,ny-r,r*2,r*2);c.restore();return true
 }
 export function drawRig(c,x,y,t,flying=true,front=false){
  const {rect,glow}=paint(c),bob=flying?Math.sin(t*4)*1.5:0,name=front?'rig-front':'rig'

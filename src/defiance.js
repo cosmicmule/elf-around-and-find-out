@@ -1,5 +1,5 @@
 // Beaten bosses never say sorry (Manny, 2026-12-19). `tied` is shouted as the last ribbon goes on, `bag` comes from inside the sack.
-// Shown as speech bubbles until they are recorded: tools/voice-script.mjs records these words as lines 7 (bag) and 8 (tied) of each boss.
+// All recorded. Changed words are bubbles only until they are recorded again: tools/voice-script.mjs has them as lines 7 (bag) and 8 (tied) of each boss.
 export const defiance={
  cole:{tied:"You can tie up Cole, but you can't tie up the cause!",bag:'Fine. But the sack had better have a stool!'},
  bear:{tied:'You can wrap me, but you can never return me!',bag:'Please keep... my receipt...'},

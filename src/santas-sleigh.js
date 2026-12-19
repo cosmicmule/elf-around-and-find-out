@@ -11,6 +11,14 @@ const hash=i=>{const s=Math.sin(i*91.7)*43758.5;return s-Math.floor(s)}
 export const sleighReady=()=>names.map(pic).every(Boolean)
 // The older sleigh stands in only when a picture cannot be had, never while one is still on its way.
 export const sleighLost=()=>names.map(fetchPic).some(im=>im?.complete&&!im.naturalWidth)
+// On the roof the sleigh is small, so each big layer is shrunk once, in halves to keep the gold crisp.
+const tiny={}
+function small(name){
+ const im=pic(name);if(tiny[name]?.from===im)return tiny[name]
+ let from=im,w=im.naturalWidth,h=im.naturalHeight
+ while(w>420){const m=document.createElement('canvas');m.width=w=Math.max(420,Math.round(w/2));m.height=h=Math.round(w*1024/1536);const c=m.getContext('2d');c.imageSmoothingQuality='high';c.drawImage(from,0,0,w,h);from=m}
+ from.from=im;return tiny[name]=from
+}
 // A soft glow for each colour, painted once.
 function halo(i){
  if(halos[i])return halos[i]
@@ -20,16 +28,19 @@ function halo(i){
 }
 // (x, y) is where the runners rest and `w` the width of the whole picture on screen. `sway` is how hard the sleigh is
 // moving, `drop` how far the body sinks on its springs, and `rider` draws whoever sits behind the near side.
-export function christmasSleigh(c,x,y,w,t,{a=0,sway=0,drop=0,rider}={}){
+export function christmasSleigh(c,x,y,w,t,{a=0,sway=0,drop=0,rider,half}={}){
+ // `half` draws only the far side ('back') or only the near side ('front'), for a rider drawn elsewhere.
+ const fine=w<150,look=name=>fine?small(name):pic(name)
  const open=()=>{c.save();c.translate(Math.round(x),Math.round(y));c.rotate(a);c.scale(w/1536,w/1536);c.translate(-775,-872)}
- const layer=(name,dy=drop)=>c.drawImage(pic(name),0,dy,1536,1024)
- const soft=c.imageSmoothingEnabled,quality=c.imageSmoothingQuality;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high'
- open();layer('sleigh-runners',0);layer('sleigh-back');c.restore()
+ const layer=(name,dy=drop)=>c.drawImage(look(name),0,dy,1536,1024)
+ const soft=c.imageSmoothingEnabled,quality=c.imageSmoothingQuality;c.imageSmoothingEnabled=true;c.imageSmoothingQuality=fine?'low':'high'
+ if(half!=='front'){open();layer('sleigh-runners',0);layer('sleigh-back');c.restore()}
+ if(half==='back'){c.imageSmoothingEnabled=soft;c.imageSmoothingQuality=quality;return}
  if(rider){c.imageSmoothingEnabled=soft;rider();c.imageSmoothingEnabled=true}
  open();layer('sleigh-gifts');layer('sleigh-front')
  // The garland stirs in narrow strips.
- const garland=pic('sleigh-garland'),k=garland.naturalWidth/1536,stir=u=>drop+Math.sin(t*(2+sway*6)+u*.012)*(1.5+sway*5)
- for(let u=120;u<1230;u+=15)c.drawImage(garland,u*k,0,15*k,garland.naturalHeight,u,stir(u),15.5,1024)
+ const garland=look('sleigh-garland'),tall=garland.naturalHeight||garland.height,wide=fine?45:15,k=(garland.naturalWidth||garland.width)/1536,stir=u=>drop+Math.sin(t*(2+sway*6)+u*.012)*(1.5+sway*5)
+ for(let u=120;u<1230;u+=wide)c.drawImage(garland,u*k,0,wide*k,tall,u,stir(u),wide+.5,1024)
  const lamps=pic('sleigh-lights'),cell=lamps.naturalHeight
  bulbs.forEach(([u,v,color],i)=>{ // Each bulb keeps its own time, fading between lit and dim.
   const on=Math.max(0,Math.min(1,.62+.75*Math.sin(t*(1.5+hash(i)*2)+hash(i+20)*7)))

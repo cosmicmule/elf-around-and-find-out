@@ -1,5 +1,5 @@
 import {quicken,ELF_TEMPO} from './tempo.js'
-import {spoken,line,linesOf,pitches} from './speech.js'
+import {spoken,settle,line,linesOf,pitches} from './speech.js'
 export const lines=[
  "I'm not a present!",
  "I want my lawyer!",
@@ -84,7 +84,10 @@ export class Captures{
   this.reset()
  }
  // Called when a room starts, with what people say there.
- enter(words,part){this.part=part;this.words=words&&{...words,bag:words.santa.bag};this.unsaid={}}
+ enter(words,part){this.part=part;settle(part);this.words=words&&{...words,bag:words.santa.bag}
+  for(const kind in words?.more)this.words[kind]=[...words[kind],...words.more[kind]]
+  this.unsaid={}
+ }
  // Kevin has the floor while he chants. Between chants the elves speak rarely.
  quiet(){return !this.chatty&&!!this.hush?.()}
  free(kind,gap){
@@ -125,8 +128,8 @@ export class Captures{
  }
  has(text){const l=spoken(text);return !!l&&!!this.clips.get(l.id)}
  // Plays a recorded line. Returns false when it has no voice yet.
- speak(text,who=null,{santa=false,words,voice=0}={}){
-  const l=spoken(text);let clip=l&&this.clips.get(l.id)
+ speak(text,who=null,{santa=false,words,voice=0,kind='',l=spoken(text,kind)}={}){
+  let clip=l&&this.clips.get(l.id)
   if(!clip)return false
   let rate=1
   if(l.who==='elf'){if(!clip[voice])voice=0;rate=pitches[voice];clip=clip[voice]}
@@ -138,7 +141,7 @@ export class Captures{
  // One line of the story, whatever else is being said.
  tell(id,words){
   this.reset();const l=line(id);this.teller=l.who
-  if(!this.speak(l.text,null,{santa:l.who==='santa',words}))this.show(words??l.text,null,l.who==='santa')
+  if(!this.speak(l.text,null,{santa:l.who==='santa',words,l}))this.show(words??l.text,null,l.who==='santa')
  }
  // A tied elf's yell. It only sounds when nobody else is talking, is never cut off, and the next line waits for it.
  // Returns false when there is nothing to hear, so that no silent bubble shows.
@@ -157,14 +160,14 @@ export class Captures{
   if(this.active?.addEventListener)this.active.addEventListener('ended',()=>setTimeout(then,20));else if(this.active)this.active.then=then;else then()
  }
  // Kevin's new chants and the crew's answers. The chant draws its own caption.
- chant(say,who){if(!this.active&&!this.cry&&!this.waiting.length)this.speak(say,who,{words:'',voice:who?.voice??0})}
+ chant(say,who){if(!this.active&&!this.cry&&!this.waiting.length)this.speak(say,who,{words:'',voice:who?.voice??0,kind:say[0]==='+'?'crew':'kevin'})}
  // A boss only talks when nobody else does.
  defy(text,who){
   if(this.active||this.cry||this.waiting.length)return false
-  if(!this.speak(text,who))this.show(text.replace(/\[.*?\]\s*/g,''),who)
+  if(!this.speak(text,who,{voice:who?.voice??0}))this.show(text.replace(/\[.*?\]\s*/g,''),who)
   return true
  }
- heckle(text,who,words){return !this.active&&!this.cry&&!this.waiting.length&&this.speak(text,who,{words})}
+ heckle(text,who,words){return !this.active&&!this.cry&&!this.waiting.length&&this.speak(text,who,{words,kind:'boss'})}
  load(){
   const c=this.mixer.ctx
   if(!c||this.loading)return
@@ -263,10 +266,14 @@ export class Captures{
   const i=this.previous[key]=pool.pop()
   this.play(this.buffers[voice][i]??source[i],lines[i],e)
  }
- // A line written for this room (src/level-lines.js), about half the time, if it has a voice. The girls keep to their own lines.
+ // A line written for this room (src/level-lines.js), if it has a voice: half the time in the cellar, four times in five elsewhere (Manny, 2026-12-19).
+ // Swarms stay at half, because the general line “Surround him!” calls in more elves. Santa’s bagging lines stay at half too. Holly, Ivy and Noel have one line each in a room, so they mix it half and half with their general ones.
  room(kind,voice){
+  const girl=voices[voice].solo
+  if(girl){const own=this.words?.girls?.[voices[voice].folder.slice(0,-1)]?.[kind];return own&&this.has(own)&&Math.random()<.5?own:null}
   const list=this.words?.[kind]?.filter(s=>this.has(s))
-  if(!list?.length||voices[voice].solo||Math.random()<.5)return null
+  // Among the sleeping children Santa only bags in a whisper.
+  if(!list?.length||!(kind==='bag'&&this.part==='bedroom')&&Math.random()<(this.part==='cellar'||kind==='bag'||kind==='swarm'?.5:.2))return null
   const left=this.unsaid[kind]?.length?this.unsaid[kind]:this.unsaid[kind]=[...list]
   return left.splice(Math.floor(Math.random()*left.length),1)[0]
  }

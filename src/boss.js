@@ -122,7 +122,7 @@ const brains={
   }else{b.side=null;go(b,'knit')}
  },
  // Kevin, at last. He throws laminated demands, shouts rings of sound through the megaphone, borrows a trick from each of
- // the other bosses, and takes Santa's sleigh for a joyride that always ends in the chimney.
+ // the other bosses, and takes an old sleigh for a joyride that always ends in the chimney.
  kevin(g,b,a,angry){
   const p=g.player
   const crossedNow=crossed(b);if(crossedNow>(b.crossed||0)){b.crossed=crossedNow;g.event('hazard','CROSSED OFF: '+list[crossedNow-1]+'!')}
@@ -173,8 +173,8 @@ const brains={
    }
    if(b.t>2.5){b.trick=(b.trick||0)+1;go(b,'ready')}
   }else if(b.state==='board'){
-   // He whistles for the sleigh at the nearest wall.
-   if(!b.shots){b.shots=1;b.dash=b.x<a.x+a.w/2?-1:1;g.event('hazard','HE IS STEALING THE SLEIGH! JUMP IT!')}
+   // He whistles for his old sleigh at the nearest wall.
+   if(!b.shots){b.shots=1;b.dash=b.x<a.x+a.w/2?-1:1;g.event('hazard','HE BROUGHT HIS OWN SLEIGH! JUMP IT!')}
    const x=b.dash<0?a.x+40:a.x+a.w-40
    b.x+=clamp(x-b.x,-300*g.dt,300*g.dt);b.dx=-b.dash
    if(b.t>1.5&&Math.abs(b.x-x)<3){b.combo=angry?3:2;g.event('dash');go(b,'joyride')}

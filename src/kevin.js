@@ -4,7 +4,7 @@ import {elf,flap} from './sprites.js'
 import {kevinLine,kevinTimes} from './elf-lines.js'
 import {spoken,canSay} from './speech.js'
 // Each line lasts as long as its clip, or long enough to read if it is not recorded.
-const span=say=>say[0]==='+'?Math.max(1.6,(spoken(say)?.seconds??1.5)+.3):Math.max(1.7,(kevinTimes[kevinLine(say)]??spoken(say)?.seconds??1.1+say.length*.045)+.3)
+const span=say=>say[0]==='+'?Math.max(1.6,(spoken(say,'crew')?.seconds??1.5)+.3):Math.max(1.7,(kevinTimes[kevinLine(say)]??spoken(say,'kevin')?.seconds??1.1+say.length*.045)+.3)
 function lineAt(say,t){let i=0;while(i<say.length&&t>=span(say[i]))t-=span(say[i++]);return i}
 const total=say=>say.reduce((n,s)=>n+span(s),0)
 export const beat=r=>r.spot.say[lineAt(r.spot.say,r.t)]

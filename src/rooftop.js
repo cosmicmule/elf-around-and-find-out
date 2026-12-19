@@ -5,7 +5,7 @@ import {picture} from './picture.js'
 import {paint,ready} from './route.js'
 import {rooftop} from './levels.js'
 import {CEILING} from './view.js'
-import {drawSky,drawRig} from './sleigh.js'
+import {drawSky,santasRig} from './sleigh.js'
 import {list,crossed} from './boss.js'
 import {pic,stamp,tile} from './pics.js'
 const ink='#1d1022',F=244,TO=rooftop.fly.to
@@ -55,7 +55,7 @@ export function drawRooftop(c,g,cam,t){
   const n=g.fight?crossed(g.fight):10,x=5352,y=-62,board=stamp(c,'list',0,0,528,432,x,y),top=board?30:18,gap=board?10.6:13;if(!board){rect(x-3,y-3,182,150,ink);rect(x,y,176,144,'#f7ebc8');rect(x,y,176,3,'#bfe9ff');rect(x+70,y-9,36,12,ink);rect(x+72,y-7,32,8,'#b9bfd4')}
   list.forEach((s,i)=>{c.font='bold 10px Fredoka,sans-serif';c.textAlign='left';c.fillStyle=i<n?'#b09a8a':'#7a2532';c.fillText((i+1)+'. '+s,x+(board?18:10),y+top+i*gap);if(i<n)rect(x+(board?16:8),y+top-4+i*gap,s.length*6+24,2,'#e8324a')})
  }
- // The sleigh waits where it landed, unless Kevin has borrowed it.
- if(g.sleigh?.landed&&!['board','joyride'].includes(g.fight?.state))drawRig(c,TO+90,F-10,t,false)
+ // Santa's sleigh waits where it landed. Kevin flies an older one.
+ if(g.sleigh?.landed)santasRig(c,TO+90,F-10,t,false)
  c.save();for(let i=0;i<70;i++){const s=i%5?1:2,x=cam+((i*71-cam*(.3+i%3*.35)+Math.sin(t+i)*12)%640+640)%640,y=CEILING+(i*47+t*(26+i%7*6))%360;rect(x,y,s,s,i%3?'#fff':'#c9d8ff')}c.restore()
 }

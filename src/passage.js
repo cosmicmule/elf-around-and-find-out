@@ -4,7 +4,7 @@ import {paint,net,parlor,house,ready} from './route.js'
 import {santa,elf} from './sprites.js'
 import {wall,parlorRooms} from './rooms.js'
 import {roofTop} from './intro.js'
-import {drawRig,drawBalloon} from './sleigh.js'
+import {santasRig,drawBalloon} from './sleigh.js'
 import {W,H} from './view.js'
 import {sprite} from './cellar.js'
 import {fetchShop,beyond} from './workshop.js'
@@ -24,7 +24,7 @@ export function drawExit(c,g,t){
  }
  // On the roof the way on is Santa's own sleigh.
  if(e.kind==='sleigh'){
-  drawRig(c,x-30,y-8,t,false)
+  santasRig(c,x-30,y-8,t,false)
   if(open){const bob=Math.round(Math.sin(t*6)*3);glow(x,y-30,60,'#ffb85066');for(let i=0;i<7;i++)rect(x-i,y-91-i+bob,i*2+1,1,'#ffe374');rect(x-2,y-104+bob,5,8,'#ffe374')}
   return
  }
@@ -43,8 +43,6 @@ export function drawExit(c,g,t){
  }
 }
 const FLOOR=292
-// The garage is drawn a little larger than the rooms, so its floor meets the one Santa walks on.
-const GARAGE=292/250
 // Height of the walking surface. Stairs climb between the two landings.
 function ground(kind,x){
  if(kind!=='stairs')return FLOOR
@@ -70,8 +68,6 @@ export class Passage{
   const fast=keys.has('KeyD')||keys.has('ShiftLeft')||keys.has('ShiftRight')
   this.x+=dt*(this.scene?fast?400:280:fast?235:165)
   const step=Math.floor(this.x/(this.scene?50:48));if(step!==this.step){this.step=step;this.foot=true}
-  if(this.scene&&this.x>OUT){this.scene=null;this.kind='garage';this.x=-24;this.turn=0;return false}
-  if(this.turn!==undefined)this.turn+=dt
   return this.x>(this.scene?OUT:W+26)
  }
  // Santa leaves the cellar up the stairs of Cole's den, in the same painting he fought in. The view climbs with him.
@@ -103,33 +99,19 @@ export class Passage{
   c.restore()
   for(let i=0;i<18;i++)rect((i*71+t*9)%W,(i*47+t*14)%H,1,1,'#e8d8ff')
  }
- // Up the cellar stairs, across the garage and down into the family's basement.
- garage(c){
-  const {rect,glow}=paint(c),t=this.t,den=beyond(),u=Math.max(0,Math.min(1,this.x/W)),w=W*GARAGE,x=-(w-W)*u
-  c.save();c.imageSmoothingEnabled=true;rect(0,0,W,H,'#2b3346');if(ready(den))c.drawImage(den,0,0,1920,1002,x,0,w,334*GARAGE)
-  glow(x+w/2,38,120+3*Math.sin(t*3),'#ffc45a44');c.imageSmoothingEnabled=false
-  // A lit doorway at the far end.
-  rect(W-52,FLOOR-128,60,130,ink);rect(W-48,FLOOR-124,60,124,'#7a4427');rect(W-42,FLOOR-118,60,118,'#ffcf7a');glow(W-12,FLOOR-60,120,'#ffb85088')
-  for(let i=0;i<22;i++)if(i%22<40){const q=(i*37+t*7)%190;rect(x+(206+(i*53)%236)*GARAGE,(50+q)*GARAGE*.28+34,2,2,'#ffffff55')}
-  const figure=(a,k,fn)=>{if(a>W+30)return;c.save();c.translate(Math.round(a),FLOOR+6);c.fillStyle='#1d102266';c.fillRect(-20,-2,40,4);c.scale(k,k);fn();c.restore()}
-  figure(this.x*1.12+150,1.25,()=>elf(c,0,0,1,true,t,false,0));figure(this.x,1.32,()=>santa(c,0,0,1,0,true,t,'blaster'))
-  const fade=Math.max(0,1-this.turn*3);if(fade)rect(0,0,W,H,'rgba(255,200,110,'+fade+')')
-  c.restore()
- }
  // Santa climbs in, the reindeer pull, and off they go after Kevin's balloon.
  takeoff(c){
   const t=this.t,up=Math.max(0,t-2),x=230+up*up*62,y=283-up*up*34-Math.max(0,up-.6)*10
   c.save();c.imageSmoothingEnabled=false;roofTop(c,t)
   const bx=430+t*22,by=110-t*7,{rect}=paint(c),art=drawBalloon(c,bx,by+48,58);if(!art)for(let i=0;i<8;i++){c.fillStyle=i%2?'#fff4d2':'#e8324a';c.beginPath();c.moveTo(bx,by+14);c.ellipse(bx,by,22,26,0,Math.PI*2*i/8,Math.PI*2*(i+1)/8);c.fill()}if(!art){rect(bx-9,by+34,18,12,ink);rect(bx-8,by+35,16,10,'#c98343')}
   c.save();c.translate(bx,by+36);c.scale(.8,.8);elf(c,0,0,-1,false,t,false,0);c.restore();drawBalloon(c,bx,by+48,58,true)
-  c.translate(x,y);c.rotate(-Math.min(.3,up*.2));c.scale(1.7,1.7);drawRig(c,0,0,t,up>0)
+  c.translate(x,y);c.rotate(-Math.min(.3,up*.2));c.scale(1.7,1.7);santasRig(c,0,0,t,up>0)
   if(t<1.5){c.restore();c.save();c.imageSmoothingEnabled=false;c.translate(Math.round(this.x),296);c.scale(2.2,2.2);santa(c,0,0,1,0,true,t,'blaster');c.restore();return}
-  c.save();c.translate(-4,-6);c.scale(1.2,1.2);santa(c,0,0,1,0,false,t,'blaster');c.restore();drawRig(c,0,0,t,up>0,true);c.restore()
+  c.save();c.translate(-4,-6);c.scale(1.2,1.2);santa(c,0,0,1,0,false,t,'blaster');c.restore();santasRig(c,0,0,t,up>0,true);c.restore()
  }
  draw(c){
   const {rect,glow,piece}=paint(c),t=this.t,{kind}=this
   if(this.scene){this.cellar(c);return}
-  if(kind==='garage'){this.garage(c);return}
   if(kind==='sleigh'){this.takeoff(c);return}
   c.save();c.imageSmoothingEnabled=false
   const backdrop=wall(parlorRooms,kind==='stairs'?1:0)

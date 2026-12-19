@@ -33,8 +33,8 @@ const extras={
   traps:[{kind:'cannon',x:420,y:-440,dir:-1,range:280,period:3.6},{kind:'jack',x:90,y:-80}]
  },
  workshop:{
-  spawns:[{voice:1,x:380,y:137},{voice:3,x:3800,y:137},{voice:5,x:4880,y:137}],
-  traps:[{kind:'jack',x:1060,y:187},{kind:'mallet',x:2430,period:3.4}]
+  spawns:[{voice:1,x:1020,y:137},{voice:3,x:4440,y:137},{voice:5,x:5520,y:137}],
+  traps:[{kind:'jack',x:1700,y:187},{kind:'mallet',x:3070,period:3.4}]
  },
  stairs:{
   spawns:[{voice:1,x:240,y:-420},{voice:3,x:240,y:-1000}],
@@ -98,11 +98,11 @@ export function crowd(level,base,total){
  }
  free.sort((a,b)=>level.tall?b.y-a.y||a.x-b.x:a.x-b.x||a.y-b.y)
  const added=[]
- // Closed rooms share the crowd evenly, so no single screen is overrun. Each newcomer stands where there is most space.
+ // Closed rooms share the crowd evenly, so no single screen is overrun. A calm room gets half. Each newcomer stands where there is most space.
  if(level.rooms){
   const room=e=>Math.floor(e.x/640),all=[...base]
   while(added.length<want&&free.length){
-   const open=[...new Set(free.map(room))],size=r=>all.filter(e=>room(e)===r).length,r=open.sort((a,b)=>size(a)-size(b)||a-b)[0]
+   const open=[...new Set(free.map(room))],size=r=>all.filter(e=>room(e)===r).length*(r===level.calm?2:1),r=open.sort((a,b)=>size(a)-size(b)||a-b)[0]
    const space=s=>Math.min(999,...all.filter(e=>room(e)===r).map(e=>Math.hypot(e.x-s.x,((e.y??floor)-s.y)*1.5)))
    const s=free.filter(s=>room(s)===r).sort((a,b)=>space(b)-space(a))[0]
    const e={voice:cast[added.length%cast.length],x:s.x,y:s.y};added.push(e);all.push(e);free.splice(free.indexOf(s),1)

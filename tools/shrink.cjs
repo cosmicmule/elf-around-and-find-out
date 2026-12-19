@@ -5,7 +5,7 @@ const fs=require('fs'),path=require('path'),{execFileSync}=require('child_proces
 process.chdir(path.join(__dirname,'..'))
 const all=process.argv.includes('--all')
 const folders=['rooms','cellar','workshop','stairs','bathroom','bedroom','parlor','kitchen','attic','rooftop','ending','intro','ui']
-const unused=['cellar/exit','cellar/map']
+const unused=['cellar/fall','cellar/exit','cellar/map']
 const art=['skyline','bedroom','pole','workshop','parlor','moonlit','flight','wordmark','boot-moonlit','boot-wordmark','concepts/house','concepts/roof','concepts/net',
  ...folders.flatMap(d=>fs.readdirSync('art/'+d).filter(f=>f.endsWith('.png')).map(f=>d+'/'+f.slice(0,-4)))].filter(n=>!unused.includes(n))
 const fresh=(from,to)=>!all&&fs.existsSync(to)&&fs.statSync(to).mtimeMs>=fs.statSync(from).mtimeMs

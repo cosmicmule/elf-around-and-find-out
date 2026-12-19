@@ -212,7 +212,7 @@ export const workshop={
  id:'workshop',name:'Family Basement',rooms:8,width:5120,top:-90,end:5760,boss:'bear',weapon:'gumdrop',arena:{x:5120,y:floor,w:640},exit:{x:5715,y:floor,kind:'stairs',look:'workshop'},
  shop:{x:3500,y:floor},cookie:{x:1810,y:66},jobs:true,start:{x:62,y:floor},
  platforms:[
-  // 0 Rec room. 1 Home gym.
+  // 0 Recreation room. 1 Home gym.
   ...R(0,[[110,187,100],[250,137,130],[430,187,100]]),...R(1,[[190,187,90],[340,90,110],[420,187,80],[530,137,84]]),
   // 2 Sweet cupboard, a dead end with prizes. 3 Model trains.
   ...R(2,[[130,187,100],[280,137,100],[440,90,120],[500,66,60,{secret:true}],[440,187,90]]),...R(3,[[90,187,100],[240,90,120],[200,137,60],[400,137,90],[500,187,80]]),
@@ -233,7 +233,7 @@ export const workshop={
  ],
  paws:[{x:120,to:550,n:9},{x:740,to:1130,n:7},{x:1180,to:1250,n:2,y:137},{x:2010,to:2160,n:4},{x:2172,to:2270,n:2,y:90},{x:2650,to:3110,n:8},{x:4170,to:4400,n:4},{x:4580,to:5080,n:9}],
  stash:[{x:1500,y:90},{x:1780,y:187},{x:1610,y:137},{x:3870,y:187}],
- belts:[{x:750,w:170,v:-62},{x:990,w:170,v:58}],
+ belts:[{x:750,w:170,v:-62},{x:990,w:170,v:58},{x:830,w:90,v:40,y:187}],
  ambushes:[{x:2890,waves:[[5,2]]}],
  signs:[{x:190,say:['E  OPENS DOORS','FOLLOW THE BEAR PAWS']},{x:470,say:['RATTLING DOORS BITE']},{x:1500,say:['ELVES ONLY!']},{x:4930,say:['BOSS AHEAD ▶']}],
  checks:[{x:745,y:floor},{x:2030,y:floor},{x:3340,y:floor},{x:3990,y:floor},{x:4600,y:floor}],
@@ -241,7 +241,7 @@ export const workshop={
   {kind:'roller',from:1236,to:800,y:floor,speed:105,period:6,skin:'weight'},
   {kind:'swing',x:2200,y:-90,len:200,arc:.5,rate:1.7},
   {kind:'cannon',x:4032,y:187,dir:1,range:300,period:3.8,offset:1,skin:'sock'},{kind:'mallet',x:4190,period:3,offset:.6,skin:'iron'},
-  {kind:'jack',x:4790},{kind:'jack',x:4990},{kind:'cannon',x:4685,y:187,dir:1,range:310,period:3.4}
+  {kind:'jack',x:4790},{kind:'jack',x:4990},{kind:'cannon',x:4685,y:187,dir:1,range:310,period:3.4,skin:'car'}
  ],
  spills:[{x:3960-10+90,w:70,skin:'suds'},{x:4260,w:80,skin:'suds'}],
  drops:[{x:1700,y:-14,period:3.2,offset:0,skin:'book'},{x:4860,y:-10,period:3,offset:.5,skin:'brick'}],

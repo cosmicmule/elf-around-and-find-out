@@ -283,6 +283,19 @@ function heckle(){
  else if(!loud&&!dizzy&&run.time>s.next){if(say(s.jokes[0])){s.jokes.push(s.jokes.shift());s.next=run.time+9+Math.random()*4}}
  s.was=dizzy;s.loud=loud
 }
+// In the basement somebody has a remark about every room, a moment after Santa walks in. One elf, and only if nobody else is talking.
+function quip(){
+ const all=level.rooms&&levelLines[level.id].rooms,p=run.player
+ if(!all||run.fight||run.cleared)return
+ const at=roomAt(level,p.x),s=run.quips??={said:{}}
+ if(s.at!==at){s.at=at;s.due=run.time+1.6}
+ if(s.due===null||run.time<s.due)return
+ if(run.time>s.due+6){s.due=null;return}
+ if(run.rally||captures.quiet()||run.hit>0)return
+ const who=run.enemies.filter(e=>!e.stun&&!e.carrying&&!e.help&&!e.wind&&roomAt(level,e.x)===at&&Math.abs(e.x-p.x)<300).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0]
+ const n=s.said[at]||0,lines=all[at]
+ if(who&&lines&&captures.defy(lines[n%lines.length],who)){s.said[at]=n+1;s.due=null}
+}
 // His last word from inside the sack, then Santa's remark.
 function sack(b){
  const last=defiance[b.kind]?.bag
@@ -501,7 +514,7 @@ function draw(){
  else if(run.nearBoss()){if(!voice?.boss&&!b.line)tag('E  BAG THE BOSS',p.x,p.y-68)} // The bar below says it too, so the label waits for his last words.
  else if(target)tag('AUTO-BAG',p.x,p.y-68)
  else if(run.nearShop())tag('E  ENTER SHOP',p.x,p.y-68)
- else if(run.nearDoor())tag('E  OPEN DOOR',p.x,p.y-72)
+ else if(run.nearDoor()&&!captures.santaTalks)tag('E  OPEN DOOR',p.x,p.y-72)
  else if(t<until&&!captures.subtitle)tag(notice,p.x,p.y-68,true)
  c.restore()
  drawNoise(c,run,H)
@@ -568,7 +581,7 @@ function step(now){
   if(shop){ui.firstChild.innerHTML='<div>'+pic('cookie','Cookies')+'<b>'+trip.cookies+'</b></div><div>MRS. CLAUS’S CUPBOARD</div><div>'+pic('cane','Candy canes')+'<b>'+trip.gear.candy+'</b></div>';ui.lastChild.textContent='A/D Browse · E Buy · Items last 30 seconds · Esc Leave'}
  }
  if(mode==='play'){
- run.update(dt,keys);heckle()
+ run.update(dt,keys);heckle();quip()
  const p=run.player
  if(p.moving)facing=p.facing
  const end=p.x>level.arena.x-40&&level.end||level.width

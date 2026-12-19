@@ -98,6 +98,17 @@ export function crowd(level,base,total){
  }
  free.sort((a,b)=>level.tall?b.y-a.y||a.x-b.x:a.x-b.x||a.y-b.y)
  const added=[]
+ // Closed rooms share the crowd evenly, so no single screen is overrun. Each newcomer stands where there is most space.
+ if(level.rooms){
+  const room=e=>Math.floor(e.x/640),all=[...base]
+  while(added.length<want&&free.length){
+   const open=[...new Set(free.map(room))],size=r=>all.filter(e=>room(e)===r).length,r=open.sort((a,b)=>size(a)-size(b)||a-b)[0]
+   const space=s=>Math.min(999,...all.filter(e=>room(e)===r).map(e=>Math.hypot(e.x-s.x,((e.y??floor)-s.y)*1.5)))
+   const s=free.filter(s=>room(s)===r).sort((a,b)=>space(b)-space(a))[0]
+   const e={voice:cast[added.length%cast.length],x:s.x,y:s.y};added.push(e);all.push(e);free.splice(free.indexOf(s),1)
+  }
+  return base.concat(added)
+ }
  for(let i=0;i<want&&free.length;i++){
   const s=free[Math.min(free.length-1,Math.floor((i+.5)*free.length/want))]
   added.push({voice:cast[i%cast.length],x:s.x,y:s.y})

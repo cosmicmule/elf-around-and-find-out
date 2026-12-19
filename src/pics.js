@@ -1,13 +1,14 @@
 // Codex's sprites, by name, or null while one is still loading. Sizes and rows are in ROADMAP.md.
 import {picture} from './picture.js'
 const art={},home={},folders={
- workshop:['bear','doors','box','ledge','belt','paw','candy','horse-trains','horse-quilt','horse-paint','horse-stage','horse-dollhouse','gear-steam-a','gear-steam-b','wheel-steam','gear-test-a','gear-test-b','wheel-test'],
- stairs:['twins','cocoa','marshmallows','tag','chute','frame'],
- bathroom:['bubbles','duck-ride','tub','duck','water','tap','rail','soap','roll','wheel-pipes-a','wheel-pipes-b','wheel-pipes-c','wheel-ship','hang-lamp','wash-jumpers','wash-boots'],
- bedroom:['hang-moon','hang-jupiter','hang-saturn','hang-neptune','hang-pluto','hang-earth','hang-star','hang-sun-a','hang-sun-b','rex-a','rex-b','bed','quilts','children','king','wardrobe','cushion','squeaky','pillow','feather','lava'],
- attic:['granny','lantern','web','spider','yarn','bell','fluff','horse-attic','horse-hats','horse-piano','gear-clocks','hang-shade-a','hang-shade-b','hang-tin-a','hang-tin-b','hang-moth-a','hang-moth-b','hang-granny-a','hang-granny-b','hang-banner'],
- parlor:['hang-fern-a','hang-fern-b','hang-garden-a','hang-garden-b','hang-barracks-a','hang-barracks-b','hang-shears-a','hang-shears-b','hang-sock-a','hang-sock-b','hang-sock-c'],
- kitchen:['hang-mesh-a','hang-mesh-b','pans-a','pans-b','pans-c','hams','gear-cocoa','gear-cocoa-top','gear-cookies-a','gear-cookies-b'],
+ workshop:['plane','bear','doors','box','ledge','belt','paw','candy','horse-trains','horse-quilt','horse-paint','horse-stage','horse-dollhouse','gear-steam-a','gear-steam-b','wheel-steam','gear-test-a','gear-test-b','wheel-test'],
+ cellar:['bulb'],
+ stairs:['kids-coats','twins','cocoa','marshmallows','tag','chute','frame'],
+ bathroom:['duck-a','duck-b','duck-c','duck-d','duck-e','bells','bubbles','duck-ride','tub','duck','water','tap','rail','soap','roll','wheel-pipes-a','wheel-pipes-b','wheel-pipes-c','wheel-ship','hang-lamp','wash-jumpers','wash-boots'],
+ bedroom:['star-a','star-b','star-c','star-d','star-e','star-f','star-g','star-h','moon-big','hang-moon','hang-jupiter','hang-saturn','hang-neptune','hang-pluto','hang-earth','hang-star','hang-sun-a','hang-sun-b','rex-a','rex-b','bed','quilts','children','king','wardrobe','cushion','squeaky','pillow','feather','lava'],
+ attic:['horn-a','horn-b','granny','lantern','web','spider','yarn','bell','fluff','horse-attic','horse-hats','horse-piano','gear-clocks','hang-shade-a','hang-shade-b','hang-tin-a','hang-tin-b','hang-moth-a','hang-moth-b','hang-granny-a','hang-granny-b','hang-banner'],
+ parlor:['scarves','pendulum','tassel-a','tassel-b','horn-c','shears-a','shears-b','hang-fern-a','hang-fern-b','hang-garden-a','hang-garden-b','hang-barracks-a','hang-barracks-b','hang-sock-a','hang-sock-b','hang-sock-c'],
+ kitchen:['hang-mesh-a','hang-mesh-b','rack-pantry','rack-range','rack-breakfast','rack-scullery','rack-hams','rack-cups','rack-paddles','gear-cocoa','gear-cocoa-top','gear-cookies-a','gear-cookies-b'],
  rooftop:['homes','ridge','chimney','lights','rocket','list','rig','rig-front','planes','parachute','balloon','kevin'],
  ending:['tree','town'],
  intro:['sleigh-back','sleigh-runners','sleigh-gifts','sleigh-front','sleigh-garland','sleigh-bow','sleigh-bells','sleigh-lights','scroll-sheet','scroll-roll']

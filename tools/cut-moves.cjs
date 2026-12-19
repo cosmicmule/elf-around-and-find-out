@@ -50,7 +50,6 @@ list.push(
  hang('hang-fern-a','garden',141,135,144.5,fern,{fg:leaf}),hang('hang-fern-b','garden',1098,135,144.5,fern,{fg:leaf}),
  hang('hang-garden-a','garden',435,233,67,garden),hang('hang-garden-b','garden',966,233,67.7,garden),
  hang('hang-barracks-a','barracks',154,104,71.3,barracks),hang('hang-barracks-b','barracks',1238,104,73.3,barracks),
- {n:'hang-shears-a',wall:'wrapping',box:[178,602,150,124],fg:gold(.4,110),all:1},{n:'hang-shears-b',wall:'wrapping',box:[1206,602,150,124],fg:gold(.4,110),all:1},
  {n:'hang-sock-a',wall:'fireside',box:[598,600,122,178],grab:1},
  {n:'hang-sock-b',wall:'fireside',box:[708,600,130,178],trace:from(723,570,[[[42,36],[54,38],[94,62],[96,70],[89,91],[81,91],[72,118],[66,143],[68,165],[63,180],[48,186],[35,180],[15,162],[2,150],[-5,143],[-5,132],[10,117],[25,92],[32,73],[30,64],[38,42]]])},
  {n:'hang-sock-c',wall:'fireside',box:[822,600,116,178],grab:1},
@@ -71,8 +70,7 @@ list.push(
  {n:'hang-sun-a',wall:'bedroom-8',box:[252,108,126,140],grab:1},{n:'hang-sun-b',wall:'bedroom-8',box:[1539,108,126,140],grab:1},
  {n:'rex-a',wall:'bedroom-3',box:[345,156,222,246],grab:1,plain:1},{n:'rex-b',wall:'bedroom-3',box:[1353,156,222,246],grab:1,plain:1},
  hang('hang-mesh-a','kitchen-1',698,307,43.4,mesh),hang('hang-mesh-b','kitchen-1',1210,307,50,mesh),
- {n:'pans-a',wall:'pantry',box:[616,291,458,196],fg:copper,all:1},{n:'pans-b',wall:'kitchen-2',box:[92,264,320,184],fg:'r>98&&r>b+38&&(r>g+18||r>170)',all:1},{n:'pans-c',wall:'kitchen-3',box:[528,435,493,152],fg:copper,all:1},
- {n:'hams',wall:'kitchen-4',box:[972,52,416,254],grab:1,all:1}
+ // Pans and hams are in tools/cut-racks.cjs.
 )
 const home={garden:'parlor',barracks:'parlor',wrapping:'parlor',fireside:'parlor',pantry:'kitchen'}
 ;(async()=>{

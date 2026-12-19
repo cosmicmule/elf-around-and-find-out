@@ -1,5 +1,5 @@
 // Short scenes played on stage instead of pop-up panels: Santa caving in, and a room well won.
-import {caption,figure,workshop,roofTop,write,megaphone,sleigh} from './intro.js'
+import {caption,figure,workshop,roofTop,write,megaphone,parkedSleigh} from './intro.js'
 import {santa,elf,gift,flap} from './sprites.js'
 import {W,H} from './view.js'
 const crew=[[2,54],[3,128],[6,196],[1,452],[5,524],[4,594]]
@@ -17,7 +17,7 @@ export function drawCave(c,t,{promises,words,talk,done}){
  else if(done)caption(c,'The elves win this year. Press any key to try again.',336)
 }
 export function drawBagged(c,t,{title,gifts,last,line}){
- roofTop(c,t);sleigh(c,92,296,1.1)
+ roofTop(c,t);parkedSleigh(c,t,296)
  figure(c,236,296,2.2,()=>santa(c,0,0,1,0,false,t,'blaster',flap(t<2.6)))
  for(let i=0;i<gifts;i++)gift(c,286+i%5*20,298-Math.floor(i/5)*17)
  // Kevin always has the last word from the chimney.

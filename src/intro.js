@@ -158,6 +158,10 @@ export function megaphone(c,talk,t){
  if(talk){c.strokeStyle='#ffe374';c.lineWidth=1.5;for(let i=0;i<3;i++){const f=(t*2+i/3)%1;c.globalAlpha=1-f;c.beginPath();c.arc(25,-16,6+f*22,-.6,.6);c.stroke()}c.globalAlpha=1}
 }
 // The sleigh, cut out of the house painting. (x, y) is where the runners rest.
+// Santa's own sleigh, waiting on the roof. Every scene on the roof shows this one.
+export function parkedSleigh(c,t,y){
+ if(sleighReady())christmasSleigh(c,104,y,212,t);else if(sleighLost())sleigh(c,92,y,1.1)
+}
 export function sleigh(c,x,y,k,a=0){
  if(pic('rig')&&pic('rig-front')){
   // Codex's sleigh from the rooftop flight, without the reindeer, at a size that keeps its pixels whole. The presents sit inside.
@@ -385,7 +389,7 @@ const art={
  },
  home(c,t,s){
   roofTop(c,t)
-  if(sleighReady())christmasSleigh(c,104,FLOOR+6,212,t);else if(sleighLost())sleigh(c,92,FLOOR+6,1.1)
+  parkedSleigh(c,t,FLOOR+6)
   const grab=i=>clamp((t-1.5-i*.12)/.4),x=230
   if(t<6.1){
    gifts.forEach(([a,b],i)=>{const u=grab(i);if(u<1)gift(c,a+(x-34-a)*u,b+8-Math.sin(u*Math.PI)*70+(FLOOR-30-b)*u)})

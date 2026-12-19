@@ -9,8 +9,19 @@ export const levelLines={
  workshop:{
   taunt:["Pick a door! Any door! Not that one!","That one's the laundry! Mind the socks!"],
   capture:["Some assembly required!","I'm not for children under three!","I was on the treadmill! Nearly a minute!"],
-  rescue:["Righty tighty, lefty... which one's lefty?"],swarm:["Everybody off the sofa! Get him!"],
-  santa:{start:"Who puts this many doors in a basement?",bag:["Back in the box, you little boing!","In you go, with the odd socks!"],win:"That bear is off the toy list."}},
+  rescue:["Righty tighty, lefty... which one's lefty?"],swarm:["Game over, big guy! Get him!"],
+  santa:{start:"Who puts this many doors in a basement?",bag:["Back in the box, you little boing!","In you go, with the odd socks!"],win:"That bear is off the toy list."},
+  // Said by one elf when Santa walks into each room. Bubbles only, until they are recorded.
+  rooms:[
+   ["Do you mind? I'm on level nine!","This sofa has eaten four elves!","That popcorn is for members only!"],
+   ["I do one push-up a year. This was it!","No pain, no... actually, just no pain.","The treadmill started it!"],
+   ["These cookies are evidence!","I'm not eating. I'm taste testing!"],
+   ["All aboard! Not you, big guy!","The 9:15 to nowhere is right on time!"],
+   ["Finally, a house in my size!","Wipe your boots! I just dusted!"],
+   ["Careful! The glitter never comes off!","I wrapped myself once. Took a week."],
+   ["One of these socks has a twin. Somewhere.","Cold wash only! I shrink!","Mind the suds! Or don't!"],
+   ["Nobody move! I dropped a brick!","The floor is fine. It's the cars!","Test 413! Stand closer, Santa!"]
+  ]},
  parlor:{
   taunt:["We ate your cookies! And the plate!","Nice stockings! They're mine now!"],
   capture:["But I was winning at charades!","Tell the sofa I loved it!","It's a four-day week! This is day five!"],

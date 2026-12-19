@@ -5,6 +5,7 @@ import {CEILING} from './view.js'
 import {floor} from './surfaces.js'
 import {plank} from './cellar.js'
 import {noise} from './sleep.js'
+import {car} from './basement.js'
 import {pic,stamp,blocks,tile} from './pics.js'
 const ink='#1d1022'
 const cycle=(o,t)=>{const s=(t+(o.offset||0))/o.period,n=Math.floor(s);return {n,age:(s-n)*o.period}}
@@ -93,7 +94,7 @@ export function obstacles(g,dt,hurt){
    const ribbon=g.shots.find(b=>Math.hypot(b.x-s.x,b.y-s.y)<14),touch=body(s.x,s.y,5,5)
    if(!ribbon&&!touch)continue
    o.broken=s.n;g.pops.push({x:s.x,y:s.y,tint:2,start:t})
-   if(ribbon){ribbon.age=9;g.event('paper')}else hurt(g,o.skin==='toast'?'Toasted!':o.skin==='sock'?'Socked!':'Corked!')
+   if(ribbon){ribbon.age=9;g.event('paper')}else hurt(g,o.skin==='toast'?'Toasted!':o.skin==='sock'?'Socked!':o.skin==='car'?'Beep beep! Run over!':'Corked!')
   }else if(o.kind==='mallet'){
    const s=slam(o,t),y=malletY(o,t)
    if(s.hot&&!o.thud&&s.k===1){o.thud=true;if(Math.abs(p.x-o.x)<260)g.event('thud')}
@@ -123,7 +124,7 @@ export function obstacles(g,dt,hurt){
     o.pop-=dt;if(o.pop<=0)o.wait=1.1
     if(Math.abs(p.x-o.x)<22&&p.y>o.y-60&&p.y<=o.y+2)hurt(g,'Surprise!')
    }else if(o.shake>0){o.shake-=dt;if(o.shake<=0){o.pop=.85;g.event('boing')}}
-   else if(!o.wait&&Math.abs(p.x-o.x)<74&&Math.abs(p.y-o.y)<90)o.shake=.42
+   else if(!o.wait&&Math.abs(p.x-o.x)<74&&Math.abs(p.y-o.y)<90)o.shake=Math.max(.42,.5/(g.mode?.wits??1))
   }
  }
 }
@@ -203,10 +204,14 @@ export function drawObstacles(c,g,cam=-Infinity,width=Infinity){
    const s=shotAt(o,t),puff=s.warn?1+Math.sin(t*40)*.06:1
    c.save();c.translate(o.x,o.y);c.scale(o.dir*puff,puff)
    if(o.skin==='sock'){box(-16,-32,32,32,'#eef3ff','#fff');rect(-16,-27,32,2,'#b9c6e4');rect(-12,-30,4,2,'#57a0c8');rect(8,-30,4,2,s.warn?'#ff4a56':'#2f9a6a');ball(c,2,-12,10,'#8f94b4','#dfe4f4');ball(c,2,-12,7,'#24304f','#3f5a8f');const a=t*(s.warn?16:6);rect(Math.cos(a)*4,-14+Math.sin(a)*4,4,4,'#e8324a');rect(-Math.cos(a)*4,-14-Math.sin(a)*4,4,4,'#8fd46a')}
+   else if(o.skin==='car'){
+    // A stunt ramp with a little starting light.
+    for(let i=0;i<8;i++)rect(-18+i*5,-4-i*1.3,6,5+i*1.3,ink);for(let i=0;i<8;i++)rect(-17+i*5,-3-i*1.3,5,3,i%2?'#ffd548':'#e8324a');box(-18,-31,7,15,'#24202f');rect(-17,-29,5,5,s.warn?'#ff4a56':'#4a1a24');rect(-17,-22,5,4,s.warn?'#4a5a3a':'#48e9a1');rect(-16,-16,3,14,'#8f94b4')
+    if(s.x===null||s.warn)car(rect,-2,-6,['#3f7fd8','#e8324a','#ffb31a'][(s.n+(s.warn?0:1))%3])}
    else if(o.skin==='toast'){box(-14,-25,28,22,'#c9ccdd','#fff');rect(-11,-3,6,3,ink);rect(5,-3,6,3,ink);rect(-8,-19,16,9,s.warn?'#ff8a2e':'#5a5470');rect(12,-19,6,9,ink)}
    else{c.save();c.translate(2,-15);c.rotate(-.04);box(-14,-7,30,14,'#b5273c','#ff8a8a');box(14,-9,5,18,'#ffce66','#fff3c0');rect(-9,-7,3,14,'#ffce66');c.restore();ball(c,-5,-6,6,'#8d5130','#c98343')}
    if(s.warn)rect(21,-18,4,6,'#ffe374');c.restore()
-   if(s.x!==null&&o.broken!==s.n){if(o.skin==='sock'){const k=['#e8324a','#2f9a6a','#57a0c8'][s.n%3|0];c.save();c.translate(s.x,s.y);c.rotate(Math.sin(t*14)*.5);box(-4,-8,8,10,k);box(-4,2,13,6,k);rect(-4,-8,8,3,'#fff6ec');rect(-4,-2,8,2,'#fff6ec');rect(6,2,3,6,'#fff6ec');c.restore()}else if(o.skin==='toast'){box(s.x-7,s.y-7,14,13,'#e0a05a','#8d5130');rect(s.x-4,s.y-3,8,6,'#f6d49a')}else{box(s.x-6,s.y-5,12,10,'#dca063','#ffe2ac');rect(s.x-o.dir*14-2,s.y-3,7,1,'#fff');rect(s.x-o.dir*17-2,s.y+2,8,1,'#fff')}}
+   if(s.x!==null&&o.broken!==s.n){if(o.skin==='car'){c.save();c.translate(s.x,s.y);c.scale(1.2,1.2);car(rect,0,4,['#3f7fd8','#e8324a','#ffb31a'][s.n%3],o.dir);c.restore();rect(s.x-o.dir*18,s.y-3,7,1,'#fff');rect(s.x-o.dir*22,s.y+2,8,1,'#fff')}else if(o.skin==='sock'){const k=['#e8324a','#2f9a6a','#57a0c8'][s.n%3|0];c.save();c.translate(s.x,s.y);c.rotate(Math.sin(t*14)*.5);box(-4,-8,8,10,k);box(-4,2,13,6,k);rect(-4,-8,8,3,'#fff6ec');rect(-4,-2,8,2,'#fff6ec');rect(6,2,3,6,'#fff6ec');c.restore()}else if(o.skin==='toast'){box(s.x-7,s.y-7,14,13,'#e0a05a','#8d5130');rect(s.x-4,s.y-3,8,6,'#f6d49a')}else{box(s.x-6,s.y-5,12,10,'#dca063','#ffe2ac');rect(s.x-o.dir*14-2,s.y-3,7,1,'#fff');rect(s.x-o.dir*17-2,s.y+2,8,1,'#fff')}}
   }else if(o.kind==='mallet'){
    if(!seen(o.x))continue
    const s=slam(o,t),y=malletY(o,t),x=o.x+(s.warn?Math.round(Math.sin(t*60)*1.5):0)

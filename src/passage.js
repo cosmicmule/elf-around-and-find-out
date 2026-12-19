@@ -7,7 +7,7 @@ import {roofTop} from './intro.js'
 import {drawRig,drawBalloon} from './sleigh.js'
 import {W,H} from './view.js'
 import {sprite} from './cellar.js'
-import {fetchShop} from './workshop.js'
+import {fetchShop,beyond} from './workshop.js'
 const ink='#1d1022',wood='#7a4427',lit='#d99a55'
 function arch(rect,x,y,w,h,inside){
  rect(x-w/2-6,y-h-7,w+12,h+7,ink);rect(x-w/2-5,y-h-6,w+10,h+6,wood);rect(x-w/2-5,y-h-6,w+10,2,lit)
@@ -43,6 +43,8 @@ export function drawExit(c,g,t){
  }
 }
 const FLOOR=292
+// The garage is drawn a little larger than the rooms, so its floor meets the one Santa walks on.
+const GARAGE=292/250
 // Height of the walking surface. Stairs climb between the two landings.
 function ground(kind,x){
  if(kind!=='stairs')return FLOOR
@@ -68,6 +70,8 @@ export class Passage{
   const fast=keys.has('KeyD')||keys.has('ShiftLeft')||keys.has('ShiftRight')
   this.x+=dt*(this.scene?fast?400:280:fast?235:165)
   const step=Math.floor(this.x/(this.scene?50:48));if(step!==this.step){this.step=step;this.foot=true}
+  if(this.scene&&this.x>OUT){this.scene=null;this.kind='garage';this.x=-24;this.turn=0;return false}
+  if(this.turn!==undefined)this.turn+=dt
   return this.x>(this.scene?OUT:W+26)
  }
  // Santa leaves the cellar up the stairs of Cole's den, in the same painting he fought in. The view climbs with him.
@@ -83,8 +87,8 @@ export class Passage{
   c.font='bold 22px Fredoka,sans-serif';c.textAlign='center';for(const [text,b] of [['TALLER STOOLS',2116],['OR NO COAL!',2142]]){c.fillStyle='#2a120c';c.fillText(text,350,b+2);c.fillStyle='#ffe0a0';c.fillText(text,348,b)}
   const x=723,y=2168,w=134,h=285
   if(open>0){
-   // The family basement is warm and bright on the other side: the craft corner's wall.
-   const den=fetchShop()[5];rect(x,y,w,h,'#ffc566');if(ready(den))c.drawImage(den,500,90,390,830,x,y,w,h)
+   // The garage is warm and bright on the other side.
+   const den=beyond();rect(x,y,w,h,'#ffc566');if(ready(den))c.drawImage(den,500,90,390,830,x,y,w,h)
    rect(x,y,w,h,'#ffc45a38')
    const leaf=Math.max(16,w*(1-open*.88));c.drawImage(im,x,y,w,h,x+w-leaf,y,leaf,h);rect(x+w-leaf-2,y,2,h,ink)
    c.save();c.globalCompositeOperation='lighter'
@@ -99,6 +103,19 @@ export class Passage{
   c.restore()
   for(let i=0;i<18;i++)rect((i*71+t*9)%W,(i*47+t*14)%H,1,1,'#e8d8ff')
  }
+ // Up the cellar stairs, across the garage and down into the family's basement.
+ garage(c){
+  const {rect,glow}=paint(c),t=this.t,den=beyond(),u=Math.max(0,Math.min(1,this.x/W)),w=W*GARAGE,x=-(w-W)*u
+  c.save();c.imageSmoothingEnabled=true;rect(0,0,W,H,'#2b3346');if(ready(den))c.drawImage(den,0,0,1920,1002,x,0,w,334*GARAGE)
+  glow(x+w/2,38,120+3*Math.sin(t*3),'#ffc45a44');c.imageSmoothingEnabled=false
+  // A lit doorway at the far end.
+  rect(W-52,FLOOR-128,60,130,ink);rect(W-48,FLOOR-124,60,124,'#7a4427');rect(W-42,FLOOR-118,60,118,'#ffcf7a');glow(W-12,FLOOR-60,120,'#ffb85088')
+  for(let i=0;i<22;i++)if(i%22<40){const q=(i*37+t*7)%190;rect(x+(206+(i*53)%236)*GARAGE,(50+q)*GARAGE*.28+34,2,2,'#ffffff55')}
+  const figure=(a,k,fn)=>{if(a>W+30)return;c.save();c.translate(Math.round(a),FLOOR+6);c.fillStyle='#1d102266';c.fillRect(-20,-2,40,4);c.scale(k,k);fn();c.restore()}
+  figure(this.x*1.12+150,1.25,()=>elf(c,0,0,1,true,t,false,0));figure(this.x,1.32,()=>santa(c,0,0,1,0,true,t,'blaster'))
+  const fade=Math.max(0,1-this.turn*3);if(fade)rect(0,0,W,H,'rgba(255,200,110,'+fade+')')
+  c.restore()
+ }
  // Santa climbs in, the reindeer pull, and off they go after Kevin's balloon.
  takeoff(c){
   const t=this.t,up=Math.max(0,t-2),x=230+up*up*62,y=283-up*up*34-Math.max(0,up-.6)*10
@@ -112,6 +129,7 @@ export class Passage{
  draw(c){
   const {rect,glow,piece}=paint(c),t=this.t,{kind}=this
   if(this.scene){this.cellar(c);return}
+  if(kind==='garage'){this.garage(c);return}
   if(kind==='sleigh'){this.takeoff(c);return}
   c.save();c.imageSmoothingEnabled=false
   const backdrop=wall(parlorRooms,kind==='stairs'?1:0)

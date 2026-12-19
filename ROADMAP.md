@@ -192,27 +192,51 @@ Two single-frame RGB paintings are ready for Claude to connect in src/rooms.js. 
 
 ## Codex task: turn the toy workshop into the family basement (Manny, 2026-12-19) — START HERE
 
-Manny said most homes have no toy workshop. Level 2 is now the family's finished basement, which the elves have taken over for the strike. The maze, paw prints, ledges and the Wind-Up Bear stay. Four rooms need a new wall, and the basement needs new props. The level is playable now from Practice > Basement with code-drawn props and the old walls.
+Manny said most homes have no toy workshop. Level 2 is now the family's finished basement, which the elves have taken over for the strike. Santa comes up from the coal cellar, walks through the garage, and the maze starts in the recreation room (Manny’s nine-room brief of 2026-12-19). It ends at the stairs to the living room. The maze, paw prints, ledges and the Wind-Up Bear stay. Four rooms need a new wall, and the basement needs new props. The level is playable now from Practice > Basement with temporary walls (`art/rooms/standin-*.png`, made by `tools/stand-ins.cjs`) and code-drawn props. Use the temporary walls as a layout guide, not as a style guide. Do not paint over them: save the new files under the names below.
+
+**Changed on 2026-12-19 after the first version of this brief:** the garage is still `basement-0.png` but is now only a walk-through scene, so any work on it still counts. The first room is the new `basement-rec.png`. Things that move are now separate sprites (part B2), so leave their places on the walls empty.
 
 **Keep as they are:** workshop-2 (sweet cupboard), workshop-3 (model trains), workshop-4 (dollhouse), workshop-5 (craft corner), workshop-8 (toy theatre), `bear.png`, `box.png`, `paw.png`, `candy.png`. Do not overwrite or delete any workshop file. The old four walls stay as the fallback.
 
 **Mood.** A real family home at Christmas, loved and a bit messy, where elves have been having too much fun. Match workshop-2, workshop-4 and workshop-5 closely, because they are the rooms next door: warm, richly detailed cartoon pixel art, crisp pixels, timber beams, garlands and red bows at the top, dark wainscot panelling at the bottom. No pipes with gauges, cogs, warning stripes or anything that says factory. No words, letters or numbers anywhere (the game writes them). No people, elves or Santa, including in framed pictures. Keep every brand, game and toy original: plain toy bricks, not a known make, and invented arcade cabinets.
 
-**A. Four walls**, RGB PNG, 1920 × 1002 each, drawn at 640 × 334 in the game, from the ceiling to the floor line.
+**A. Five walls**, RGB PNG, 1920 × 1002 each, drawn at 640 × 334 in the game, from the ceiling to the floor line.
 
 - Top 30 px: a ceiling beam covers it. Fairy lights hang down to about y 70.
+- The small house map covers x 1620 to 1910, y 100 to 270.
 - Left and right 54 px: thick timber posts cover them. Keep nothing important there.
 - y 668 to 1002: plain, dark wainscot or cupboard fronts, as in the rooms next door. Elves, doors, ledges and signs stand in front of it. Keep it calm and low in contrast.
 - Windows, if any, are small, high basement windows with snow piled against the glass.
 - Paint the blank sign large, flat and empty. The game writes on it.
-- Anything that should move later (dryer drums, a hanging lamp, a mirror ball) must be painted whole, with nothing crossing in front of it, so it can be cut out and animated.
+- Things that move are separate sprites, listed in B2 with their places. Paint plain wall there.
+- Family photographs show holidays, weddings, birthdays, the children and the pets. `stairs-1`, `stairs-2` and `gallery` have the family’s faces. Never Santa.
+- Keep clutter down: one big idea per wall, quiet wallpaper between the things.
 
 | File | Room | Look | Blank sign (x, y, width, height) | Keep clear |
 | --- | --- | --- | --- | --- |
-| `art/rooms/basement-0.png` | Rec room | The start of the maze. A row of three or four glowing arcade cabinets with abstract screens, a saggy old sofa with a crocheted blanket, a floor lamp, a popcorn cart, shelves of board games and bowling trophies, a small mirror ball. Plum and teal with amber lamplight. No pool table and no dartboard, the living room has those | Dark scoreboard with bulbs, (690, 140, 540, 130) | Bare panel for Kevin's hatch, a circle of radius 90 around (1176, 810). A door stands in front of x 870 to 1020, y 470 to 680 |
+| `art/rooms/basement-0.png` | Garage (walk-through scene, no maze, no elves) | Santa walks from left to right across it. The floor line is y 750, with concrete floor below it to the bottom edge. No timber posts, ceiling beam or map cover it. A big panelled garage door, shut, with small frosted windows and a little snow blown in under it. The front of a vintage family car with a tree tied to its roof, half under a dust sheet, at the left. A pegboard of tools, a workbench, paint tins, boxes of Christmas lights, a child's bike, a snow shovel, a wooden sledge. Cool slate blue with warm amber light. No number plates, badges or brand shapes | None | The right-hand 160 px: the lit basement doorway is drawn there. A lamp glow falls at the top middle, so paint a hanging lamp at about (960, 80) |
+| `art/rooms/basement-rec.png` | Recreation room, the first room of the maze | Three invented arcade cabinets side by side, a worn brown sofa with a Christmas blanket, a small table with a board game, an old-fashioned popcorn cart, a shelf of board games, strings of Christmas lights and a row of five framed family photographs. Deep green wallpaper, warm lamps. Furniture stands on the panelling line at y 668 | Cream board, (690, 140, 540, 130) | Kevin's hatch, a circle of radius 90 around (1176, 810). A door stands in front of x 870 to 1020, y 470 to 680. Arcade screens are lit by the game: leave three dark, flat screens of 102 × 90 at (99, 387), (249, 387) and (399, 387). Popcorn case, dark and empty glass: (1419, 426, 102, 120) |
 | `art/rooms/basement-1.png` | Home gym | Big wall mirror showing only an empty room, weight racks, a punchbag hanging from a beam, yoga mats, skipping ropes, an exercise ball, a vintage exercise bike hung with tinsel, towels. Cool blue-green with warm bulbs. Do not paint a treadmill, the game draws two | Dark board, (640, 170, 640, 180) | Doors stand in front of x 1110 to 1260, y 330 to 540 and x 1650 to 1800, y 470 to 680 |
 | `art/rooms/basement-6.png` | Laundry room | Three big front-loading dryers with round glass doors and colourful tumbling clothes, stacked baskets, a mountain of odd socks, shelves of plain soap boxes and bottles, an ironing board, a warm bare bulb. Soft cream, mint and coral. No washing lines and no row of hanging boots, the bathroom has those | Cream enamel sign, (670, 160, 580, 130) | The big steam iron drops through the middle, so keep x 930 to 1170 simple. Doors stand in front of x 780 to 930, y 330 to 540, x 1530 to 1680, y 330 to 540, and x 1190 to 1330, y 470 to 680 |
-| `art/rooms/basement-7.png` | Family playroom | Walls of toy bricks, half-built brick towers, a ball pit, a toy kitchen, a car track looping round the wall, open toy chests with springs poking out, children's drawings of snowmen and trees. Bright primary colours, kept dark enough for elves to read | Chalkboard in a brick frame, (540, 170, 840, 340) | A ledge crosses x 870 to 1200, y 680 |
+| `art/rooms/basement-7.png` | Family playroom | Walls of toy bricks, half-built brick towers, a ball pit, a toy kitchen, a car track looping round the wall, open toy chests with springs poking out, one small glowing arcade cabinet, children's drawings of snowmen and trees. Bright primary colours, kept dark enough for elves to read | Chalkboard in a brick frame, (540, 170, 840, 340) | A ledge crosses x 870 to 1200, y 680 |
+
+**B2. Moving scenery**, RGBA PNG in `art/workshop/`, three times game size, hard pixels, dark outline, 3 px clear round every cell. “Place” is the top left of one cell on the 1920 × 1002 wall.
+
+| File | Size | What | Place |
+| --- | --- | --- | --- |
+| `punchbag.png` | 96 × 279 | Red leather punchbag on a short chain with a tired cartoon face patch. It swings from the top middle | basement-1, (1350, 252) |
+| `bike-wheel.png` | 90 × 90 | Front wheel of the exercise bike, exactly centred, no shadow. Paint the bike without it | basement-1, (1521, 564) |
+| `drum.png` | 8 cells of 102 × 102 | Clothes tumbling behind round dryer glass, one turn, seamless. Round picture, transparent corners | basement-6, circles centred on (165, 582), (351, 582) and (537, 582). Paint the machines with dark round windows there |
+| `popcorn.png` | 6 cells of 102 × 120 | Popcorn jumping in its glass case, seamless loop | basement-rec, (1419, 426) |
+| `race-car.png` | 3 cells of 60 × 42 | Toy race cars facing right: red, blue, yellow. Also fired from the ramp | basement-7 track, and the ledge at (390, 831) |
+| `ramp.png` | 2 cells of 138 × 99 | A stunt ramp rising to the right with a starting lamp: green, then red. Bottom edge stands on a ledge | drawn by the game |
+| `race-track.png` | 618 × 102 | An oval toy race track seen from slightly above. Cars drive along its middle line | basement-7, (648, 567) |
+| `village.png` | 5 cells of 108 × 120 | Snowy miniature houses with lit windows, all different, bottom edge on the snow | in front of workshop-3, bottoms at y 666 |
+| `village-tree.png` | 72 × 120 | A miniature Christmas tree with lights | same |
+| `tunnel.png` | 210 × 126 | A snowy hill with a tunnel mouth on its right. The game mirrors it for the other end | same, left edge at x 120 |
+| `railway.png` | 5 cells of 90 × 75 | Model engine facing right, three different wagons, then a plain coach. Wheels on the bottom edge | same |
+| `crossing.png` | 3 cells of 48 × 96 | Level-crossing post without its arm: dark, left lamp lit, right lamp lit | same |
+| `cookies.png` | 3 cells of 168 × 72 | Plates of Christmas cookies, some bitten | workshop-2, plates on y 666 |
 
 **B. Props**, RGBA PNG with hard pixels and a dark outline, in `art/workshop/`. All are painted at three times their size in the game, except where it says otherwise. Leave at least 3 px clear at the edges of every cell.
 
@@ -230,7 +254,7 @@ Manny said most homes have no toy workshop. Level 2 is now the family's finished
 | `home-doors.png` | 11 cells of 138 × 210, floor on the last row | Real house doors to replace the toy-block ones: cream panelled wood with a brass knob and a small Christmas wreath. One per picture, shown on a hanging wooden plaque, in this order: star, train, drum, duck, ball, kite, moon, horse, bear. Then the open dark doorway, then the same doorway with a jack-in-the-box hanging out on its spring. Every picture must read at a glance, because players match them |
 | `home-ledge.png` | 96 × 20, painted at game size | A wooden wall shelf with a 16 px end on each side and a 64 px middle that repeats in steps of 16 |
 
-**C. Order.** The four walls first, then `home-doors.png`, then the rest. A wall appears in the game by itself as soon as it is saved and `node tools/shrink.cjs` has run, with its sign written on. Claude will wire in the props.
+**C. Order.** The five walls first (`basement-rec.png` before the others), then `home-doors.png`, then B2, then B. A wall replaces its temporary one by itself as soon as it is saved and `node tools/shrink.cjs` has run, with its sign written on. Claude will wire in B and B2.
 
 **D. Check before handing over.** Right sizes and colour types, no lettering, the keep-clear areas, seamless suds, belt and ledge, and that each wall sits well beside workshop-2 to workshop-5. Look at each wall in Practice > Basement. Add a “Delivered by Codex” section below with any change to these layouts. Leave code, commits and pushes to Claude.
 
@@ -499,6 +523,19 @@ Manny asked for exploding ornaments with area damage, boss special moves, smarte
 4. **Built 2026-12-18 with placeholder art**: toy workshop (level 2), grand staircase (level 5), bathroom (level 6), kids’ bedroom (level 7) and attic (level 8). The bathroom boss room has Codex’s painting.
 5. **Built 2026-12-18 with placeholder art: rooftop and Kevin** (level 10). The sleigh flight, then Kevin himself with his recorded lines.
 6. **Built 2026-12-18: the delivery ending** (src/ending.js). The gifts Santa saved go under the tree, and Kevin escapes to the next house. The town map and the other seven houses are not built.
+
+## Mobile and tablet support after game completion
+
+**Deferred by Manny, December 19, 2026.** Claude, wait until the full game is finished before starting this work. Keep the existing desktop controls and use the same game systems on all devices.
+
+1. **Mock up controls first.** Compare landscape layouts on a phone and an iPad. Try dual sticks alongside optional auto-aim with immediate manual override. Test thumb reach, fatigue and whether controls cover Santa, enemies or hazards.
+2. **Touch and controller input.** Use the left stick for movement and dropping through ledges, the right stick for directional ribbon fire, a large double-jump button and a smaller dash button. Keep auto-bagging. Add a contextual boss/shop action, tap-to-cycle weapon icon and top-right pause. Support simultaneous touches and Bluetooth gamepads.
+3. **Layout.** Recommend landscape in portrait mode. Offer fullscreen where available, respect screen cutouts and home indicators, and allow adjustable, translucent controls that fade when idle. Make every menu usable without a keyboard.
+4. **Performance.** Profile the existing current-and-next-level loader and audio memory. Adapt render resolution and particle count for slower devices. Target 60 FPS with a 30 FPS fallback that preserves gameplay timing.
+5. **Install and offline play.** Add a web app manifest, icons and a service worker for the game. Offer a download of all required assets, show when offline play is ready and test updates without losing progress.
+6. **Case study.** Make the sprite sheets in dev-specs.html swipeable, retain accessible buttons, enlarge audio controls and adapt tables for narrow screens. Keep the standalone HTML usable offline.
+
+**Verification** — On iPhone, iPad, Android phone and tablet, check rotation, multitouch, audio after interruption, controller reconnection and offline relaunch. Complete a run through the ending without a keyboard and recheck desktop input.
 
 ## Manny’s design decisions
 

@@ -2,7 +2,7 @@
 // (Manny, 2026-12-17). Every spoken line was already recorded. Any key moves on.
 import {picture} from './picture.js'
 import {paint,ready,drawTrees} from './route.js'
-import {caption,figure,write,roofTop,sleigh,megaphone} from './intro.js'
+import {caption,figure,write,roofTop,parkedSleigh,megaphone} from './intro.js'
 import {santa,elf,gift,sack,flap} from './sprites.js'
 import {pic} from './pics.js'
 import {drawBalloon} from './sleigh.js'
@@ -59,9 +59,9 @@ export class Ending{
   caption(c,end?verdict(this.gifts):'One chimney down. One family to make very happy.',344)
  }
  escape(c,t,talk){
-  roofTop(c,t);sleigh(c,96,296,1.1)
+  roofTop(c,t);parkedSleigh(c,t,296)
   const {rect}=paint(c),out=t>1.5,run=clamp((t-4.9)/1.1),fly=clamp((t-6)/3)
-  figure(c,200,296,2.2,()=>santa(c,0,0,1,t>6?-.5:0,false,t,'blaster',flap(t>6&&t<7.6)))
+  figure(c,222,296,2.2,()=>santa(c,0,0,1,t>6?-.5:0,false,t,'blaster',flap(t>6&&t<7.6)))
   // The sack wriggles, rips, and there he goes.
   const bag=286;c.save();c.translate(bag+(out?0:Math.sin(t*28)*3),296);c.scale(out?2.9:2.9+Math.sin(t*19)*.12,out?1.2:2.9);sack(c,0,0);c.restore()
   if(out&&t<2)for(let i=0;i<10;i++)rect(bag-30+i*7+(i-5)*(t-1.5)*50,262-(t-1.5)*80+i%3*9,4,4,'#fff4d2')

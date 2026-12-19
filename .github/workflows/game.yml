@@ -24,7 +24,9 @@ jobs:
           done
           node tools/level-check.mjs 2
       - name: Package the side-scroller
-        run: bash tools/package-game.sh
+        run: |
+          bash tools/package-game.sh
+          cp dev-specs.html dist/dev-specs.html
       - uses: actions/upload-artifact@v4
         with:
           name: elf-around-and-find-out

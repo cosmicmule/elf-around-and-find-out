@@ -4,6 +4,8 @@ Updated December 17, 2026. Manny is handing development back to Claude. Codex ha
 
 ## Resume here
 
+**Branches (Manny approved the cleanup, 2026-12-20).** `main` holds the newest work and is the default on GitHub. `claude/boss-levels` is only the online game: pushing it publishes to GitHub Pages, so ask Manny first. Pushing `main` publishes nothing. claude/family-basement, codex/first-house-dec19, claude/attic-to-ending and claude/levels-5-to-7 were deleted on GitHub, and everything in them is in main. Older notes below that name other branches are out of date. The GitHub checks (.github/workflows/game.yml) ran past their 30-minute limit on the last three backups, so make them faster before the next publish.
+
 Kevin’s open windows (the hatch for stolen presents and the one he shouts from) are drawn on top of everything in the room, including darkness (Manny, 2026-12-20). Only labels and speech go above them, and the house map hides while a window is behind it.
 
 Signs during play (`headline` in src/scroll.js) are small and sit in the top left corner, because Manny said the big one in the middle got in the way (2026-12-20). Keep their words short.
@@ -63,7 +65,7 @@ Loading screen (Codex) — scroll.html uses art/boot-moonlit.png and art/boot-wo
 
 **Codex, December 18 — living-room art.** Fireside and parade hall PNGs are wired into src/rooms.js (Claude). Workshop PNGs are ready for integration. See “Delivered by Codex — toy workshop” in ROADMAP.md for sign positions and verified sprite layouts. Next art brief is the grand staircase.
 
-1. Use the local checkout `/Volumes/working/AI_videos/3d_portfolio/seasons-beatings` on `claude/boss-levels`. The remote is the GitHub repository elf-around-and-find-out. Pushing this branch publishes the game to GitHub Pages, so push only when Manny asks. Check `git status --short`, `git log -1 --oneline` and the active-work table in [AGENTS.md](AGENTS.md). Preserve local edits.
+1. Use the local checkout `/Volumes/working/AI_videos/3d_portfolio/seasons-beatings` on `main`. The remote is the GitHub repository elf-around-and-find-out. Pushing `claude/boss-levels` publishes the game to GitHub Pages. Push only when Manny asks. Check `git status --short`, `git log -1 --oneline` and the active-work table in [AGENTS.md](AGENTS.md). Preserve local edits.
 2. Open [the active game](http://127.0.0.1:47251/scroll.html). If the server is stopped, run `python3 -m http.server 47251 --bind 127.0.0.1` from the checkout. The root page is an older game.
 3. Codex delivered the living-room walls, the cellar art and the gingerbread UI on 2026-12-18, and Claude wired them in. See “Codex art wired in” below.
 4. Playtest the denser patrols and ranged enemies before adding more. The shop weapons, the cellar and the toy workshop are built. Every room of the first house is built, through to the delivery ending. Next are Codex’s art and then the town map. See [build order](ROADMAP.md#build-order-manny) and the separate candidate list. Manny has not selected the proposed new enemy variants.
@@ -454,7 +456,7 @@ Done on 2026-12-17. Manny approved committing it. Names, colours and casting are
 
 The project root is `/Volumes/working/AI_videos/3d_portfolio/seasons-beatings`. Its parent contains a separate 3D portfolio with its own index.html and package.json. Work inside the game folder.
 
-**Preserve the local files.** The playable build, artwork, tests, voice assets and handoff are in the local Git history. The newest build is on branch claude/boss-levels. Main is several milestones behind and has not been merged. Check `git status --short` and `git log -1 --oneline` before editing. Preserve any subsequent uncommitted changes. No remote was configured at this checkpoint.
+**Preserve the local files.** The playable build, artwork, tests, voice assets and handoff are in the local Git history. The newest build is on main. Check `git status --short` and `git log -1 --oneline` before editing. Preserve any subsequent uncommitted changes. No remote was configured at this checkpoint.
 
 **Ribbon Run is the active game.** Use http://127.0.0.1:47251/scroll.html in Brave. The root URL, Play.command and the --brave option currently open the older top-down prototype. Keep that version available. README.md contains early plans and both versions.
 

@@ -7,6 +7,22 @@ permissions:
   contents: read
 
 jobs:
+  # Simulated players cross every level. One job each, because all ten in a row took more than half an hour.
+  levels:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        level: [cellar, workshop, parlor, kitchen, stairs, bathroom, bedroom, attic, chimney, rooftop]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node tools/level-check.mjs 2 ${{ matrix.level }}
+
   game:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -19,10 +35,9 @@ jobs:
           node-version: '24'
       - name: Check game simulations
         run: |
-          for check in team-check hazard-check run-test kitchen-check chimney-check boss-check; do
+          for check in team-check hazard-check rescue-check thief-check shield-check maze-check basement-check run-test kitchen-check chimney-check boss-check; do
             node "tools/$check.mjs"
           done
-          node tools/level-check.mjs 2
       - name: Package the side-scroller
         run: |
           bash tools/package-game.sh
@@ -39,7 +54,7 @@ jobs:
           path: dist
 
   pages:
-    needs: game
+    needs: [game, levels]
     if: github.ref == 'refs/heads/claude/boss-levels'
     runs-on: ubuntu-latest
     permissions:

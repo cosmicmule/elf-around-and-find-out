@@ -22,7 +22,7 @@ Read [CLAUDE.md](CLAUDE.md) first. It is the single handoff for every agent (Cla
 
 Claude committed everything and has no work in progress, so every file is free. Manny may have Codex carry on until Claude is available again.
 
-- Start a branch from `claude/boss-levels`, such as `codex/weapons`. Main is several milestones behind.
+- Start a branch from `main`, such as `codex/weapons`. Pushing `claude/boss-levels` publishes the online game, so leave it alone unless Manny asks.
 - Done 2026-12-18: living-room walls, cellar art and gingerbread UI. Claude has wired them in. New art requests go in ROADMAP.md.
 - **Next for Codex (2026-12-19): “turn the toy workshop into the family basement” in ROADMAP.md.** The older list below is delivered.
 - Next for Codex (2026-12-18): the toy workshop, then the grand staircase, then the bathroom, then the attic, then the rooftop and ending (bedroom art is delivered). Each has a “Codex task: art for …” section in ROADMAP.md.

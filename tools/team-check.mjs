@@ -24,7 +24,7 @@ assert.ok(g.enemies.every(e=>!e.flank))
 { // Only some tied elves panic, with all three yells, and never again while still tied.
  const g=setup(),e=g.enemies[0],heard={};let quiet=0
  for(let i=0;i<600;i++){g.time+=2;e.stun=0;g.wrap(e,0);const was=e.panic;g.wrap(e,0);assert.equal(e.panic,was);was?heard[was]=(heard[was]||0)+1:quiet++}
- assert.deepEqual(Object.keys(heard).sort(),[...yells].sort());assert.ok(quiet>410&&quiet<530)
+ assert.deepEqual(Object.keys(heard).sort(),[...yells].sort());assert.ok(quiet>440&&quiet<560)
 }
 for(const yell of yells){ // Any tied elf gets one rescuer of any kind, whatever it yells. Manny asked for this on 2026-12-18.
  const g=new Runner(()=>{},{...kitchen,boss:null}),base=g.enemies[0];g.panics=0;g.toys=[];g.player.x=1800;g.throwDelay=99

@@ -28,11 +28,11 @@ export function ambushes(g){
  if(g.wave<a.waves.length-1-(g.mode.short&&a.waves.length>1?1:0)&&!left.length){drop(g,a,a.waves[++g.wave]);g.event('wave',a);return}
  if(!left.length){g.ambush=null;g.hp=Math.min(g.max,g.hp+1);g.event('clear',a)}
 }
-// Losing a cookie in the middle of an ambush resets it and hands back what the gang took.
+// Restarting an ambush lets any remaining thieves escape.
 export function callOff(g){
  const a=g.ambush
  if(!a)return
- g.carried+=g.enemies.filter(e=>e.gang===a&&e.carrying).length
+ g.lost+=g.enemies.filter(e=>e.gang===a&&e.carrying).length
  g.enemies=g.enemies.filter(e=>e.gang!==a);g.sprung.delete(a);g.ambush=null
 }
 export function drawAmbush(c,g){

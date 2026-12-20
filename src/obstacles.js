@@ -70,8 +70,6 @@ export function obstacles(g,dt,hurt){
   const s=spillAt(g.level,p.x)
   if(s){hurt(g,({pond:'Brrr! Ice water!',glue:'Sticky mittens!',suds:'Detergent! My boots!',choc:'Hot chocolate!',lava:'The rug is LAVA!',fluff:'Itchy! Itchy fluff!'})[s.skin]||'Hot cocoa!');p.vy=-255;p.ground=false;p.jumps=g.jumps;g.event('boing')}
  }
- // A gift never sinks. It floats to the nearest edge.
- for(const i of g.items)if(i.base===floor){const s=spillAt(g.level,i.x);if(s)i.x=i.x<s.x+s.w/2?s.x-12:s.x+s.w+12}
  const body=(x,y,w,h)=>Math.abs(p.x-x)<w+9&&p.y>y-h&&p.y-42<y+h
  for(const o of g.traps){
   if(o.kind==='swing'){

@@ -115,7 +115,7 @@ for(const level of [cellar,workshop,parlor,kitchen,stairs,bathroom,bedroom,attic
 for(const level of [parlor,kitchen,workshop])for(const a of level.ambushes){ // Gates hold Santa until the gang is bagged, and losing a cookie resets them.
  const log=[],g=new Runner(id=>log.push(id),level);g.enemies=[];g.toys=[];g.player.x=a.x+2;step(g,2);assert.equal(g.ambush,a)
  const safe=n=>{while(n--){g.hp=5;g.hit=1;g.update(1/60,new Set(['KeyD','ShiftRight']))}};safe(400);assert.ok(g.player.x<=a.x+290)
- g.enemies[0].carrying=true;g.carried--;g.status='lost';g.revive();assert.equal(g.carried,9);assert.ok(!g.ambush&&!g.enemies.length)
+ g.enemies[0].carrying=true;g.carried--;g.status='lost';g.revive();assert.equal(g.carried,8);assert.equal(g.lost,1);assert.ok(!g.ambush&&!g.enemies.length)
  g.player.x=a.x+2;step(g,2);for(const w of a.waves){assert.equal(g.enemies.length,w.length);g.enemies=[];step(g,1)}
  step(g,1);assert.ok(!g.ambush);assert.ok(log.includes('clear'));g.hp=5;g.hit=9;for(let i=0;i<300;i++){g.hp=5;g.hit=1;step(g,1,'KeyD')}assert.ok(level.rooms?g.player.x>a.x+270:g.player.x>a.x+300)
 }

@@ -2,7 +2,7 @@
 import {surfaceBelow,icy,floor,roam,walls} from './surfaces.js'
 export const crew=[
  {name:'KEVIN',job:'RINGLEADER'},{name:'PIP',job:'THROWER'},{name:'SQUEAKS',job:'BOUNCER'},
- {name:'HOLLY',job:'CAPTAIN'},{name:'IVY',job:'UNTIER'},{name:'NOEL',job:'FAKER'},{name:'BARRY',job:'SPRINTER'}
+ {name:'HOLLY',job:'CAPTAIN'},{name:'IVY',job:'UNTIER'},{name:'NOEL',job:'THIEF'},{name:'BARRY',job:'SPRINTER'}
 ]
 // Kevin only leads the chants, so the sack never holds him before the finale.
 export const catchable=[6,1,2,3,4,5]
@@ -115,30 +115,5 @@ export function work(g,e,dt){
   e.hop=(e.hop??.8+Math.random())-dt
   if(e.hop<=0){e.hop=1+Math.random()*.8;e.squat=.3;return true}
  }
- if(e.voice===5&&!e.carrying&&!e.cool&&away>50&&away<250&&g.fakes.length<3){
-  e.cool=5
-  if(!g.fakes.some(f=>Math.abs(f.x-e.x)<45&&f.y===e.y)&&!g.checks.some(t=>Math.abs(t.x-e.x)<45&&t.y===e.y)){
-   g.fakes.push({x:e.x,y:e.y,age:0});g.event('paper')
-  }
- }
  return false
-}
-export function fakes(g,dt){
- const p=g.player
- g.fakes=g.fakes.filter(f=>{
-  f.age+=dt
-  const shot=g.shots.find(s=>Math.hypot(s.x-f.x,s.y-f.y+9)<15)
-  const touch=f.age>.5&&!g.hit&&!g.rush&&Math.abs(p.x-f.x)<17&&Math.abs(p.y-f.y)<22
-  if(!shot&&!touch)return true
-  g.pops.push({x:f.x,y:f.y-9,tint:3,start:g.time})
-  if(shot){shot.age=9;g.event('paper');return false}
-  g.hit=1.3;p.sticky=1.3
-  if(g.carried){
-   g.carried--
-   const x=clamp(p.x-p.facing*58,20,g.level.width-20)
-   g.items.push({x,y:p.y-8,base:surfaceBelow(g.level,x,p.y).y,vy:-130})
-  }
-  g.event('hazard','FAKE GIFT! SPLAT!')
-  return false
- })
 }

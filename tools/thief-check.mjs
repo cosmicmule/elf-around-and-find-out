@@ -27,11 +27,19 @@ for(const id of ['cellar','workshop','parlor','kitchen','stairs','bedroom','atti
 }
 { // Tying the thief gets it back.
  const g=new Runner(()=>{},{...levels.parlor,boss:null,ambushes:[],rallies:[]},{mode:'normal',candy:0,perks:new Set()});g.panics=0;g.enemies.splice(1);const e=g.enemies[0];e.carrying=true;g.carried--;g.player.x=2500
- for(let i=0;i<150;i++)g.update(1/60,new Set());assert.ok(e.out);g.wrap(e,0);assert.ok(!e.out&&!e.carrying&&g.items.length===1&&g.lost===0)
+ for(let i=0;i<150;i++)g.update(1/60,new Set());assert.ok(e.out);g.wrap(e,0);assert.ok(!e.out&&!e.carrying&&g.items.length===0&&g.carried===9&&g.missing()===0&&g.lost===0)
+ g.wrap(e,0);assert.equal(g.carried,9)
 }
-{ // Losing the last present ends the night. One in a thief's arms or on the floor can still be saved.
+{ // The last gift can be rescued until the thief escapes.
  const g=new Runner(()=>{},{...levels.parlor,boss:null,ambushes:[],rallies:[]},{mode:'normal',gifts:1,candy:0,perks:new Set()});g.panics=0;g.enemies.splice(1);const e=g.enemies[0];e.carrying=true;g.carried--;g.player.x=2500
  for(let i=0;i<200;i++){g.hit=9;g.update(1/60,new Set())}assert.equal(g.status,'play')
  for(let i=0;i<1200&&g.status==='play';i++){g.hit=9;g.update(1/60,new Set())}assert.ok(g.empty&&g.status==='lost'&&g.lost===1)
+}
+{ // A held gift cannot be bought. Only escaped gifts qualify, once per room.
+ const g=new Runner(()=>{},levels.parlor,{mode:'normal',candy:300,perks:new Set()})
+ const e=g.enemies[0];e.carrying=true;g.carried--
+ g.winBack();assert.equal(g.carried,8);assert.ok(!g.restored)
+ e.carrying=false;g.lost++;g.carried--;g.lost++
+ g.winBack();g.winBack();assert.equal(g.carried,8);assert.equal(g.lost,1);assert.equal(total(g),9)
 }
 console.log('Thief checks passed')

@@ -48,12 +48,9 @@ const total=g=>g.carried+g.lost+g.items.length+g.enemies.filter(e=>e.carrying).l
   assert.equal(g.enemies[0].stun===0,voice===4)
  }
 }
-{ // Noel's fake costs one gift, which stays recoverable. A ribbon defuses it.
- const g=scene(100,[5,220]);step(g,2);assert.equal(g.fakes.length,1)
- g.enemies=[];g.fakes[0].age=1;g.player.x=220;step(g,1)
- assert.equal(g.carried,8);assert.equal(total(g),9);assert.equal(g.hp,g.max)
- const h=scene(100,[5,220]);step(h,2);h.enemies=[];step(h,60,'ArrowRight')
- assert.equal(h.fakes.length,0);assert.equal(h.carried,9)
+{ // Noel no longer leaves gift traps.
+ const g=scene(100,[5,220]);step(g,2);g.enemies=[];g.player.x=220;step(g,1)
+ assert.equal(g.carried,9);assert.equal(g.items.length,0)
 }
 { // Ribbon bowling on the icing.
  const g=scene(60,[0,1100],[2,1170]);g.enemies[1].hop=99;g.wrap(g.enemies[0],0,165);step(g,60)

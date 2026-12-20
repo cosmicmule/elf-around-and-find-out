@@ -17,7 +17,7 @@ export const bosses={
 }
 export function startBoss(g){
  const kind=g.level.boss,a=g.level.arena,info=bosses[kind]
- g.enemies=[];g.baubles=[];g.fakes=[];g.bolts=[]
+ g.enemies=[];g.baubles=[];g.bolts=[]
  g.fight={kind,...info,max:Math.round((g.mode===modes.hard&&info.hard||info.wraps)*g.mode.wraps),wrapped:0,x:a.x+a.w*.72,y:a.y-230,dx:-1,state:'enter',t:0,turn:0,flash:0,combo:0}
  if(kind==='twins')g.fight.pair=[{side:-1,d:0,...rail(a,-1,0)},{side:1,d:0,...rail(a,1,0)}]
  if(kind==='granny')g.fight.bells=[.28,.72].map(u=>({x:a.x+a.w*u,y:a.y-118,rest:0,hit:-9}))

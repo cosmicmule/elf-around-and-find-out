@@ -6,7 +6,6 @@ import {net,parlor,house,ready,paint} from './route.js'
 import {W,CEILING} from './view.js'
 import {kitchen,floor} from './levels.js'
 import {steam,trainX} from './hazards.js'
-import {fakeGift} from './sprites.js'
 import {wall,room,kitchenRooms,fetchKitchen} from './rooms.js'
 
 const ink='#1d1022',S=.79
@@ -142,10 +141,6 @@ export function drawProps(c,g){
    c.globalAlpha=1
   }
   c.restore()
- }
- for(const f of g.fakes){
-  c.save();c.translate(Math.round(f.x),f.y);c.scale(1.45,1.45)
-  c.rotate(Math.sin(f.age*9)*.09);fakeGift(c,0,0);c.restore()
  }
 }
 // Signals above and around elves that are about to use their job.

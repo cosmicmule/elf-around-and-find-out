@@ -157,3 +157,32 @@ button:active{--frame:url(../web/art/ui/button-pressed.webp)}
 #ui .banner b{font-size:1.25cqw;letter-spacing:.03em;line-height:1.1}
 #ui .banner span{font-size:.98cqw;line-height:1.25}
 @keyframes corner{0%{opacity:0;transform:translateX(-1.5cqw)}10%,82%{opacity:1;transform:none}100%{opacity:0}}
+
+/* Controller setup uses a native dialog so it remains readable outside the game canvas. */
+.padSetup{position:absolute;z-index:1;bottom:5%;left:2%;font-size:clamp(11px,1.2cqw,19px);min-height:34px}
+#ui button:focus,#ui input:focus{outline:3px solid #ffe28b;outline-offset:3px}
+.padPanel{width:min(94vw,780px);max-width:none;max-height:94dvh;overflow:auto;margin:auto;padding:clamp(14px,2.8vw,28px);color:#fff4d9;background:#28161d;border:5px solid #bf7036;border-radius:22px;box-shadow:inset 0 0 0 3px #fff0cc,0 12px 48px #090512ad;font:500 clamp(15px,1.8vw,18px)/1.35 Fredoka,sans-serif}
+.padPanel::backdrop{background:#08071dcc}
+.padHead,.padBody{display:flex;align-items:center;gap:1em}
+.padHead{justify-content:space-between;margin-bottom:.8em}
+.padHead h2{font:700 1.38em Fredoka,sans-serif;color:#ffda81;margin:0}
+.padHead h2::before{content:"";display:inline-block;vertical-align:middle;background:radial-gradient(circle at 50% 45%,#fc4545 0 18%,transparent 20%),linear-gradient(45deg,#155538,#52b771);border-radius:0 80%;width:.85em;height:.85em;margin-right:.45em}
+.padHead button{border:2px solid #fff1cd;background:#ffcc66;color:#321820;box-shadow:0 3px #994923;text-shadow:none;border-radius:10px;padding:9px 15px;min-height:44px}
+.padHead button:focus-visible{outline:3px solid #ffdc90;outline-offset:3px}
+.padBody>div:first-child{flex:0 0 39%;text-align:center}
+.padBody>div:last-child{flex:1}
+.padBody svg{width:min(100%,290px);display:block;margin:auto}
+.padBody p,.padBody ol,.padBody dl{margin:.5em 0}
+.padBody ol{padding-left:1.4em}
+.padBody li+li{margin-top:.45em}
+.padBody dl{display:grid;grid-template-columns:auto 1fr;gap:.38em .7em}
+.padBody dd{margin:0}
+.padBody strong,.padBody dt,.padBody [role=status]{color:#ffda81;font-weight:700}
+.padBody .lit{fill:#ce353c;stroke:#ffdd7b;stroke-width:3}
+.padPanel.linked .pairHelp,.padPanel:not(.linked) .padGuide{display:none}
+.padPanel.linked .pairKey{fill:#ae8a7f}
+.padPanel.linked [role=status]{color:#a4efb6}
+@media(prefers-reduced-motion:no-preference){.padPanel:not(.linked) .pairKey{animation:pairLight 1.5s ease-in-out infinite alternate}}
+@keyframes pairLight{to{fill:#fff4bf;filter:drop-shadow(0 0 5px #ffac29)}}
+@media(max-width:570px){.build{left:auto;right:2%;font-size:9px}.padBody{display:block}.padBody svg{max-width:185px}.padHead h2{font-size:1.18em}.padSetup{bottom:1%;font-size:10px;min-height:27px;padding:.4em}.padBody .padInput{min-height:1em}}
+@media(max-height:480px){.padPanel{font-size:14px;padding:14px 20px}.padBody dl{gap:.12em .65em}.padHead{margin-bottom:0}.padBody svg{max-width:200px}}

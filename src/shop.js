@@ -10,12 +10,12 @@ export const goods={
  boomerang:{name:'CANDY-CANE BOOMERANG',text:'Lasts 30 seconds. Q swaps. Ties every elf it passes and grinds on bosses',price:45},
  snowball:{name:'SNOWBALL LAUNCHER',text:'Lasts 30 seconds. Q swaps. Freezes every elf where it bursts',price:45},
  gumdrop:{name:'GUMDROP POPPER',text:'Lasts 30 seconds. Q swaps. Bouncing gumdrops tie every elf they hit',price:45},
- magnet:{name:'MAGIC SACK',text:'Lasts 30 seconds. Scoop tied elves and gifts from afar',price:30},
+ magnet:{name:'MAGIC SACK',text:'Lasts 30 seconds. Scoop tied elves from afar',price:30},
  boots:{name:'ROCKET BOOTS',text:'Lasts 30 seconds. Triple jump and grip slippery floors',price:30},
  heart:{name:'WARM SCARF',text:'Full heal. One extra heart for 30 seconds',price:40},
  cookie:{name:'FRESH COOKIE',text:'One extra life',price:50},
  // Manny, 2026-12-20: Santa can buy back what Kevin took, but it is very expensive. One in each room.
- gift:{name:'LOST PRESENT',text:'Mrs. Claus won one back from Kevin. One for each room',price:150}
+ gift:{name:'LOST PRESENT',text:'Replace one lost present per room',price:150}
 }
 // Each room's shop sells one weapon (its level's `weapon`), so the cupboard keeps seven slots.
 export const weapons=['boomerang','snowball','gumdrop']

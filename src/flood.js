@@ -22,13 +22,12 @@ export function flood(g,dt){
   hurt(g,'Hot cocoa! Run!')
   p.vy=-330;p.ground=false;p.flight=null;p.jumps=g.jumps-1;f.y=Math.max(f.y,p.y)+34;f.rest=Math.max(f.rest,1.5);g.event('boing')
  }
- // Elves bob away in it. A stolen gift floats back up.
+ // Submerged thieves escape with their gifts.
  g.enemies=g.enemies.filter(e=>{
   if(e.y<f.y+12)return true
-  if(e.carrying)g.items.push({x:e.x,y:f.y-4,base:f.y-3,vy:-60})
+  if(e.carrying)g.lost++
   return false
  })
- for(const i of g.items)if(i.base>f.y-3){i.base=f.y-3;i.y=Math.min(i.y,i.base)}
 }
 export function drawFlood(c,g,camY){
  const f=g.flood,t=g.time

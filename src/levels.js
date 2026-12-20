@@ -57,7 +57,7 @@ export const kitchen={
  ],
  ice:[[3880,4440],[300,440],[1030,1330],[1570,1700],[1940,2380],[3560,3680]],
  ambushes:[{x:900,waves:[[2,4]]},{x:2150,waves:[[3,5]]}],
- signs:[{x:150,say:['ICING IS SLIPPERY','KNOCK ELVES ALONG IT']},{x:590,say:['STEAM THROWS YOU UP']},{x:1500,say:['PINK GIFTS ARE FAKE']},{x:2440,y:floor,say:['WAFERS CRUMBLE']},{x:3780,say:['BOSS AHEAD ▶']}],
+ signs:[{x:150,say:['ICING IS SLIPPERY','KNOCK ELVES ALONG IT']},{x:590,say:['STEAM THROWS YOU UP']},{x:1500,say:['WRAP THIEVES TO SAVE GIFTS']},{x:2440,y:floor,say:['WAFERS CRUMBLE']},{x:3780,say:['BOSS AHEAD ▶']}],
  checks:[{x:610,y:floor},{x:1210,y:floor},{x:1800,y:floor},{x:2405,y:floor},{x:2880,y:floor},{x:3370,y:floor}],
  spills:[{x:1395,w:72,skin:'choc'},{x:2462,w:300,skin:'choc'}],
  drops:[

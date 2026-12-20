@@ -12,6 +12,8 @@ Manny wants the loading screen to look like the home page from the first frame. 
 
 ## Current playable build
 
+Controller + Gift Rescue release. Standard gamepad input, setup, menus and reconnect are included. Wrapping a thief restores the gift immediately. Escaped gifts cost 150 canes at the shop, once per room. Removed loose presents, decoys and the duplicate chimney sleigh. Browser controller simulation and thief checks passed locally. Physical phone and iPad testing remains.
+
 [Play the side-scroller](http://127.0.0.1:47251/scroll.html). Play Game starts the night. Practice includes three individual levels and Replay Intro. Settings changes difficulty for the next run.
 
 | Mode | Living room patrols | Kitchen patrols | Chimney patrols | Toys, drops and traps across all stages | Rush cooldown |

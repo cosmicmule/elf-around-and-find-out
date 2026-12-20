@@ -8,7 +8,7 @@ const flat=o=>({...o})
 // A copy that can be played forward without touching the real run.
 function fork(g){
  const f=Object.assign(Object.create(Runner.prototype),g),map=new Map()
- for(const k of ['enemies','items','shots','toys','baubles','pops','fakes','traps','lifts','checks','bolts'])f[k]=g[k].map(o=>{const n=flat(o);if(n.trail)n.trail=[];map.set(o,n);return n})
+ for(const k of ['enemies','items','shots','toys','baubles','pops','traps','lifts','checks','bolts'])f[k]=g[k].map(o=>{const n=flat(o);if(n.trail)n.trail=[];map.set(o,n);return n})
  for(const e of f.enemies)if(e.help)e.help=map.get(e.help)||null
  f.player=flat(g.player);if(f.player.on)f.player.on=map.get(f.player.on)
  f.crumbs=new Map(g.crumbs);f.gear={...g.gear};f.met={...g.met};f.cookie=g.cookie&&flat(g.cookie)

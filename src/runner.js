@@ -16,7 +16,7 @@ import {startSleigh,aloft,soar,squadron} from './sleigh.js'
 import {nearDoor,openDoor,stashes,beltAt,roomAt} from './doors.js'
 import {arm,blocks,guard} from './shields.js'
 import {thieve,forget} from './thief.js'
-import {work,fakes,slide,settle,interrupt} from './jobs.js'
+import {work,slide,settle,interrupt} from './jobs.js'
 
 // Voice doubles as the outfit. Alternate so every room mixes the cast.
 const cast=[6,3,1,4,2,5]
@@ -133,7 +133,7 @@ export class Runner{
     this.checks=(level.checks||[]).map(k=>({...k}))
     this.status='play'
     this.hp=this.max
-    this.fakes=[];this.caught=new Set();this.met={};this.strikes=0
+    this.caught=new Set();this.met={};this.strikes=0
     this.toys=level.toys()
     this.lifts=(level.lifts||[]).map(l=>({...l,home:l.x,y:l.low}));this.ride=startRide(level);if(this.ride)this.lifts.push(makeTub(level));setUp(this)
     for(const d of level.drops||[])delete d.broken;this.baubles=[];this.pops=[];this.throwDelay=2.5;this.tosses=0
@@ -199,7 +199,7 @@ export class Runner{
     return this.enemies.filter(e=>!this.caught.has(e.voice)).sort((a,b)=>far(a)-far(b))[0]
   }
 
-  // Every route that ties an elf also returns any stolen gift to the floor.
+  // Wrapping a thief returns its present immediately, even at range.
   wrap(e,color,push=0){
     // Some elves panic when the ribbon lands. One kind of yell brings friends running.
     if(!e.stun){
@@ -215,8 +215,8 @@ export class Runner{
     this.event('snow')
     if(!e.carrying)return
     e.carrying=false;forget(e)
-    this.items.push({x:e.x,y:e.y,base:e.home,vy:-64})
-    this.event('paper')
+    this.carried++
+    this.event('recovered')
   }
 
   update(dt,keys){
@@ -286,11 +286,11 @@ export class Runner{
     }
   }
   // Presents Kevin has, from this room and the ones before. Mrs. Claus sells one back in each room.
-  missing(){return Math.max(0,9-this.carried-this.items.length-this.enemies.filter(e=>e.carrying).length)}
-  winBack(){this.carried++;this.restored=true;if(this.lost>0)this.lost--;else this.gifts++}
+  missing(){return Math.max(0,9-this.carried-this.enemies.filter(e=>e.carrying).length)}
+  winBack(){if(this.restored||!this.missing())return;this.carried++;this.restored=true;if(this.lost>0)this.lost--;else this.gifts++}
   // With no present left to save, the night is over, whatever else Santa still has (Manny, 2026-12-19).
-  // One that lies on the floor or is still in a thief's arms can be won back.
-  bare(){return this.gifts>0&&!this.carried&&!this.items.length&&!this.enemies.some(e=>e.carrying)}
+  // The last gift can still be saved while a thief is carrying it.
+  bare(){return this.gifts>0&&!this.carried&&!this.enemies.some(e=>e.carrying)}
   // In the workshop only the elves in Santa's room are awake. The rest wait behind their walls.
   step(dt,keys){
     if(!this.level.rooms||this.fight||this.cleared)return this.live(dt,keys)
@@ -449,18 +449,11 @@ export class Runner{
       }
     }
     hazards(this,dt);obstacles(this,dt,hurt)
-    if(level.jobs)fakes(this,dt)
     }
     if(this.stash.length)stashes(this)
     crewAboard(this,dt)
     if(this.flood){flood(this,dt);if(this.status!=='play')return}
     if(this.status!=='play')return
-    this.items=this.items.filter(i=>{
-      i.vy+=dt*460;i.y=Math.min(i.base,i.y+dt*i.vy)
-      if(!(perks.has('magnet')?near(i,p,125,78):near(i,p,32,40)))return true
-      this.carried++;this.event('paper')
-      return false
-    })
     this.scoop(held)
     if(held('KeyE')||this.nearElf()){
       if(held('KeyE')&&this.nearBoss()){

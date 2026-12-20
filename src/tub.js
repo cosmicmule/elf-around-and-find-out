@@ -32,7 +32,6 @@ export function drift(g,dt){
  const step=l.home-before
  for(const e of g.enemies)if(e.aboard)e.x+=step
  for(const b of g.baubles)if(b.tub)b.x+=step
- for(const i of g.items)if(i.tub)i.x+=step
 }
 // After Santa has moved: the edges of the view, and falling in.
 export function splash(g,dt){
@@ -76,20 +75,9 @@ export function crewAboard(g,dt){
  }
  g.enemies=g.enemies.filter(e=>{
   if(e.x>cam-70)return true
-  // The gift floats after the tub.
-  if(e.carrying)g.items.push({x:cam-20,y:floor-4,base:floor-3,vy:-60})
+  if(e.carrying)g.lost++
   return false
  })
- g.fakes=g.fakes.filter(f=>f.x>cam-60)
- for(const i of g.items){
-  if(i.tub){i.x=clamp(i.x,x-HALF+14,x+HALF-14);continue}
-  if(i.x<cam-10&&i.base<floor-3){i.base=floor-3;i.x=cam-10}
-  if(i.base<floor-3)continue
-  i.base=floor-3
-  if(dry(g,i.x))continue
-  if(Math.abs(i.x-x)<HALF-4){i.tub=true;i.base=DECK;i.y=Math.min(i.y,DECK);continue}
-  i.x+=Math.sign(x-i.x)*(r.v+75)*dt
- }
 }
 // Ornament bombs stay lit in the tub and go out in the water. Returns true when one fizzles.
 export function soak(g,b,old){

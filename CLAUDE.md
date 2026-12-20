@@ -4,6 +4,8 @@ Updated December 17, 2026. Manny is handing development back to Claude. Codex ha
 
 ## Resume here
 
+Controller + Gift Rescue release. Standard gamepad input, setup, menus and reconnect are included. Wrapping a thief restores the gift immediately. Escaped gifts cost 150 canes at the shop, once per room. Removed loose presents, decoys and the duplicate chimney sleigh. Browser controller simulation and thief checks passed locally. Physical phone and iPad testing remains.
+
 **Branches (Manny approved the cleanup, 2026-12-20).** `main` holds the newest work and is the default on GitHub. `claude/boss-levels` is only the online game: pushing it publishes to GitHub Pages, so ask Manny first. Pushing `main` publishes nothing. claude/family-basement, codex/first-house-dec19, claude/attic-to-ending and claude/levels-5-to-7 were deleted on GitHub, and everything in them is in main. Older notes below that name other branches are out of date. The GitHub checks (.github/workflows/game.yml) ran past their 30-minute limit on the last three backups, so make them faster before the next publish.
 
 Kevin’s open windows (the hatch for stolen presents and the one he shouts from) are drawn on top of everything in the room, including darkness (Manny, 2026-12-20). Only labels and speech go above them, and the house map hides while a window is behind it.

@@ -106,11 +106,6 @@ function bake(){
  rect(0,247,480,23,ink)
  for(let j=0;j<3;j++)for(let x=-j%2*20;x<480;x+=40){rect(x,247+j*8,39,7,'#7a4a4a');rect(x,247+j*8,39,1,'#c08468')}
  rect(0,244,480,3,'#ecab50');rect(0,244,480,1,'#ffe598')
- // Santa's sleigh waits on the roof.
- const roofY=-1192,k=.62,sx=74,sy=roofY-66
- cut(1067,8,172,107,sx,sy,k,c=>{
-  for(const [a,b] of [[0,37],[15,30],[17,14],[23,0],[54,0],[60,18],[66,11],[94,11],[103,27],[128,33],[128,59],[135,61],[160,55],[167,65],[160,77],[170,87],[167,104],[153,107],[7,107],[0,94],[17,88],[17,55],[0,45]])c.lineTo(sx+a*k,sy+b*k)
- })
  for(const l of chimney.platforms)if(!l.crumble)ledge(rect,l)
  return cv
 }

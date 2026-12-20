@@ -33,10 +33,8 @@ function leave(g,dt){
 function touchdown(g){
  const s=g.sleigh,{to}=g.level.fly
  s.landed=true;s.x=to;g.player.y=floor;g.player.vy=0;g.player.ground=true
- // Nothing is lost in the air. Whatever the pilots still hold drops onto the roof.
- let n=0
- for(const e of g.enemies)if(e.carrying)g.items.push({x:0,y:60,base:floor,vy:0})
- for(const i of g.items)Object.assign(i,{x:to+250+n++*34%230,y:Math.min(i.y,120),base:floor,vy:0,float:false})
+ // Pilots still carrying presents escape at touchdown.
+ g.lost+=g.enemies.filter(e=>e.carrying).length
  g.enemies=[];g.baubles=[];g.event('landed')
 }
 // The whole step while Santa is flying.
@@ -82,12 +80,6 @@ export function soar(g,dt,keys,held,pressed){
   return b.age<4&&b.x>s.x-20&&b.y<floor+20
  })
  if(g.status!=='play')return true
- // Dropped gifts float down on little parachutes and bob over the roofs until Santa scoops them up.
- g.items=g.items.filter(i=>{
-  i.float=true;i.y=Math.min(196+5*Math.sin(t*3+i.x*.02),i.y+30*dt);i.x=clamp(i.x+s.v*.72*dt,s.x+70,s.x+560)
-  if(!(Math.abs(i.x-p.x)<38&&Math.abs(i.y-p.y)<42||g.gear.perks.has('magnet')&&Math.hypot(i.x-p.x,i.y-p.y)<125))return true
-  g.carried++;g.event('paper');return false
- })
  g.pops=g.pops.filter(b=>t-b.start<(b.boom?.5:.32))
  g.scoop(held)
  return true
@@ -231,5 +223,4 @@ export function drawSky(c,g,cam,W){
  }
  // The lamps in the sky stand on little clouds.
  for(const k of g.checks)if(k.sky)for(const [dx,dy,r,f] of [[-16,6,11,'#b9c8f2'],[14,6,12,'#b9c8f2'],[-9,2,11,'#fff'],[6,1,13,'#fff'],[20,5,9,'#fff']]){c.fillStyle=f;c.beginPath();c.arc(k.x+dx,k.y+dy,r,0,7);c.fill()}
- for(const i of g.items)if(i.float){if(stamp(c,'parachute',336,0,168,168,i.x-17,i.y-48,34,34))continue;c.strokeStyle='#fff4d2';c.lineWidth=1;for(const u of [-11,0,11]){c.beginPath();c.moveTo(i.x+u,i.y-34);c.lineTo(i.x,i.y-16);c.stroke()}c.fillStyle=ink;c.beginPath();c.arc(i.x,i.y-33,14,Math.PI,0);c.fill();c.fillStyle='#57c8ff';c.beginPath();c.arc(i.x,i.y-33,12.5,Math.PI,0);c.fill();c.fillStyle='#fff6ec';c.beginPath();c.arc(i.x,i.y-33,5,Math.PI,0);c.fill()}
 }

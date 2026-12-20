@@ -55,8 +55,18 @@ try{
  await p.waitForSelector('.thumbs',{state:'hidden'})
  await p.tap('[data-go=pause]');await p.tap('[data-go=controller]');await p.tap('[data-method=touch]')
  await p.tap('[data-go=resume]');await p.waitForSelector('.thumbs:visible')
- await p.reload();await p.tap('[data-go=story]')
- await p.waitForFunction(()=>!document.querySelector('.landing')&&!document.querySelector('dialog[open]'))
+ for(const [width,height] of [[844,390],[1024,768],[390,844]]){
+  await p.setViewportSize({width,height})
+  await p.reload();await p.tap('[data-go=story]')
+  await p.waitForSelector('.skipIntro span')
+  await p.waitForTimeout(450)
+  await shot('intro-'+width)
+  if(width===1024)await p.touchscreen.tap(width/2,height/2)
+  else await p.tap('.skipIntro span')
+  await p.waitForSelector('[data-go=pause]')
+  assert.equal(await p.locator('.skipIntro').count(),0)
+  assert(await p.isVisible('.thumbs'))
+ }
  assert.deepEqual(errors,[])
  console.log('Touch selection, pairing fallback, simultaneous movement and aim, shop, pause and viewport checks passed')
 }finally{await b.close()}

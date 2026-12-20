@@ -444,14 +444,14 @@ export class Intro{
   if(id==='fall'){this.at(.05,'theft');this.at(HIT,'thud');this.at(HIT+.65,'thud');this.at(bonked,'clank')}
  }
  // `s` carries who is speaking: {talk, words}.
- draw(c,s){
+ draw(c,s,touch=false){
   const now=scenes[this.i],left=plot[now.id].len-this.t
   c.save();c.beginPath();c.rect(0,0,W,H);c.clip();c.imageSmoothingEnabled=false
   art[now.id](c,bend(now.id,this.t),s)
   if(s.words)caption(c,(names[s.who]?names[s.who]+': ':'')+s.words,now.id==='walkout'||now.id==='pole'&&this.t>=indoors?102:8,true)
   const dark=Math.max(1-this.t/.3,1-left/.25)
   if(dark>0){c.globalAlpha=clamp(dark);c.fillStyle='#0b0718';c.fillRect(0,0,W,H);c.globalAlpha=1}
-  write(c,'ANY KEY SKIPS',W-10,16,9,'#cbb9d8','right')
+  if(!touch)write(c,'ANY KEY SKIPS',W-10,16,9,'#cbb9d8','right')
   c.restore();c.imageSmoothingEnabled=false
  }
 }

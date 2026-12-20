@@ -170,7 +170,8 @@ function tell(){
   else mixer.play(cue)
  })
  captures.fetch(['intro',first>=0?stages[first].level:'cellar'])
- screen('intro','')
+ // The HUD ignores pointer events except on buttons. Catch taps across the whole movie.
+ screen('intro',touch.mobile?'<button type="button" class="skipIntro"><span>Skip intro ›</span></button>':'')
 }
 function speech(){
  const i=captures.speaker?.kevin
@@ -629,7 +630,7 @@ function step(now){
  if(mode==='loading')return
  if(intro){
  if(intro.update(dt))enterHouse()
- else intro.draw(c,speech())
+ else intro.draw(c,speech(),touch.mobile)
  }else if(scene){
  if(scene.kind==='cave'){
   caveStep(dt);const now=scene.lines[scene.at]

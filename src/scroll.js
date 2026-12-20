@@ -1,3 +1,4 @@
+import {touchControls} from './touch.js'
 import {controller} from './controller.js'
 import {drawHazards,drawThrow} from './hazards.js'
 import {Captures,kevinLines} from './elf-lines.js'
@@ -63,7 +64,7 @@ function pan(up=false,back=false){slideBack=back;snap.getContext('2d').drawImage
 const first=stages.findIndex(s=>s.level)
 let difficulty=load()
 // Shown small on the title, so it is easy to tell whether a browser has the newest copy. Change it with every batch of changes.
-const BUILD='Controller + Gift Rescue'
+const BUILD='Touch + Controller'
 const fresh=(stage,story)=>({stage,story,cookies:modes[difficulty].cookies,cleared:new Set(),gear:{mode:difficulty,candy:20,gifts:9,perks:new Set()}})
 const next=()=>stages.findIndex((s,i)=>s.level&&!trip.cleared.has(i))
 const keys=new Set()
@@ -77,6 +78,10 @@ const gamepad=controller(ui,id=>{
  }else action(id)
 })
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x))
+const touch=touchControls(id=>{
+ if(id==='leave'){shop=null;action('resume')}
+ else action(id)
+},gamepad)
 function screen(id,content){
  keys.clear();mode=id;ui.innerHTML=content;ui.className=['play','shop','passage','intro','scene','loading'].includes(id)?'hud':id==='title'?'':'dim'
 }
@@ -117,8 +122,8 @@ function menu(){
  run=null;trip=null;shop=null;passage=null;intro=null;scene=null;slide=0;captures.reset();mixer.theme('title')
  screen('title',`<img class="skyFlight" src="web/art/flight.webp" alt=""><section class="landing"><h1><img src="web/art/wordmark.webp" alt="Elf Around &amp; Find Out!"></h1>
  <p>Tie ’em up. Bag ’em. Save Christmas.</p>
- <div class="row"><button class="primary" data-go="story">Play Game</button><button data-go="practice">Practice</button></div></section>
- <button class="padSetup" data-go="controller">Controller setup</button>
+ <div class="row"><button class="primary" data-go="story">Play Game</button></div></section>
+ <button class="padSetup" data-go="controller">${touch.mobile?'Input options':'Controller setup'}</button>
  <p class="build">Build ${BUILD}</p>
  <button class="animateMenu" data-go="animate">▶ Play animation</button>
  <nav class="quick" aria-label="Game options">
@@ -221,9 +226,9 @@ function caveStep(dt){
 }
 function endScene(){if(scene.kind==='ending'&&!scene.show.skip())return;const {then}=scene;scene=null;action(then)}
 function info(paused){
- if(paused){screen('pause',`<div class="paused"><h1>Paused</h1><div class="row"><button class="primary" data-go="resume">▶ Resume</button><button data-go="controller">Controller</button><button data-go="settings">Settings</button><button data-go="menu">Title</button></div><p class="small">${modes[trip.gear.mode].name} difficulty · ${gamepad.active?'Left stick move · Right stick fire · ✕ jump · □ use · R1 dash · △ swap':'A/D run · Space jump twice · Hold arrows to tie · Walk up to bag · E boss/shop · S drop · Shift dash · F full screen'}</p></div>`);return}
- screen('title',`<section class="story"><h1>Controls</h1><div class="keys"><span><b>A / D</b> run</span><span><b>Space</b> jump twice</span><span><b>Hold arrows</b> tie elves</span><span><b>Walk up</b> auto-bag tied elves</span><span><b>E</b> boss or shop</span><span><b>S</b> drop down</span><span><b>Shift</b> dash</span><span><b>F</b> full screen</span><span><b>Esc</b> pause</span></div>
- <div class="row"><button class="primary" data-go="story">▶ Start the night</button><button data-go="controller">Controller setup</button><button data-go="menu">Back</button></div></section>`)
+ if(paused){screen('pause',`<div class="paused"><h1>Paused</h1><div class="row"><button class="primary" data-go="resume">▶ Resume</button><button data-go="controller">${touch.mobile?'Input options':'Controller'}</button><button data-go="settings">Settings</button><button data-go="menu">Title</button></div><p class="small">${modes[trip.gear.mode].name} difficulty · ${touch.active?'Drag to move · Pull down to drop · Hold Fire or drag to aim · Use for doors, shops and bosses':gamepad.active?'Left stick move · Right stick fire · ✕ jump · □ use · R1 dash · △ swap':'A/D run · Space jump twice · Hold arrows to tie · Walk up to bag · E boss/shop · S drop · Shift dash · F full screen'}</p></div>`);return}
+ screen('title',`<section class="story"><h1>Controls</h1>${touch.mobile?'<div class="keys"><span><b>Stick</b> move · down to drop</span><span><b>Fire</b> hold or drag to aim</span><span><b>Jump</b> tap twice</span><span><b>Use</b> doors, shops, bosses</span><span><b>Dash</b> burst forward</span><span><b>Swap</b> change weapon</span></div>':'<div class="keys"><span><b>A / D</b> run</span><span><b>Space</b> jump twice</span><span><b>Hold arrows</b> tie elves</span><span><b>Walk up</b> auto-bag tied elves</span><span><b>E</b> boss or shop</span><span><b>S</b> drop down</span><span><b>Shift</b> dash</span><span><b>F</b> full screen</span><span><b>Esc</b> pause</span></div>'}
+ <div class="row"><button class="primary" data-go="story">▶ Start the night</button><button data-go="practice">Practice</button><button data-go="controller">${touch.mobile?'Input options':'Controller setup'}</button><button data-go="menu">Back</button></div></section>`)
 }
 function event(sound,e){
  if(sound==='recovered'){mixer.play('paper');notice='Gift recovered!';until=run.time+1.5;return}
@@ -360,7 +365,7 @@ async function packing(greet){
  if(still())action('start',greet)
 }
 function action(id,greet=true){
- if(id==='controller'){gamepad.setup();return}
+ if(id==='controller'){if(touch.mobile)touch.choose();else gamepad.setup();return}
  if(id==='full'){leaving=!!document.fullscreenElement;fullscreen();return}
  if(id==='return'){if(run)info(true);else menu();ui.querySelector('[data-go=settings]')?.focus();return}
  if(id==='theme'){
@@ -381,7 +386,9 @@ function action(id,greet=true){
   return
  }
  if(id==='settings'){settings();return}
- if(id==='practice'){practice();return}
+ if(id==='practice'){touch.start(practice);return}
+ if(id==='story'){touch.start(()=>action('beginStory'));return}
+ if(id==='beginStory')id='story'
  if(modes[id]){
   difficulty=id;save(id)
   for(const b of ui.querySelectorAll('.modes button'))b.setAttribute('aria-pressed',b.dataset.go===id)
@@ -412,7 +419,7 @@ function action(id,greet=true){
 }
 ui.onclick=e=>{if(mode==='intro'){enterHouse();return}if(mode==='scene'){if(scene.t>1&&(scene.kind!=='cave'||scene.done))endScene();return}const id=e.target.closest('button')?.dataset.go;if(id)action(id)}
 window.onkeydown=e=>{
- if(gamepad.open)return
+ if(gamepad.open||touch.open)return
  gamepad.keyboard()
  if(e.code==='KeyF'&&!e.repeat&&!e.metaKey&&!e.ctrlKey){action('full');return}
  if(mode==='intro'){if(!e.repeat&&!e.metaKey&&!e.ctrlKey)enterHouse();return}
@@ -432,6 +439,7 @@ window.onkeydown=e=>{
 window.onkeyup=e=>keys.delete(e.code)
 window.onblur=()=>{keys.clear();if(mode==='play')action('pause')}
 function tag(text,x,y,paper=false){
+ if(touch.active&&!paper&&text.startsWith('E  '))text='Use  '+text.slice(3)
  if(gamepad.active&&!paper&&text.startsWith('E  '))text='□ / X  '+text.slice(3)
  c.font='bold 8px '+FONT;c.textAlign='center'
  let w=Math.ceil(c.measureText(text).width)+10
@@ -582,14 +590,14 @@ function hud(){
  const target=run.cleared?level.exit:missing||(run.fight?null:{x:level.tall?p.x:level.arena.x+40,y:level.arena.y})
  const gap=target?target.y-p.y:0
  const guide=target?(level.tall&&Math.abs(gap)>50?gap<0?'▲ ':'▼ ':target.x<p.x-40?'◀ ':target.x>p.x+40?'▶ ':target.y<p.y-37?'▲ ':'▼ ')+(run.cleared?'Next room':missing?missing.out?'Thief getting away! '+Math.ceil(missing.flee):'Stolen gift':stages[trip.stage].boss):''
- const text='<div><span class="health" aria-label="'+run.hp+' hearts">'+'<i>♥</i>'.repeat(run.hp)+'<em>'+'<i>♥</i>'.repeat(Math.max(0,run.max-run.hp))+'</em></span></div><div>'+pic('cookie','Cookies')+'<b>'+trip.cookies+'</b></div><div>'+pic('gift','Gifts')+'<b>'+run.carried+'/9</b></div><div>'+pic('cane','Candy canes')+'<b>'+trip.gear.candy+'</b></div>'+(trip.gear.perks.size?'<div>'+[...trip.gear.perks].map(id=>worn[id]+' <b>'+Math.ceil(trip.gear.clock?.[id]??30)+(['boomerang','snowball','gumdrop'].includes(id)?(gamepad.active?' △':' Q'):'')+'</b>').join(' ')+'</div>':'')+'<div>'+pic('elf','Elves bagged')+'<b>'+run.bagged+'</b></div><button data-go="pause" aria-label="Pause" title="Pause">'+pic('pause','')+'</button>'
+ const text='<div><span class="health" aria-label="'+run.hp+' hearts">'+'<i>♥</i>'.repeat(run.hp)+'<em>'+'<i>♥</i>'.repeat(Math.max(0,run.max-run.hp))+'</em></span></div><div>'+pic('cookie','Cookies')+'<b>'+trip.cookies+'</b></div><div>'+pic('gift','Gifts')+'<b>'+run.carried+'/9</b></div><div>'+pic('cane','Candy canes')+'<b>'+trip.gear.candy+'</b></div>'+(trip.gear.perks.size?'<div>'+[...trip.gear.perks].map(id=>worn[id]+' <b>'+Math.ceil(trip.gear.clock?.[id]??30)+(['boomerang','snowball','gumdrop'].includes(id)?(touch.active?' Swap':gamepad.active?' △':' Q'):'')+'</b>').join(' ')+'</div>':'')+'<div>'+pic('elf','Elves bagged')+'<b>'+run.bagged+'</b></div><button data-go="pause" aria-label="Pause" title="Pause">'+pic('pause','')+'</button>'
  let bar=ui.firstChild
  if(lastHud!==text||!bar.innerHTML){bar.innerHTML=text;lastHud=text}
  const b=run.fight
  // The house map steps aside when Kevin's hatch is behind it.
  const behind=[...run.enemies.filter(e=>e.out&&e.carrying).map(e=>e.out),...run.shutting||[]].some(o=>o.hx-cam>490&&o.y-camY<150)||run.rally&&run.rally.spot.x-cam>450&&run.rally.spot.y-camY<170
  ui.querySelector('.house').classList.toggle('away',!!(b||behind))
- ui.lastChild.innerHTML=b?b.tied?'<b>Press '+(gamepad.active?'□ / X':'E')+' to bag '+b.name+'</b>':'<b>'+b.name+'</b><progress value="'+b.wrapped+'" max="'+b.max+'"></progress>'+b.tip:run.ambush?'<b>'+run.gang+(run.gang===1?' elf':' elves')+' left to bag</b>':maze&&!missing?'Follow the bear paws':guide
+ ui.lastChild.innerHTML=b?b.tied?'<b>Press '+(touch.active?'Use':gamepad.active?'□ / X':'E')+' to bag '+b.name+'</b>':'<b>'+b.name+'</b><progress value="'+b.wrapped+'" max="'+b.max+'"></progress>'+b.tip:run.ambush?'<b>'+run.gang+(run.gang===1?' elf':' elves')+' left to bag</b>':maze&&!missing?'Follow the bear paws':guide
 }
 // One bad frame must never freeze the night, so the next one is booked first and a mistake is only reported.
 let slips=0
@@ -614,7 +622,9 @@ function frame(now){
  try{step(now)}catch(e){if(slips++<5)console.error(e);for(let i=0;i<40;i++)c.restore();c.globalAlpha=1}
 }
 function step(now){
- const inputs=gamepad.poll(now,mode,mode==='play'&&aloft(run),keys)
+ const flyingNow=mode==='play'&&aloft(run)
+ const base=touch.open?keys:gamepad.poll(now,mode,flyingNow,keys)
+ const inputs=touch.poll(mode,run,flyingNow,base)
  const dt=Math.min(.05,(now-last)/1000);pace(now-last);last=now
  if(mode==='loading')return
  if(intro){
@@ -633,7 +643,7 @@ function step(now){
   const got=shop.update(dt,inputs)
   if(got==='leave'){shop=null;action('resume')}
   else if(got){if(got==='cookie')trip.cookies++;if(got==='gift')run.winBack();if(got==='boots'&&run.player.ground)run.player.jumps=run.jumps;if(got==='heart'){run.max++;run.hp=hearts=run.max}if(['boomerang','snowball','gumdrop'].includes(got)){trip.gear.weapon=got;}if(trip.gear.clock)delete trip.gear.clock[got];mixer.play('coin')}
-  if(shop){ui.firstChild.innerHTML='<div>'+pic('cookie','Cookies')+'<b>'+trip.cookies+'</b></div><div>MRS. CLAUS’S CUPBOARD</div><div>'+pic('cane','Candy canes')+'<b>'+trip.gear.candy+'</b></div>';ui.lastChild.textContent=gamepad.active?'Left stick Browse · □ / X Buy · ○ / B Leave':'A/D Browse · E Buy · Items last 30 seconds · Esc Leave'}
+  if(shop){ui.firstChild.innerHTML='<div>'+pic('cookie','Cookies')+'<b>'+trip.cookies+'</b></div><div>MRS. CLAUS’S CUPBOARD</div><div>'+pic('cane','Candy canes')+'<b>'+trip.gear.candy+'</b></div>';ui.lastChild.textContent=touch.active?'Slide to browse · Tap Buy or Exit':gamepad.active?'Left stick Browse · □ / X Buy · ○ / B Leave':'A/D Browse · E Buy · Items last 30 seconds · Esc Leave'}
  }
  if(mode==='play'){
  run.update(dt,inputs);heckle();quip();gloat()

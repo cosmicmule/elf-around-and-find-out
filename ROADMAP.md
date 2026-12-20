@@ -12,6 +12,8 @@ Manny wants the loading screen to look like the home page from the first frame. 
 
 ## Current playable build
 
+Touch + Controller release. The dev page includes touch and pairing screenshots in web/guide/. First play on a touchscreen opens an input chooser. Home and Pause offer Input options. Bluetooth pairing stays in OS settings, then the game tests the controller. Touch uses a movement stick, hold or drag to shoot, Jump, Dash, Swap and Use. Practice moved to Controls. Run tools/touch-check.mjs and tools/controller-check.mjs with GAME_URL set to the local scroll.html. Chromium simulated phone, tablet and controller checks passed. Verify Safari, physical pairing and thumb reach on devices before claiming mobile compatibility.
+
 Controller + Gift Rescue release. Standard gamepad input, setup, menus and reconnect are included. Wrapping a thief restores the gift immediately. Escaped gifts cost 150 canes at the shop, once per room. Removed loose presents, decoys and the duplicate chimney sleigh. Browser controller simulation and thief checks passed locally. Physical phone and iPad testing remains.
 
 [Play the side-scroller](http://127.0.0.1:47251/scroll.html). Play Game starts the night. Practice includes three individual levels and Replay Intro. Settings changes difficulty for the next run.

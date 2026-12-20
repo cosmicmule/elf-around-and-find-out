@@ -22,7 +22,7 @@ const assert=require('node:assert/strict')
   await p.keyboard.press('Escape')
   await p.addStyleTag({content:'.banner{display:none}'})
   for(const [stage,hearts,cookies,next] of [['parlor',6,5,'hard'],['kitchen',3,2,'normal'],['chimney',4,3,'easy']]){
-   await go('practice');await go(stage);await snap(stage)
+   await go('help');await go('practice');await go(stage);await snap(stage)
    assert.equal((await p.textContent('.health')).length,hearts)
    assert.equal(await p.textContent('.bar > div:nth-child(2) b'),String(cookies))
    await p.keyboard.press('Escape');await go('settings');await go(next)

@@ -85,12 +85,14 @@ export function controller(ui,command){
  const dots=panel.querySelectorAll('[data-stick]'),buttons=panel.querySelectorAll('[data-key]')
  let index=null,previous=[],dir='',repeat=0,active=false,blocked=false,menuRoot=null
  let reason='',pad=null,confirmHeld=false,disconnected=false
- const close=()=>{panel.close();blocked=!!pad;dir=''}
+ let finish
+ const close=()=>{panel.close();blocked=!!pad;dir='';const done=finish;finish=null;if(done&&pad)active=true;done?.(!!pad)}
  panel.querySelector('button').onclick=close
  panel.oncancel=e=>{e.preventDefault();close()}
  function test(){
   panel.classList.toggle('linked',!!pad)
   const label=pad?'Controller connected':reason||(disconnected?'Controller disconnected. Reconnect and press ✕.':'Waiting for a button press')
+  panel.querySelector('button').textContent=finish?(pad?'Use controller':'Back'):'Done'
   if(status.textContent!==label)status.textContent=label
   for(const dot of dots){
    const n=Number(dot.dataset.stick)
@@ -101,7 +103,8 @@ export function controller(ui,command){
   const input=pad?labels.filter((_,i)=>down(pad,i)).join(' + ')||'○ / B to finish':''
   if(readout.textContent!==input)readout.textContent=input
  }
- function setup(){
+ function setup(done){
+  finish=done
   test();panel.showModal();panel.scrollTop=0
  }
  function read(){
@@ -174,5 +177,5 @@ export function controller(ui,command){
   dir=move
   return keyboard
  }
- return {poll,setup,get open(){return panel.open},get active(){return active},keyboard(){active=false;menuRoot=null}}
+ return {poll,setup,get connected(){return !!pad},get open(){return panel.open},get active(){return active},keyboard(){active=false;menuRoot=null}}
 }

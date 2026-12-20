@@ -4,7 +4,7 @@ const {chromium}=require('playwright')
  try{
  const p=await b.newPage()
  await p.goto('http://127.0.0.1:47251/scroll.html')
- await p.click('[data-go=practice]')
+ await p.click('[data-go=help]');await p.click('[data-go=practice]')
  await p.click('[data-go=parlor]',{timeout:3000})
  console.log(await p.evaluate(async()=>{
  const {Captures,lines,voices,santaLines}=await import('./src/elf-lines.js')

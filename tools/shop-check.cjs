@@ -13,7 +13,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
     C.prototype.update=function(...args){window[name]=this;return update.apply(this,args)}
    }
   })
-  await p.click('[data-go=practice]');await p.click('[data-go=parlor]')
+  await p.click('[data-go=help]');await p.click('[data-go=practice]');await p.click('[data-go=parlor]')
   await p.waitForFunction(()=>window.run)
   assert.equal(await p.evaluate(()=>run.gear.candy),20)
   await p.evaluate(()=>{run.gear.candy+=10;Object.assign(run.player,run.level.shop);run.enemies=[]})

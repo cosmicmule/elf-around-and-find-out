@@ -186,3 +186,48 @@ button:active{--frame:url(../web/art/ui/button-pressed.webp)}
 @keyframes pairLight{to{fill:#fff4bf;filter:drop-shadow(0 0 5px #ffac29)}}
 @media(max-width:570px){.build{left:auto;right:2%;font-size:9px}.padBody{display:block}.padBody svg{max-width:185px}.padHead h2{font-size:1.18em}.padSetup{bottom:1%;font-size:10px;min-height:27px;padding:.4em}.padBody .padInput{min-height:1em}}
 @media(max-height:480px){.padPanel{font-size:14px;padding:14px 20px}.padBody dl{gap:.12em .65em}.padHead{margin-bottom:0}.padBody svg{max-width:200px}}
+
+/* Touch controls sit outside the stage so thumbs can use the letterbox space. */
+.inputChoice{width:min(94vw,590px)}
+.methods,.tuning{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.methods button{display:grid;gap:5px;text-align:left;text-transform:none;align-content:start;border:2px solid #eaa462;background:linear-gradient(#923a31,#642029);padding:13px;border-radius:15px;box-shadow:inset 0 3px #fff1d4,0 3px #140d19;color:#fff2db}
+.methods button+button{background:linear-gradient(#24635b,#163939)}
+.methods b{color:#ffe189;font:700 1.25rem Fredoka,sans-serif}
+.methods span,.inputChoice small{font:500 .92rem/1.25 Fredoka,sans-serif}
+.tuning{margin:16px 0 8px}
+.tuning input{display:block;width:100%;height:28px;accent-color:#ffc455;margin:0}
+.inputChoice small{display:block;color:#f7c28e}
+.thumbs{position:fixed;inset:0;pointer-events:none;--u:min(15vw,17dvh,92px);font-size:calc(var(--u)*var(--scale));opacity:var(--alpha);z-index:5}
+.thumbs button{position:absolute;pointer-events:auto;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;outline:none;transform:none;border:2px solid #ffdb9e;border-radius:50%;width:1em;height:1em;display:grid;place-items:center;background:radial-gradient(circle at 50% 0,#83442d,#371822);box-shadow:inset 0 3px #fff4da,inset 0 -4px #260f1b77,0 2px 4px #110817b3;padding:0;font:700 1em Fredoka,sans-serif;color:#fff5cf;text-shadow:0 1px 2px #1e0906}
+.thumbs button span{font-size:clamp(11px,.21em,17px);pointer-events:none}
+.thumbs [data-id=move]{left:5%;bottom:7%;width:1.9em;height:1.9em;background:#29162099;border:2px dashed #ffedc9;box-shadow:0 0 0 4px #210d18a1}
+.thumbs i{width:.77em;height:.77em;pointer-events:none;border:2px solid #ffdea1;border-radius:100%;background:radial-gradient(circle at 40% 20%,#ff7963,#a20d35 65%);transform:translate(var(--x,0),var(--y,0))}
+.thumbs [data-id=fire]{right:calc(4% + 1.06em);bottom:6%;width:1.16em;height:1.16em;background:linear-gradient(#e93848,#92132f)}
+.thumbs [data-id=Space],.thumbs [data-id=KeyE]{right:3%;bottom:12%;background:linear-gradient(#288477,#114136)}
+.thumbs [data-id=KeyE]{bottom:calc(12% + 1.1em)}
+.thumbs [data-id=ShiftLeft]{right:calc(4% + 1.14em);bottom:calc(6% + 1.28em)}
+.thumbs [data-id=KeyQ]{right:calc(4% + 2.36em);bottom:6%}
+.thumbs [data-id=leave]{right:3%;bottom:8%}
+.thumbs button.held{filter:brightness(1.5);border-color:white}
+@media(any-pointer:coarse){
+ main{touch-action:manipulation;-webkit-user-select:none}
+ .quick button,.bar button{min-width:36px;min-height:36px}
+ .landing button,.paused button,.story button{min-height:36px;font-size:clamp(11px,1.6cqw,22px)}
+ .landing .primary{font-size:clamp(14px,2cqw,26px);min-height:42px}
+ .build{display:none}
+ .paused .row{flex-wrap:wrap}
+}
+@media(any-pointer:coarse) and (orientation:portrait){
+ .quick button,.bar button{min-width:26px;min-height:26px}
+ .padSetup{bottom:1%;font-size:10px}
+ .thumbs{bottom:6dvh}
+ .paused button,.story button{min-height:27px;padding:5px}
+}
+.inputChoice .padHead{margin-bottom:12px}
+.inputChoice .tuning label{display:block;font:500 14px Fredoka,sans-serif}
+@media(max-width:480px){
+ .inputChoice .methods{grid-template-columns:1fr}
+ .inputChoice .padHead h2{font-size:17px}
+ .inputChoice .padHead button{padding:6px 9px}
+}
+.inputChoice,.thumbs,main button{-webkit-tap-highlight-color:transparent}

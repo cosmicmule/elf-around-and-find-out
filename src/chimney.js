@@ -8,6 +8,9 @@ const SIDE=(W-480)/2
 const ink='#1d1022',top=chimney.top,ATTIC=-776,ROOF=-1108
 const sweets=['#ff4f7b','#51d6c0','#ffd35b','#c27bff']
 let cache=null
+export function dropChimney(){
+ if(cache){cache.width=cache.height=0;cache=null}
+}
 const mix=(a,b,k)=>'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*k)).join(',')+')'
 function bake(){
  const cv=document.createElement('canvas')

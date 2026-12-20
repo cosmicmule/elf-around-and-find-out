@@ -13,7 +13,7 @@ const gallery=load('rooms/gallery'),walls=[]
 // Top edge and height of each wall, from the front hall to the glass dome.
 const stack=[[-36,306],[-336,300],[-816,480],[-1266,450],[-1538,272]]
 export function fetchStairs(){for(let i=walls.length;i<5;i++)walls.push(load('rooms/stairs-'+i));return [...walls,gallery]}
-fetchStairs.drop=()=>{walls.length=0}
+fetchStairs.drop=()=>{walls.length=0;if(cache){cache.width=cache.height=0;cache=null}}
 // Each part of the stairwell has its own paper and pictures.
 const zones=[
  {y:270,k:'#24483a',m:'#2f5a48',wood:'#6a3524'},

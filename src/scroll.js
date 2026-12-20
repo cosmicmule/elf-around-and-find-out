@@ -19,7 +19,7 @@ import {drawBedroom} from './bedroom.js'
 import {drawBeds,drawPeek,drawNoise} from './sleep.js'
 import {rideView,drawTubBack,drawTubFront,drawWater,drawDuck} from './tub.js'
 import {drawStairs} from './stairs.js'
-import {gather,ready,wait,keepOnly} from './ready.js'
+import {gather,ready,wait,keepOnly,preloadNext} from './ready.js'
 import {drawFlood} from './flood.js'
 import {drawWorkshop} from './workshop.js'
 import {roomAt} from './doors.js'
@@ -119,6 +119,7 @@ function saveAudio(){
  try{localStorage.setItem(audioKey,JSON.stringify(mixer.options))}catch{}
 }
 function menu(){
+ preloadNext(null)
  run=null;trip=null;shop=null;passage=null;intro=null;scene=null;slide=0;captures.reset();mixer.theme('title')
  screen('title',`<img class="skyFlight" src="web/art/flight.webp" alt=""><section class="landing"><h1><img src="web/art/wordmark.webp" alt="Elf Around &amp; Find Out!"></h1>
  <p>Tie ’em up. Bag ’em. Save Christmas.</p>
@@ -357,13 +358,17 @@ let parcel=0
 const logo=Object.assign(new Image(432,144),{src:'web/art/boot-wordmark.webp',alt:'Elf Around & Find Out!',style:'height:auto'})
 async function packing(greet){
  const mine=++parcel,still=()=>mine===parcel&&mode==='loading'
- slide=0;captures.stop();screen('loading','')
- const show=setTimeout(()=>{if(!still())return;ui.innerHTML='<div id="packing" role="status" aria-label="Packing the sleigh…"><section class="landing"><h1></h1><p>Next stop: '+stages.find(s=>s.level===level.id).room+'</p><span class="cane" aria-hidden="true"></span></section></div>';ui.querySelector('h1').append(logo)},150)
- await wait(level.id);clearTimeout(show)
+ captures.stop();screen('loading','')
+ const show=setTimeout(()=>{if(!still())return;slide=0;ui.innerHTML='<div id="packing" role="status" aria-label="Packing the sleigh…"><section class="landing"><h1></h1><p>Next stop: '+stages.find(s=>s.level===level.id).room+'</p><span class="cane" aria-hidden="true"></span></section></div>';ui.querySelector('h1').append(logo)},150)
+ await wait(level.id,still);clearTimeout(show)
  if(!still())return
  // Once it is up, it stays long enough to read.
  if(ui.firstChild)await new Promise(done=>setTimeout(done,700))
- if(still())action('start',greet)
+ if(still()){
+  const held=[...keys]
+  action('start',greet)
+  held.forEach(k=>keys.add(k))
+ }
 }
 function action(id,greet=true){
  if(id==='controller'){if(touch.mobile)touch.choose();else gamepad.setup();return}
@@ -405,15 +410,16 @@ function action(id,greet=true){
  if(id==='enter'){level=levels[stages[trip.stage].level];id='start'}
  if(id==='start'){
  // This room's pictures must be here before Santa is. Then the next room's follow while he plays.
- if(!ready(level.id)){packing(greet);return}
  const here=stages.findIndex(s=>s.level===level.id)
  const near=[level.id,stages[here+1]?.level].filter(Boolean)
- keepOnly(near);near.forEach(gather)
+ keepOnly(near)
+ if(!ready(level.id)){preloadNext(null);packing(greet);return}
+ preloadNext(near[1],()=>captures.fetch(near))
  captures.reset();run=new Runner(event,level,trip.gear);run.linked=trip.story&&stages.some((s,i)=>s.level&&i!==trip.stage&&!trip.cleared.has(i));grab=[];cam=level.tall?(480-W)/2:0;camY=level.start?Math.max(level.top,Math.min(CEILING,level.start.y-228)):CEILING;lastHud='';until=0;facing=1;hearts=run.hp
  captures.hush=()=>!!run?.rally&&mode==='play'
  captures.surround=()=>{if(run&&mode==='play'&&surround(run)){notice='SURROUNDED!';until=run.time+2;mixer.play('boing')}}
  run.quiet=()=>!captures.active&&!captures.waiting.length&&!captures.cry
- captures.enter(levelLines[level.id],level.id);captures.fetch(near);if(!captures.remark('start')&&greet)captures.santa('start',true)
+ captures.enter(levelLines[level.id],level.id);captures.fetch(near.filter(id=>id===level.id||captures.parts.includes(id)));if(!captures.remark('start')&&greet)captures.santa('start',true)
  mixer.theme('game')
  }
  if(id==='start'||id==='resume')screen('play','<div class="bar"></div>'+house(trip.stage,trip.cleared)+(id==='start'?banner():'')+'<div class="hint"></div>')
@@ -676,7 +682,7 @@ function step(now){
  if(mode==='passage'){
   const done=passage.update(dt,inputs)
   if(passage.foot){passage.foot=false;mixer.play('snow')}
-  if(done)arrive()
+  if(done){arrive();if(mode==='loading')return}
  }
  const ease=1-slide*slide*(3-2*slide);c.save()
  if(slide>0)slideUp?c.translate(0,-Math.round((1-ease)*H)):c.translate(Math.round((1-ease)*W)*(slideBack?-1:1),0)

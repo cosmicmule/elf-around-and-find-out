@@ -2,6 +2,10 @@
 
 Updated December 17, 2026. Start with [CLAUDE.md](CLAUDE.md) and [AGENTS.md](AGENTS.md). Manny’s latest instructions take precedence. The repository folder retains its original name.
 
+## Level opening performance
+
+Test on iPad Safari through the staircase into the bathroom and directly through Practice. Check the first few seconds, voices and tub movement. No changes to elf spawn timing.
+
 ## Loading screen — December 18
 
 Manny wants the loading screen to look like the home page from the first frame. Keep just the moonlit village, title, “Tie ’em up. Bag ’em. Save Christmas.” and a looping candy-cane stripe where Play Game and Practice will appear. Keep all controls hidden and inactive during loading. No extra caption or percentage. The earlier elf and sack drop is an unused concept.

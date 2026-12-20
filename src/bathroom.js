@@ -94,9 +94,17 @@ function bake(i){
  }
  return cv
 }
+// The tub can reveal the second panel as soon as the camera moves.
+export const bathPrepared=()=>!!(cache[0]&&cache[1])
+export function prepareBath(){
+ for(const i of [0,1]){
+  cache[i]??=bake(i)
+  keep(cache,i)
+ }
+}
 export function drawBathroom(c,g,cam,t){
  const {rect,glow}=paint(c),A=bathroom.arena.x
- fetchBath()
+ if(!walls.length)fetchBath()
  for(let i=Math.max(0,Math.floor(cam/640));i<9&&i*640<cam+W;i++){
   if(ready(shopArt)&&ready(moonlit)&&walls[i].complete){cache[i]??=bake(i);c.save();c.imageSmoothingEnabled=true;c.drawImage(keep(cache,i),i*640,CEILING,640,270-CEILING);if(ready(walls[i]))alive(c,cache[i],bathroomMoves[i],t,{k:3,x:i*640,top:CEILING,solid:bathroom.platforms,left:cam,right:cam+W});c.restore()}
   else rect(i*640,CEILING,640,360,looks[i].a)

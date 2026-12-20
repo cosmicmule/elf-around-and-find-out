@@ -145,7 +145,7 @@ function musicIcon(){
  b.title=on?'Mute music':'Play music'
 }
 function practice(){
- screen('title',`<section class="story"><h1>Practice</h1>
+ screen('title',`<section class="story practice"><h1>Practice</h1>
  <div class="row"><button class="primary" data-go="cellar">Cellar</button><button data-go="workshop">Basement</button><button data-go="parlor">Living room</button><button data-go="kitchen">Kitchen</button><button data-go="stairs">Staircase</button><button data-go="bathroom">Bathroom</button><button data-go="bedroom">Bedroom</button><button data-go="attic">Attic</button><button data-go="chimney">Chimney</button><button data-go="rooftop">Rooftop</button></div>
  <div class="row"><button data-go="tale">Replay intro</button><button data-go="menu">Back</button></div></section>`)
 }

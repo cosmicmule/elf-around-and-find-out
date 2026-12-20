@@ -4,7 +4,7 @@ Updated December 17, 2026. Manny is handing development back to Claude. Codex ha
 
 ## Resume here
 
-Level openings. Voice processing runs in src/tempo-worker.js with an idle fallback. Next-level walls, sprites and dialogue start separately. Retired canvases are released at transitions and touch devices keep three panels. The bathroom builds two panels before play. Run node tools/opening-check.mjs with GAME_URL pointing to scroll.html. All ten preview openings passed in throttled Chromium. The Pages checkout also passed touch controls and the bathroom check. Physical iPad verification remains.
+Level openings. Voice processing runs in src/tempo-worker.js with an idle fallback. Next-level walls, sprites and dialogue start separately. Retired canvases are released at transitions and touch devices keep three panels. The bathroom builds two panels before play. Run node tools/opening-check.mjs with GAME_URL pointing to scroll.html. All ten preview openings passed in throttled Chromium. The Pages checkout passed touch controls and all ten opening checks after splitting the Practice buttons into two rows. Physical iPad verification remains.
 
 Local touch intro fix. A full-stage button catches taps during the opening story and displays Skip intro in the top right. tools/touch-check.mjs verified entry to gameplay via button and center taps in Chromium phone and tablet simulations. Physical Safari testing remains.
 

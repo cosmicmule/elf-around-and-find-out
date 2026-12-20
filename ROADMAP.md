@@ -4,7 +4,7 @@ Updated December 17, 2026. Start with [CLAUDE.md](CLAUDE.md) and [AGENTS.md](AGE
 
 ## Level opening performance
 
-Test on iPad Safari through the staircase into the bathroom and directly through Practice. Check the first few seconds, voices and tub movement. No changes to elf spawn timing.
+Test both rows of Practice on iPad Safari, then play through the staircase into the bathroom and directly through Practice. Check the first few seconds, voices and tub movement. No changes to elf spawn timing.
 
 ## Loading screen — December 18
 

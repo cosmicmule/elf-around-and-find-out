@@ -23,6 +23,6 @@ for(const id of Object.keys(modes)){
  const g=fresh(id),home=new Map(g.enemies.map(e=>[e,roomAt(workshop,e.x)]));g.max=g.hp=99
  for(let r=0;r<9;r++){Object.assign(g.player,{x:r*640+320,y:100,vy:0});for(const a of workshop.ambushes)g.sprung.add(a);for(let i=0;i<900;i++){g.hp=99;step(g,1,i%40<20?'KeyD':'KeyA')}}
  for(const e of g.enemies)assert.equal(roomAt(workshop,e.x),home.get(e),id+' elf stays in its room')
- assert.equal(g.carried+g.items.length+g.enemies.filter(e=>e.carrying).length,9)
+ assert.equal(g.carried+g.lost+g.items.length+g.enemies.filter(e=>e.carrying).length,9)
 }
 console.log('Workshop doors, trick doors, reachability and closed rooms passed')

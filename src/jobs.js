@@ -7,7 +7,6 @@ export const crew=[
 // Kevin only leads the chants, so the sack never holds him before the finale.
 export const catchable=[6,1,2,3,4,5]
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
-const free=e=>!e.stun&&!e.carrying&&!e.help&&!e.slip&&!e.hopx
 
 export function settle(g,e){
  const s=surfaceBelow(g.level,e.x,e.y)
@@ -49,15 +48,7 @@ export function command(g,dt){
  }
  for(const e of g.enemies){
   e.cool=Math.max(0,(e.cool??1)-dt)
-  if(g.level.tall&&e.voice===4&&free(e)&&!e.cool)climbToFriend(g,e)
  }
-}
-// Ivy jumps to a tied friend on a nearby ledge before untying them.
-function climbToFriend(g,e){
- const pal=!e.flight&&g.enemies.find(o=>!o.flight&&o.stun>1.7&&o.stun<3.7&&!o.vy&&o.home!==e.home&&Math.abs(o.x-e.x)<210&&Math.abs(o.home-e.home)<140&&!g.enemies.some(h=>h.help===o))
- if(!pal)return
- const s=surfaceBelow(g.level,pal.x,pal.home)
- leap(g,e,{x:clamp(pal.x+(e.x<pal.x?-20:20),s.x+9,s.x+s.w-9),y:s.y});e.cool=1.5
 }
 function hop(g,e){
  const spots=[],[west,east]=walls(g.level,e.x)

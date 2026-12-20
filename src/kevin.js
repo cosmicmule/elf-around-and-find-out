@@ -35,8 +35,10 @@ export function rallies(g,dt){
  if(!e.carrying&&!e.slip&&!e.hopx&&!e.squat&&!e.vy&&e.y===e.home)e.vy=-95
  g.event('answer',{say,who:e})
 }
-export function drawKevin(c,g,t){
+// Shut hatches are part of the wall. An open one goes over everything, dark rooms included (Manny, 2026-12-20).
+export function drawKevin(c,g,t,front=false){
  for(const s of g.level.rallies||[]){
+  if(front!==(g.rally?.spot===s))continue
   const r=g.rally?.spot===s?g.rally:null,end=total(s.say)
   const open=r?Math.max(0,Math.min(1,r.t*5,(end+.4-r.t)*4)):0
   c.save();c.translate(s.x,s.y+(s.balloon?Math.sin(t*1.6)*4:0))

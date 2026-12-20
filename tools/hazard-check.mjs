@@ -66,7 +66,7 @@ console.log('Archers and pitchers: warnings, hits, dodges, blocks and interrupti
   assert.equal(g.baubles.length,0)
   if(response==='stay')assert.equal(g.hp,g.max-1)
   if(response==='leave'||response==='defuse')assert.equal(g.hp,g.max)
-  if(response==='elf'){assert.equal(g.hp,g.max);assert.ok(g.enemies[0].stun>0)}
+  if(response==='elf'){assert.equal(g.hp,g.max);assert.equal(g.enemies[0].stun,0,'no ribbon from a bomb');assert.ok(g.enemies[0].daze>0,'dizzy');play(90);assert.ok(g.enemies[0].daze<=0,'shakes it off')}
   assert.ok(BOMB.radius>20)
  }
  console.log('Ornament bombs: fuse, blast, escape, defuse and dazed elves passed')

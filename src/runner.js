@@ -1,4 +1,4 @@
-import {tactics,cooperate} from './elf-team.js'
+import {tactics,cooperate,holdOn} from './elf-team.js'
 import {blockMovement,hazards,hurt} from './hazards.js'
 import {parlor,floor,icy,blowing,roam,surfaceBelow} from './levels.js'
 import {rallies} from './kevin.js'
@@ -14,6 +14,8 @@ import {startSleep,noise,sleepers,statues} from './sleep.js'
 import {letGo,swing,webs} from './ropes.js'
 import {startSleigh,aloft,soar,squadron} from './sleigh.js'
 import {nearDoor,openDoor,stashes,beltAt,roomAt} from './doors.js'
+import {arm,blocks,guard} from './shields.js'
+import {thieve,forget} from './thief.js'
 import {work,fakes,slide,settle,interrupt} from './jobs.js'
 
 // Voice doubles as the outfit. Alternate so every room mixes the cast.
@@ -148,6 +150,7 @@ export class Runner{
         const e={...s,dx:-1,stun:0,carrying:false,vy:0,speed:(42+Math.random()*16)*this.mode.pace}
         settle(this,e);this.enemies.push(e)
       }
+      arm(this)
       return
     }
     const ground=(x,l,r)=>{
@@ -206,11 +209,12 @@ export class Runner{
         this.event('panic',e);noise(this,'yell')
       }
     }
-    e.stun=4;e.color=color
+    e.stun=4;e.color=color;e.held=0;e.shield=0;e.daze=0
     if(this.level.jobs)interrupt(this,e,push)
+    else if(e.hopx){e.hopx=0;settle(this,e)}
     this.event('snow')
     if(!e.carrying)return
-    e.carrying=false
+    e.carrying=false;forget(e)
     this.items.push({x:e.x,y:e.y,base:e.home,vy:-64})
     this.event('paper')
   }
@@ -222,6 +226,7 @@ export class Runner{
       this.step(Math.min(dt,.12)/frames,keys)
       if(i===0)this.last=new Set(keys)
     }
+    if(this.status==='play'&&this.bare()||this.status==='won'&&this.gifts>0&&!this.carried){this.status='lost';this.empty=true}
   }
 
   // Weapons, worn-out items and flying ribbons. The sleigh uses the same code.
@@ -261,8 +266,8 @@ export class Runner{
       s.age+=dt
       s.x+=dt*s.vx-curl*s.vy/266
       s.y+=dt*s.vy+curl*s.vx/266
-      const e=this.enemies.find(e=>Math.abs(s.x-e.x)<16&&Math.abs(s.y-e.y+15)<19&&e.stun<3.4)
-      if(e){
+      const e=!s.spent&&this.enemies.find(e=>Math.abs(s.x-e.x)<16&&Math.abs(s.y-e.y+15)<19&&e.stun<3.4)
+      if(e&&!blocks(this,e,s)){
         this.wrap(e,s.color,s.vx*.62)
         return false
       }
@@ -280,6 +285,12 @@ export class Runner{
       })
     }
   }
+  // Presents Kevin has, from this room and the ones before. Mrs. Claus sells one back in each room.
+  missing(){return Math.max(0,9-this.carried-this.items.length-this.enemies.filter(e=>e.carrying).length)}
+  winBack(){this.carried++;this.restored=true;if(this.lost>0)this.lost--;else this.gifts++}
+  // With no present left to save, the night is over, whatever else Santa still has (Manny, 2026-12-19).
+  // One that lies on the floor or is still in a thief's arms can be won back.
+  bare(){return this.gifts>0&&!this.carried&&!this.items.length&&!this.enemies.some(e=>e.carrying)}
   // In the workshop only the elves in Santa's room are awake. The rest wait behind their walls.
   step(dt,keys){
     if(!this.level.rooms||this.fight||this.cleared)return this.live(dt,keys)
@@ -400,7 +411,7 @@ export class Runner{
       this.hp=this.max
       this.check={x:level.tall?p.x:level.arena.x+40,y:level.arena.y};startBoss(this)
     }
-    if(this.cleared&&this.time-this.clearedAt>1.5&&Math.abs(p.x-level.exit.x)<16&&p.y>level.exit.y-30){this.status='won';return}
+    if(this.cleared&&this.time-this.clearedAt>1.5&&Math.abs(p.x-level.exit.x)<16&&p.y>level.exit.y-30){this.gear.gifts=this.carried;this.status='won';return}
     brittle(this,dt)
     if(this.fight){boss(this,dt,hurt);rallies(this,dt);if(this.status!=='play')return}
     else rallies(this,dt)
@@ -415,15 +426,16 @@ export class Runner{
       if(e.stun>0){
         if(level.jobs)slide(this,e,dt)
         if(level.belts&&e.y===e.home){const b=beltAt(level,e.x,e.y);if(b)e.x+=b.v*dt}
-        e.stun=Math.max(0,e.stun-dt)
+        if(!holdOn(this,e,dt))e.stun=Math.max(0,e.stun-dt)
         if(!e.stun&&level.jobs)settle(this,e)
         continue
       }
-      if(e.carrying&&!e.hopx&&e.y===e.home&&e.home===floor){
+      if(e.daze>0){e.daze-=dt;continue}
+      if(e.carrying&&!e.out&&!e.hopx&&e.y===e.home&&e.home===floor){
         const l=platforms.find(l=>!l.crumble&&!l.bounce&&l.w>60&&l.y>160&&l.y<floor&&e.x>l.x+8&&e.x<l.x+l.w-8)
         if(l){e.home=l.y;e.vy=-288;e.left=l.x+7;e.right=l.x+l.w-7}
       }
-      if(!cooperate(this,e,dt)&&!(level.jobs&&work(this,e,dt))){
+      if(!thieve(this,e,dt)&&!cooperate(this,e,dt)&&!guard(this,e,dt)&&!(level.jobs&&work(this,e,dt))){
       if(!e.wind)e.x+=e.dx*dt*(e.carrying?85*this.mode.pace:e.speed)
       if(e.x<e.left||e.x>e.right){e.dx=e.x<e.left?1:-1;e.x=clamp(e.x,16,level.width-16)}
       }

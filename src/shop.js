@@ -13,18 +13,20 @@ export const goods={
  magnet:{name:'MAGIC SACK',text:'Lasts 30 seconds. Scoop tied elves and gifts from afar',price:30},
  boots:{name:'ROCKET BOOTS',text:'Lasts 30 seconds. Triple jump and grip slippery floors',price:30},
  heart:{name:'WARM SCARF',text:'Full heal. One extra heart for 30 seconds',price:40},
- cookie:{name:'FRESH COOKIE',text:'One extra life',price:50}
+ cookie:{name:'FRESH COOKIE',text:'One extra life',price:50},
+ // Manny, 2026-12-20: Santa can buy back what Kevin took, but it is very expensive. One in each room.
+ gift:{name:'LOST PRESENT',text:'Mrs. Claus won one back from Kevin. One for each room',price:150}
 }
-// Each room's shop sells one weapon (its level's `weapon`), so the cupboard keeps six slots.
+// Each room's shop sells one weapon (its level's `weapon`), so the cupboard keeps seven slots.
 export const weapons=['boomerang','snowball','gumdrop']
-export function stock(gear,cookies,weapon='boomerang'){
- return Object.keys(goods).filter(id=>!weapons.includes(id)||id===weapon).map(id=>(id==='cookie'?cookies>=5:gear.perks.has(id))?null:id)
+export function stock(gear,cookies,weapon='boomerang',missing=false){
+ return Object.keys(goods).filter(id=>!weapons.includes(id)||id===weapon).map(id=>(id==='cookie'?cookies>=5:id==='gift'?!missing:gear.perks.has(id))?null:id)
 }
 const ink='#1d1022'
-export const spots=[166,237,308,379,450,521]
+export const spots=[159,220,281,342,403,464,525]
 export class Shop{
  constructor(gear,items,weapon='boomerang'){this.gear=gear;this.items=items;this.slots=Object.keys(goods).filter(id=>!weapons.includes(id)||id===weapon);this.x=70;this.dx=1;this.t=0;this.say='WELCOME, DEAR! CANDY CANES ONLY.';this.held=new Set(['KeyE'])}
- near(){return this.items.findIndex((id,i)=>id&&Math.abs(this.x-spots[i])<34)}
+ near(){return this.items.findIndex((id,i)=>id&&Math.abs(this.x-spots[i])<30)}
  // Returns 'leave', the id of a bought item, or nothing.
  update(dt,keys){
   this.t+=dt
@@ -38,9 +40,9 @@ export class Shop{
   if(i<0)return this.x<100?'leave':undefined
   const id=this.items[i],{price}=goods[id]
   if(this.gear.candy<price){this.say='A FEW MORE CANDY CANES, DEAR.';return}
-  this.gear.candy-=price;this.items[i]=null
-  this.say=goods[id].name+' EQUIPPED!'
-  if(id!=='cookie')this.gear.perks.add(id)
+  this.gear.candy-=price;this.items[i]=null;if(id==='gift')this.sold=true
+  this.say=id==='gift'?'BACK IN THE SACK WHERE IT BELONGS!':goods[id].name+' EQUIPPED!'
+  if(id!=='cookie'&&id!=='gift')this.gear.perks.add(id)
   return id
  }
  draw(c,tag){
@@ -65,20 +67,20 @@ export class Shop{
   const selected=this.near()
   rect(128,159,428,78,ink);rect(130,161,424,74,'#733b2d')
   rect(130,161,424,2,'#ec9a4a')
-  const labels={fan:'FAN',boomerang:'BOOMERANG',snowball:'SNOWBALL',gumdrop:'GUMDROPS',magnet:'SACK',boots:'BOOTS',heart:'SCARF',cookie:'COOKIE'}
+  const labels={fan:'FAN',boomerang:'BOOMERANG',snowball:'SNOWBALL',gumdrop:'GUMDROPS',magnet:'SACK',boots:'BOOTS',heart:'SCARF',cookie:'COOKIE',gift:'PRESENT'}
   this.items.forEach((id,i)=>{
    const x=spots[i],gone=!id&&this.slots[i]
    const active=i===selected
-   rect(x-34,164,68,68,active?'#ffce58':ink)
-   rect(x-32,166,64,64,active?'#572039':'#1a162e')
+   rect(x-29,164,58,68,active?'#ffce58':ink)
+   rect(x-27,166,54,64,active?'#572039':'#1a162e')
    if(!id){
     // The empty place still shows faintly what used to be there.
-    if(gone){c.save();c.globalAlpha=.35;icon(rect,gone,x,208);c.textAlign='center';c.font='bold 10px Fredoka,sans-serif';c.fillStyle='#fff1cc';c.fillText(labels[gone],x,179);c.restore()}
-    tag('SOLD OUT',x,219);return
+    if(gone){c.save();c.globalAlpha=.35;icon(rect,gone,x,208);c.textAlign='center';c.font='bold 8.5px Fredoka,sans-serif';c.fillStyle='#fff1cc';c.fillText(labels[gone],x,179);c.restore()}
+    tag(gone==='gift'&&!this.sold?'NONE LEFT':'SOLD OUT',x,219);return
    }
    glow(x,198,30,active?'#ffd06aaa':'#ffd06a44')
    icon(rect,id,x,208+Math.round(Math.sin(t*3+i)*2))
-   c.textAlign='center';c.font='bold 10px Fredoka,sans-serif'
+   c.textAlign='center';c.font='bold 8.5px Fredoka,sans-serif'
    c.fillStyle='#fff1cc';c.fillText(labels[id],x,179)
    c.fillStyle=this.gear.candy>=goods[id].price?'#92ffd2':'#ffce72'
    c.fillText(goods[id].price+' CANDY',x,224)
@@ -108,6 +110,7 @@ export function icon(rect,id,x,y){
  if(id==='snowball'){r(-11,-12,14,7,'#6c7a9a');r(1,-14,8,11,'#8fd3ff');snow(rect,x-4,y-20,1)}
  if(id==='gumdrop')for(const [i,k] of [[-1,'#ff4f7b'],[0,'#48e9a1'],[1,'#ffd548']].map((v,j)=>v))gum(rect,x+i*8,y-8+Math.abs(i)*2,k)
  if(id==='magnet'){r(-9,-14,18,12,'#d6214b');r(-6,-21,12,6,'#b31837');r(-7,-16,14,3,'#ffcf42');r(-2,-12,4,8,'#fff491');r(-4,-10,8,4,'#fff491')}
+ if(id==='gift'){r(-10,-14,20,14,'#17907a');r(-11,-18,22,5,'#1fb394');rect(x-2,y-18,4,18,'#ffe374');r(-7,-23,6,4,'#ffe374');r(1,-23,6,4,'#ffe374')}
  if(id==='boots')for(const d of [-11,2]){r(d,-16,6,10,'#a82036');r(d,-7,10,6,'#a82036');r(d-1,-18,8,4,'#fff6ec');rect(x+d+7,y-9,3,3,'#ffe374')}
  if(id==='heart'){r(-10,-16,20,6,'#17907a');r(-9,-10,7,10,'#17907a');for(let j=0;j<4;j++)rect(x-9+j*5,y-16,2,6,'#ffe374');rect(x+2,y-8,3,3,'#ff4f7b');rect(x+6,y-8,3,3,'#ff4f7b');rect(x+2,y-5,7,2,'#ff4f7b');rect(x+4,y-3,3,2,'#ff4f7b')}
  if(id==='cookie'){for(let j=-7;j<8;j++){const w=Math.round(Math.sqrt(64-j*j));rect(x-w-1,y-9+j,w*2+3,1,ink)}for(let j=-6;j<7;j++){const w=Math.round(Math.sqrt(49-j*j));rect(x-w,y-9+j,w*2+1,1,'#dc9450')}for(const [a,b] of [[-4,-12],[2,-13],[0,-8],[-4,-5],[4,-6]])rect(x+a,y+b,2,2,'#5a2c1c')}

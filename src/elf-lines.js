@@ -105,7 +105,7 @@ export class Captures{
  }
  // The recordings of these rooms (or 'intro') are fetched, and those of every other room are let go.
  fetch(parts){
-  parts=this.parts=[...new Set([...parts,'yells'])];const c=this.mixer.ctx
+  parts=this.parts=[...new Set([...parts,'yells','gloats'])];const c=this.mixer.ctx
   if(!c||!this.loading)return
   for(const id of this.clips.keys())if(!parts.includes(id.split('/')[0]))this.clips.delete(id)
   for(const l of parts.flatMap(linesOf))if(!this.clips.has(l.id)){

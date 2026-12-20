@@ -755,3 +755,12 @@ Kids’ bedroom (idea): moonlit room, children in bunk beds with little Zs. Sque
 6. Add the level to tools/level-check.mjs, tools/level-map.cjs and tools/boss-check.mjs.
 
 src/runner.js and src/obstacles.js assume the floor is at 244. A tall level climbs to an arena at the top unless it has `down:true`, like the cellar, where the arena is the floor at 244, `start` places Santa at the top and a low ceiling keeps him on the floor during the boss.
+
+## Codex task: peppermint shield and the thieves' hatch (optional polish, December 19)
+
+Both are drawn in code today and work as they are. Transparent PNG, same pixel-art style and outline (#24152a) as the elves, no text, no shadows on the ground.
+
+| File | Size | Layout |
+| --- | --- | --- |
+| art/ui/shield.png | 384 × 96 | Four 96 × 96 cells: whole, one crack, two cracks, three cracks. A round red and white peppermint with a gold boss in the middle, seen slightly from the side, filling about 80 of the 96 pixels and centred. Drawn at about 18 × 24 in the game. |
+| art/ui/hatch.png | 384 × 128 | Three 128 × 128 cells: shut, half open, open. A round brass hatch with wooden shutters, like Kevin's big hatches and the same size. The open cell has a dark empty inside, because the game draws Kevin there. Centred, 100 pixels across. |

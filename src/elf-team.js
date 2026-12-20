@@ -1,8 +1,8 @@
 import {command,settle} from './jobs.js'
 import {floor,roam,surfaceBelow,walls} from './surfaces.js'
-// Helpers can drop from shelves but
-// cannot reach a higher shelf unless they are already standing on it.
-function available(e){return !e.stun&&!e.carrying&&!e.help&&!e.slip&&!e.hopx}
+import {route,travel,together,land} from './rescue.js'
+// In the flooded bathroom helpers stay on their own shelf or drop from it. Everywhere else they run and jump to a friend (src/rescue.js).
+function available(e){return !e.stun&&!(e.daze>0)&&!e.carrying&&!e.help&&!e.slip&&!e.hopx}
 function ground(g,e){
  if(e.home===244)return
  e.home=244;e.vy=0
@@ -61,13 +61,20 @@ export function surround(g){
  }
  return taken.length
 }
+// How fast a rescuer runs. A cry for help makes anybody sprint.
+const pace=(g,e,target)=>target.panic==='HELP ME!'?200:100+60*(g.mode.wits??1)
+// A tied friend hangs on a little longer while somebody is on the way, so a long run is not for nothing.
+export function holdOn(g,e,dt){
+ if(e.stun>.5||(e.held??0)>3||!g.enemies.some(h=>h.help===e&&!h.stun))return false
+ e.held=(e.held??0)+dt;return true
+}
 export function tactics(g,dt){
  const p=g.player,t=g.time,{jobs}=g.level
  for(const e of g.enemies){
   if(e.help&&(e.stun||e.carrying||!e.help.stun||!g.enemies.includes(e.help))){
    e.help=null;e.progress=0
   }
-  if(e.help&&g.level.jobs){
+  if(e.help&&g.level.ride){
    if(!reachable(e,e.help)){e.help=null;e.progress=0}
    else if(e.help.home===244)ground(g,e)
   }
@@ -80,12 +87,26 @@ export function tactics(g,dt){
   // Any free elf comes to untie a friend. Ivy and anyone answering a cry for help come from further away.
   const wits=g.mode.wits??1,far=e=>cry?Math.min(340,(target.stun-.9)*170):e.voice===4?Math.min(320,(target.stun-.8)*150):Math.min(220,(target.stun-.95)*110*wits)
   if(!cry&&target.stun>4-.25/wits)continue
-  const h=g.enemies.filter(e=>available(e)&&reachable(e,target)&&dist(e)<far(e)).sort((a,b)=>dist(a)-dist(b))[0]
+  let h,path=null
+  if(g.level.ride)h=g.enemies.filter(e=>available(e)&&reachable(e,target)&&dist(e)<far(e)).sort((a,b)=>dist(a)-dist(b))[0]
+  else{
+   // The quickest of the five nearest, from anywhere up to a screen away (Manny, 2026-12-19). Looked up a few times a second.
+   if(t<(target.ask??0))continue
+   target.ask=t+.2
+   const near=g.enemies.filter(e=>available(e)&&e.y===e.home&&!e.vy).sort((a,b)=>dist(a)+Math.abs(a.home-target.home)-dist(b)-Math.abs(b.home-target.home)).slice(0,5)
+   let best=null
+   for(const e of near){
+    const way=route(g,e,target,pace(g,e,target),(1+2.8*wits)*(cry||e.voice===4?1.2:1))
+    if(way&&(!best||way.time<best.time)){best=way;h=e}
+   }
+   path=best?.hops
+  }
   if(!h)continue
-  h.help=target;h.progress=0;h.wind=0;h.rushAt=0
+  h.help=target;h.progress=0;h.wind=0;h.rushAt=0;h.path=path
+  if(path)h.rev=h.charge=h.squat=0
   // Untying takes about a second and a half, quicker for Ivy and on Hard.
   h.need=1.5/wits*(h.voice===4?.7:1)
-  if(target.home===244)ground(g,h)
+  if(g.level.ride&&target.home===244)ground(g,h)
   if(dist(p)<250)g.event('rescue',h)
  }
  if(!g.taunted&&t>.18){
@@ -120,6 +141,11 @@ function keepAway(g){
  }
 }
 export function cooperate(g,e,dt){
+ // In the middle of a jump between ledges.
+ if(e.hopx&&(e.help||!g.level.jobs)){
+  if(e.y===e.home&&!e.vy){land(e);settle(g,e)}else e.x+=e.hopx*dt
+  return true
+ }
  if(e.rushAt){
   if(g.time<e.rushAt)return true
   if(!g.level.tall)ground(g,e)
@@ -134,6 +160,16 @@ export function cooperate(g,e,dt){
  if(e.help){
   const target=e.help,d=target.x-e.x
   if(!target.stun){e.help=null;return false}
+  if(!g.level.ride){
+   if(!travel(g,e,dt,pace(g,e,target)))return true
+   const here=together(g,e,target)
+   if(!here){ // A friend who was pushed off or carried along needs a new way there.
+    const way=route(g,e,target,pace(g,e,target),4)
+    if(!way?.hops.length){e.help=null;return false}
+    e.path=way.hops;return true
+   }
+   if(Math.abs(d)>26){e.dx=Math.sign(d);e.x=Math.max(here.l-6,Math.min(here.r+6,e.x+e.dx*dt*pace(g,e,target)));return true}
+  }
   e.dx=Math.sign(d)||1
   // A rescuer never runs off the end of its own shelf.
   if(Math.abs(d)>26)e.x=Math.max(e.left-6,Math.min(e.right+6,e.x+e.dx*dt*(target.panic==='HELP ME!'?175:g.level.jobs?150:110)))

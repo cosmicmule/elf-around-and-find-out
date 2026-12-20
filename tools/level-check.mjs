@@ -67,10 +67,11 @@ function play(level,{sloppy=0,empty=false,limit=400,mode='normal'}={}){
   if(g.hp<hp){hurts++;where.push(Math.round(tall||level.down?g.player.y:g.player.x))}
   assert.ok(Number.isFinite(g.player.x+g.player.y));assert.equal(total(g),9,'gifts')
   const far=level.rooms&&g.player.x<level.width?value(g)-g.hp*230-g.bagged*10+(g.player.ground?0:12):level.rooms?1e5:level.down?g.player.y:tall?-g.player.y:g.player.x;if(far>best+4){best=far;stall=0}else stall++
+  if(g.empty)break
   if(g.status==='lost'){cookies++;g.revive();if(cookies>25)break}
  }
  if(g.status==='play')console.log('stuck at',Math.round(g.player.x),Math.round(g.player.y),g.ambush&&JSON.stringify(g.enemies.filter(e=>e.gang).map(e=>({v:e.voice,x:Math.round(e.x),y:Math.round(e.y),home:e.home,l:e.left,r:e.right,stun:e.stun,c:e.carrying,s:e.speed}))),JSON.stringify(g.items))
- return {done:g.status==='won',time:Math.round(g.time),hurts,cookies,bagged:g.bagged,best:Math.round(best),candy:g.gear.candy,woken:g.sleep?.woken,where}
+ return {done:g.status==='won',time:Math.round(g.time),hurts,cookies,gone:g.lost,empty:!!g.empty,bagged:g.bagged,best:Math.round(best),candy:g.gear.candy,woken:g.sleep?.woken,where}
 }
 const N=+process.argv[2]||3
 for(const level of [cellar,workshop,parlor,kitchen,stairs,bathroom,bedroom,attic,chimney,rooftop].filter(l=>!process.argv[3]||l.id===process.argv[3])){

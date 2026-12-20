@@ -4,12 +4,13 @@ import {santa,elf,gift,flap} from './sprites.js'
 import {W,H} from './view.js'
 const crew=[[2,54],[3,128],[6,196],[1,452],[5,524],[4,594]]
 // `promises` grows as Santa gives in to each demand.
-export function drawCave(c,t,{promises,words,talk,done}){
+export function drawCave(c,t,{promises,words,talk,done,why}){
  workshop(c,t)
  crew.forEach(([v,x],i)=>figure(c,x,300-Math.abs(Math.sin(t*6+i))*14,1.7,()=>elf(c,0,0,x<320?1:-1,false,t+i,false,v,flap(!talk))))
  c.fillStyle='#1d1022';c.fillRect(356,240,86,62);c.fillStyle='#c98343';c.fillRect(358,242,82,10);c.fillStyle='#8d5130';c.fillRect(362,252,9,48);c.fillRect(427,252,9,48)
  figure(c,400,242,2,()=>{elf(c,0,0,-1,false,t,false,0,flap(done));c.scale(-1,1);megaphone(c,done,t)})
  figure(c,286,306,2.2,()=>santa(c,0,0,1,talk?-.2:.5,false,t,'blaster',flap(talk)))
+ if(why){c.fillStyle='#1d1022';c.fillRect(186,44,268,42);c.fillStyle='#ffcf61';c.fillRect(188,46,264,38);c.fillStyle='#7a1626';c.fillRect(190,48,260,34);write(c,why,W/2,72,20,'#ffdc7f')}
  // Ticked demands on the list behind them.
  c.fillStyle='#1d1022';c.fillRect(120,88,400,16+promises.length*19);c.fillStyle='#f7ebc8';c.fillRect(122,90,396,12+promises.length*19)
  promises.forEach((s,i)=>{c.font='bold 11px Fredoka,sans-serif';c.textAlign='left';c.fillStyle='#17804a';c.fillText('✓',130,107+i*19);c.fillStyle='#7a2532';c.fillText(s,146,107+i*19)})

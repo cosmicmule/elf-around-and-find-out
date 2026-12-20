@@ -62,7 +62,7 @@ export function hazards(g,dt){
   const jobs=g.level.jobs,pip=e.voice===1||!!e.weapon
   if(jobs&&!e.weapon&&(![1,2,5].includes(e.voice)||e.hopx||e.squat)){e.wind=0;continue}
   if(jobs&&!pip)e.lob=Math.max(0,(e.lob??2)-dt)
-  if(e.rushAt||e.help||e.stun||e.carrying||distance>222){e.wind=0;continue}
+  if(e.rushAt||e.help||e.daze>0||e.stun||e.carrying||distance>222){e.wind=0;continue}
   if(!e.wind){
    if(e.weapon&&(e.vy||Math.abs(e.y-p.y)>(e.weapon==='bow'?18:115)))continue
    if(g.throwDelay||jobs&&!pip&&e.lob||distance<75||(!e.weapon&&Math.abs(e.y-p.y)>78))continue
@@ -115,14 +115,15 @@ export function hazards(g,dt){
  g.pops=g.pops.filter(b=>g.time-b.start<(b.boom?.5:.32))
 }
 export const BOMB={fuse:1,radius:36}
+export const DAZE=1.4
 const floorOf=g=>g.level.tall?g.player.y+300:244
-// Everyone inside the ring gets it: Santa loses a heart, elves are left dazed and ready to bag.
+// Everyone inside the ring gets it: Santa loses a heart, elves see stars for a moment. Only Santa's ribbons tie an elf (Manny, 2026-12-20).
 function blast(g,b){
  const p=g.player,r=BOMB.radius
  g.pops.push({x:b.x,y:b.y,tint:b.tint,start:g.time,boom:true})
  g.event('thud');noise(g,'bomb')
  if(Math.hypot(p.x-b.x,p.y-20-b.y)<r+14){const before=g.hp;hurt(g,'Ka-boom! Tinsel everywhere!');if(g.hp<before){p.vy=-170;p.ground=false;p.vx=Math.sign(p.x-b.x||1)*120}}
- for(const e of g.enemies)if(!e.stun&&Math.hypot(e.x-b.x,e.y-15-b.y)<r+10)g.wrap(e,b.tint,Math.sign(e.x-b.x)*40)
+ for(const e of g.enemies)if(!e.stun&&Math.hypot(e.x-b.x,e.y-15-b.y)<r+10&&!e.hopx&&!e.vy){e.daze=DAZE;e.wind=e.rushAt=e.rev=e.charge=e.squat=0}
 }
 const colors=['#ff3157','#2fe2bc','#ffab18','#d571ff']
 function orb(c,x,y,tint){

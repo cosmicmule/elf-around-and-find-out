@@ -112,7 +112,7 @@ print('would cost' if dry else 'credits spent', spent)
 if dry: sys.exit()
 # Everything recorded so far, for the game: words -> file, who and length in seconds.
 every = json.loads(check_output(['node', '--input-type=module', '-e',
-    "import {jobs} from './tools/voice-script.mjs';import {levelLines} from './src/level-lines.js';console.log(JSON.stringify(jobs('intro','yells',...Object.keys(levelLines))))"], cwd=root))
+    "import {jobs} from './tools/voice-script.mjs';import {levelLines} from './src/level-lines.js';console.log(JSON.stringify(jobs('intro','yells','gloats',...Object.keys(levelLines))))"], cwd=root))
 rows = []
 for job in every:
     clip = root/f"assets/audio/lines/{job['id']}.mp3"

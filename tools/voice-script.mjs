@@ -1,6 +1,7 @@
 // Every line still waiting for a voice, with who says it. `node tools/voice-script.mjs` prints the count and the credits.
 // Nothing is recorded by this file. Words in [brackets] are acting notes for Eleven v3, and they cost credits like any letter.
 import {defiance} from '../src/defiance.js'
+import {gloats} from '../src/gloats.js'
 import {levelLines} from '../src/level-lines.js'
 import * as levels from '../src/levels.js'
 import {kevinLine} from '../src/elf-lines.js'
@@ -82,6 +83,7 @@ const santaMood={cellar:['exasperated','angry','shouting','exasperated'],worksho
 const bossOf={cellar:'cole',workshop:'bear',parlor:'ned',kitchen:'crumble',stairs:'twins',bathroom:'bubbles',bedroom:'king',attic:'granny',chimney:'sooty',rooftop:'kevin'}
 export function jobs(...wanted){
  return wanted.flatMap(id=>{
+  if(id==='gloats')return gloats.map((text,i)=>({id:'gloats/kevin'+i,who:'kevin',text}))
   if(id==='yells')return yells.map((text,i)=>({id:'yells/crew'+i,who:'crew',text}))
   if(id==='intro')return intro.filter(l=>!l[3]).map(([,who,text],i)=>({id:'intro/'+i,who,text}))
   const l=levelLines[id],said=[...new Set(levels[id].rallies.flatMap(r=>r.say))],list=(part,who,a)=>a.map((text,i)=>({id:id+'/'+part+i,who,text}))

@@ -53,7 +53,7 @@ console.log('Shop purchases and effects passed')
 
 for(const [weapon,level] of [['snowball',kitchen],['gumdrop',chimney]]){ // Each room's shop sells its own weapon.
  const bag=gear('normal');bag.candy=45;const items=stock(bag,3,level.weapon)
- assert.equal(items[1],weapon);assert.equal(items.length,6)
+ assert.equal(items[1],weapon);assert.equal(items.length,7)
  const shop=new Shop(bag,items);shop.x=spots[1];step(shop);assert.equal(step(shop,'KeyE'),weapon)
  const g=new Runner(undefined,{...parlor,boss:null},bag);g.toys=[];g.traps=[];g.throwDelay=99
  const base=g.enemies[0];g.enemies=[150,168,260].map(x=>({...base,x,y:244,home:244,left:20,right:600,speed:0,weapon:null,cool:9,vy:0}))

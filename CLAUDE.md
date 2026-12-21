@@ -550,4 +550,6 @@ The voice test checks clip selection and queueing. Inspect screenshot tests visu
 
 Follow ROADMAP.md. The first house is complete. Codex’s bedroom art is in. All of the first house is painted, and no art is waiting on Codex.
 
+December 21 — The game trailer is on dev-specs.html (Manny asked), with Kevin’s warning as its play button. The film is web/guide/trailer.mp4 and the poster web/guide/trailer.jpg, made from the 1080p master in ../Trailer/Claude-cut/Game trailer.
+
 Update this handoff and ROADMAP.md after major decisions, including what was tested and what remains unfinished.
